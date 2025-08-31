@@ -1,0 +1,76 @@
+# === OS / 일반 ===
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# === 에디터/IDE ===
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+.vscode/
+.history/
+*.swp
+*.swo
+*.orig
+
+# === Java / Gradle / Maven ===
+*.class
+.gradle/
+**/.gradle/
+build/
+**/build/
+target/
+**/target/
+.mvn/
+**/.mvn/
+.kotlin/
+
+# === Spring Boot (로컬 전용 설정/산출물) ===
+application-local.properties
+application-local.yml
+application-local.yaml
+bootstrap-local.properties
+bootstrap-local.yml
+bootstrap-local.yaml
+*.log
+logs/
+*.pid
+*.hprof
+
+# === 테스트 리포트/커버리지 ===
+reports/
+**/reports/
+test-results/
+**/test-results/
+jacoco/
+**/jacoco/
+*.exec
+
+# === 로컬 데이터베이스 파일 ===
+*.db
+*.h2.db
+*.mv.db
+*.sqlite
+
+# === Docker / Compose ===
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!.env.template
+!**/.env.example
+!**/.env.template
+docker-compose.override.yml
+docker-compose.local.yml
+docker-data/
+volumes/
+
+# === Redis(로컬 볼륨 매핑 시) ===
+dump.rdb
+appendonly.aof
+nodes.conf
+
+
