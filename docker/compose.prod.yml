@@ -1,0 +1,14 @@
+services:
+  backend:
+    env_file:
+      - .env.prod
+    depends_on:
+      - redis
+
+  redis:
+    env_file:
+      - .env.prod
+
+# 운영환경에서는 MySQL 컨테이너를 사용하지 않고 Azure MySQL에 접속합니다.
+
+
