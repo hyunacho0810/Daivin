@@ -73,4 +73,6 @@ dump.rdb
 appendonly.aof
 nodes.conf
 
-
+data
+test
+GEMINI.md

@@ -24,6 +24,20 @@ repositories {
 	mavenCentral()
 }
 
+sourceSets {
+	create("integrationTest") {
+		java.srcDir("src/integrationTest/java")
+		resources.srcDir("src/integrationTest/resources")
+		compileClasspath += sourceSets["main"].output + configurations.getByName("testRuntimeClasspath")
+		runtimeClasspath += output + compileClasspath
+	}
+}
+
+configurations {
+	getByName("integrationTestImplementation").extendsFrom(getByName("testImplementation"))
+	getByName("integrationTestRuntimeOnly").extendsFrom(getByName("testRuntimeOnly"))
+}
+
 dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
 	implementation("org.springframework.boot:spring-boot-starter-cache")
@@ -42,9 +56,30 @@ dependencies {
 	annotationProcessor("org.projectlombok:lombok")
 	testImplementation("org.springframework.boot:spring-boot-starter-test")
 	testImplementation("org.springframework.security:spring-security-test")
+	testImplementation("org.springframework.boot:spring-boot-testcontainers")
+	testImplementation("org.testcontainers:junit-jupiter:1.20.3")
+	testImplementation("org.testcontainers:mysql:1.20.3")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 tasks.withType<Test> {
 	useJUnitPlatform()
+	systemProperty("spring.profiles.active", System.getProperty("spring.profiles.active") ?: "test")
+}
+
+val integrationTest by tasks.registering(Test::class) {
+	description = "Runs integration tests."
+	group = "verification"
+	testClassesDirs = sourceSets["integrationTest"].output.classesDirs
+	classpath = sourceSets["integrationTest"].runtimeClasspath
+	useJUnitPlatform()
+	systemProperty("spring.profiles.active", "integration")
+}
+
+tasks.named("check") {
+	dependsOn(integrationTest)
+}
+
+tasks.named<ProcessResources>("processIntegrationTestResources") {
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
