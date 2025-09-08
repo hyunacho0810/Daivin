@@ -1,0 +1,50 @@
+name: daivin
+
+services:
+  backend:
+    container_name: daivin-backend
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    image: daivin/backend:${IMAGE_TAG:-dev}
+    # 컨테이너 내부 환경변수 주입 (실제 값은 --env-file 로 주입)
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE}
+      - SERVER_PORT=${SERVER_PORT}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - OAUTH2_REDIRECT_URI=${OAUTH2_REDIRECT_URI}
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT}
+      - DB_NAME=${DB_NAME}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_SSL_MODE=${DB_SSL_MODE}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - TZ=${TZ:-Asia/Seoul}
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    depends_on:
+      - redis
+    networks:
+      - app-net
+
+  redis:
+    container_name: daivin-redis
+    image: redis:7.2-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    networks:
+      - app-net
+
+volumes:
+  redis-data:
+
+networks:
+  app-net:
+
+
