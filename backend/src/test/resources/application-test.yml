@@ -4,11 +4,20 @@ spring:
       - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
       - org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration
       - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration
   jpa:
     hibernate:
       ddl-auto: validate
   flyway:
     enabled: false
+  oauth2:
+    client:
+      registration:
+        google:
+          enabled: false
+  main:
+    allow-bean-definition-overriding: true
 
 logging:
   level:
