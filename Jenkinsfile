@@ -48,8 +48,8 @@ pipeline {
       steps {
         dir('backend') {
           sh 'chmod +x ./gradlew || true'
-          sh './gradlew clean test -x integrationTest || ./gradlew clean test'
-          sh './gradlew bootJar'
+          // 단위 + 통합 테스트 모두 실행
+          sh './gradlew --no-daemon clean check -i --stacktrace'
         }
       }
     }
