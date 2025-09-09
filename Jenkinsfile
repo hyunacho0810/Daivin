@@ -79,7 +79,7 @@ pipeline {
       steps {
         sh """
           docker run --rm \
-            -v jenkins_home:/var/jenkins_home \\
+            --volumes-from jenkins \\
             -w "${WORKSPACE}/frontend" \\
             -e VITE_API_BASE_URL="${VITE_API_BASE_URL}" \\
             node:20 bash -lc '
@@ -90,17 +90,14 @@ pipeline {
               printf "VITE_API_BASE_URL=%s\\n" "$VITE_API_BASE_URL" > .env.ci
 
               if [ -f pnpm-lock.yaml ]; then
-                echo "🔧 pnpm detected"
                 corepack prepare pnpm@latest --activate || true
                 pnpm install --frozen-lockfile || pnpm install
                 pnpm build
               elif [ -f yarn.lock ]; then
-                echo "🔧 yarn detected"
                 corepack prepare yarn@stable --activate || true
                 yarn install --frozen-lockfile || yarn install
                 yarn build
               else
-                echo "🔧 npm detected"
                 if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
                   npm ci
                 else
@@ -115,12 +112,11 @@ pipeline {
       }
     }
 
-
     stage('Frontend: Upload & Invalidate (amazon/aws-cli:2)') {
       steps {
         sh """
           docker run --rm \
-            -v jenkins_home:/var/jenkins_home \\
+            --volumes-from jenkins \\
             -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION \\
             -e S3_BUCKET=${S3_BUCKET} \\
             -e CLOUDFRONT_DISTRIBUTION_ID=${CLOUDFRONT_DISTRIBUTION_ID} \\
