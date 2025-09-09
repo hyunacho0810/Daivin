@@ -9,6 +9,8 @@ pipeline {
     AWS_ACCESS_KEY_ID     = credentials('aws_access_key_id')
     AWS_SECRET_ACCESS_KEY = credentials('aws_secret_access_key')
     AWS_DEFAULT_REGION    = 'ap-northeast-2'
+    // aws-cli 이미지 태그 (원하면 고정 버전으로 교체 가능: e.g. 'amazon/aws-cli:2.17.35')
+    AWS_CLI_IMAGE         = 'amazon/aws-cli:latest'
 
     // Frontend
     S3_BUCKET = 'daivin-www-prod'
@@ -65,6 +67,7 @@ pipeline {
       steps {
         dir('docker') {
           sh '''
+            set -e
             export IMAGE_TAG=${TAG}
             # docker compose 우선, 없으면 docker-compose 사용
             (docker compose -f compose.yml -f compose.prod.yml --env-file ${BACKEND_ENV_FILE} up -d --build) || \
@@ -79,9 +82,9 @@ pipeline {
       steps {
         sh """
           docker run --rm \
-            --volumes-from jenkins \\
-            -w "${WORKSPACE}/frontend" \\
-            -e VITE_API_BASE_URL="${VITE_API_BASE_URL}" \\
+            --volumes-from jenkins \
+            -w "${WORKSPACE}/frontend" \
+            -e VITE_API_BASE_URL="${VITE_API_BASE_URL}" \
             node:20 bash -lc '
               set -e
               test -f package.json || { echo "❌ package.json이 \${PWD}에 없습니다"; ls -la; exit 2; }
@@ -115,29 +118,38 @@ pipeline {
     stage('Frontend: Upload & Invalidate (aws cli)') {
       steps {
         sh '''#!/bin/sh
-    set -e
+set -e
 
-    LOCAL_WS="${WORKSPACE}"
-    LOCAL_DIST="${LOCAL_WS}/frontend/dist"
+LOCAL_WS="${WORKSPACE}"
+LOCAL_DIST="${LOCAL_WS}/frontend/dist"
 
-    # 사전 확인(호스트에서)
-    [ -d "${LOCAL_DIST}" ] || { echo "❌ dist 폴더가 호스트에 없습니다: ${LOCAL_DIST}"; ls -la "${LOCAL_WS}/frontend" || true; exit 4; }
+# 사전 확인(호스트에서)
+[ -d "${LOCAL_DIST}" ] || { echo "❌ dist 폴더가 호스트에 없습니다: ${LOCAL_DIST}"; ls -la "${LOCAL_WS}/frontend" || true; exit 4; }
 
-    # 공통 환경 변수
-    AWS_ENV="-e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION"
-    # 워크스페이스를 read-only로 마운트
-    MOUNT="-v ${LOCAL_WS}:/workspace:ro"
+# 공통 환경 변수 (STS 임시자격증명이면 AWS_SESSION_TOKEN도 추가)
+AWS_ENV="-e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION"
+[ -n "${AWS_SESSION_TOKEN}" ] && AWS_ENV="${AWS_ENV} -e AWS_SESSION_TOKEN"
 
-    # 1) S3 업로드
-    docker run --rm ${MOUNT} ${AWS_ENV} \
-      amazon/aws-cli:2 \
-      s3 sync /workspace/frontend/dist s3://${S3_BUCKET}/ --delete
+# 워크스페이스를 read-only로 명시 바인드 (경로 탐색 문제 예방)
+MOUNT="-v ${LOCAL_WS}:/workspace:ro"
 
-    # 2) CloudFront 무효화
-    docker run --rm ${AWS_ENV} \
-      amazon/aws-cli:2 \
-      cloudfront create-invalidation --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" --paths '/*'
-    '''
+# 사용할 aws-cli 이미지
+IMG="${AWS_CLI_IMAGE:-amazon/aws-cli:latest}"
+
+echo "ℹ️  Using AWS CLI image: ${IMG}"
+
+# 1) S3 업로드 (dist만 참조)
+docker run --rm ${MOUNT} ${AWS_ENV} \
+  "${IMG}" \
+  s3 sync /workspace/frontend/dist "s3://${S3_BUCKET}/" --delete
+
+# 2) CloudFront 무효화
+docker run --rm ${AWS_ENV} \
+  "${IMG}" \
+  cloudfront create-invalidation \
+    --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" \
+    --paths '/*'
+'''
       }
     }
   }
