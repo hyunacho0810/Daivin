@@ -117,19 +117,25 @@ pipeline {
         sh '''#!/bin/sh
     set -e
 
-    CMN_OPTS="--rm --volumes-from jenkins \
-      -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION"
+    LOCAL_WS="${WORKSPACE}"
+    LOCAL_DIST="${LOCAL_WS}/frontend/dist"
+
+    # 사전 확인(호스트에서)
+    [ -d "${LOCAL_DIST}" ] || { echo "❌ dist 폴더가 호스트에 없습니다: ${LOCAL_DIST}"; ls -la "${LOCAL_WS}/frontend" || true; exit 4; }
+
+    # 공통 환경 변수
+    AWS_ENV="-e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION"
+    # 워크스페이스를 read-only로 마운트
+    MOUNT="-v ${LOCAL_WS}:/workspace:ro"
 
     # 1) S3 업로드
-    docker run $CMN_OPTS \
-      -e S3_BUCKET=${S3_BUCKET} \
-      amazon/aws-cli:latest \
-      s3 sync "'${WORKSPACE}/frontend/dist'" "s3://${S3_BUCKET}/" --delete
+    docker run --rm ${MOUNT} ${AWS_ENV} \
+      amazon/aws-cli:2 \
+      s3 sync /workspace/frontend/dist s3://${S3_BUCKET}/ --delete
 
     # 2) CloudFront 무효화
-    docker run $CMN_OPTS \
-      -e CLOUDFRONT_DISTRIBUTION_ID=${CLOUDFRIBUTION_ID} \
-      amazon/aws-cli:latest \
+    docker run --rm ${AWS_ENV} \
+      amazon/aws-cli:2 \
       cloudfront create-invalidation --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" --paths '/*'
     '''
       }
