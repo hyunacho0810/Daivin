@@ -46,6 +46,19 @@ pipeline {
       }
     }
 
+    stage('Print Testcontainers Env') {
+      steps {
+        sh '''
+          echo "[DEBUG] TESTCONTAINERS_HOST_OVERRIDE=$TESTCONTAINERS_HOST_OVERRIDE"
+          echo "[DEBUG] getent hosts host.docker.internal =>"
+          getent hosts host.docker.internal || true
+
+          # Jenkins 컨테이너에서 docker 접근 가능한지(=sock 마운트 정상) 한 번 더 확인
+          docker ps >/dev/null && echo "[DEBUG] docker ps OK" || echo "[DEBUG] docker ps FAIL"
+        '''
+      }
+    }
+
     stage('Backend: Build & Test') {
       steps {
         dir('backend') {
