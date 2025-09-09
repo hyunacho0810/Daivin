@@ -1,22 +1,24 @@
 pipeline {
   agent any
+
   environment {
-    // Git (HTTPS + Project Access Token 자격증명)
+    // Git
     GIT_CREDENTIALS_ID = 'git-ssh-or-token'
 
-    // AWS (이미 Jenkins에 등록한 두 개의 크리덴셜 ID)
+    // AWS
     AWS_ACCESS_KEY_ID     = credentials('aws_access_key_id')
     AWS_SECRET_ACCESS_KEY = credentials('aws_secret_access_key')
     AWS_DEFAULT_REGION    = 'ap-northeast-2'
 
-    // FE
+    // Frontend
     S3_BUCKET = 'daivin-www-prod'
     CLOUDFRONT_DISTRIBUTION_ID = 'E1QHRQGC0MT0UT'
     VITE_API_BASE_URL = 'https://api.daivin.shop'
 
-    // BE
+    // Backend
     BACKEND_ENV_FILE = '/opt/app/secrets/backend.env.prod'
   }
+
   options { timestamps(); ansiColor('xterm') }
 
   stages {
@@ -29,6 +31,14 @@ pipeline {
             credentialsId: env.GIT_CREDENTIALS_ID
           ]]
         ])
+      }
+    }
+
+    stage('Check Docker (host)') {
+      steps {
+        sh 'docker version'
+        // 일부 환경은 "docker compose"가 아닌 "docker-compose"일 수 있어 두 가지 다 체크
+        sh 'docker compose version || docker-compose version || true'
       }
     }
 
@@ -45,7 +55,9 @@ pipeline {
     stage('Backend: Docker Build') {
       steps {
         script { env.TAG = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim() }
-        sh 'docker build -t daivin/backend:${TAG} -t daivin/backend:latest -f backend/Dockerfile .'
+        dir('backend') {
+          sh 'docker build -t daivin/backend:${TAG} -t daivin/backend:latest -f Dockerfile .'
+        }
       }
     }
 
@@ -54,38 +66,44 @@ pipeline {
         dir('docker') {
           sh '''
             export IMAGE_TAG=${TAG}
-            docker compose -f compose.yml -f compose.prod.yml \
-              --env-file ${BACKEND_ENV_FILE} up -d --build
+            # docker compose 우선, 없으면 docker-compose 사용
+            (docker compose -f compose.yml -f compose.prod.yml --env-file ${BACKEND_ENV_FILE} up -d --build) || \
+            (docker-compose -f compose.yml -f compose.prod.yml --env-file ${BACKEND_ENV_FILE} up -d --build)
           '''
         }
       }
     }
 
-    stage('Frontend: Build') {
+    // --- Frontend는 전용 컨테이너 사용 ---
+    stage('Frontend: Build (node:20)') {
       steps {
-        dir('frontend') {
-          sh '''
-            node -v || (curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash - && sudo apt-get install -y nodejs)
-            which aws || (sudo apt-get update -y && sudo apt-get install -y unzip && \
-              curl -sSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o awscliv2.zip && unzip -o awscliv2.zip && sudo ./aws/install)
-            cat > .env.ci <<EOF
-VITE_API_BASE_URL=${VITE_API_BASE_URL}
-EOF
-            npm ci
-            npm run build -- --mode production
-          '''
-        }
+        sh """
+          docker run --rm \
+            -v "${WORKSPACE}/frontend":/app -w /app \
+            -e VITE_API_BASE_URL=${VITE_API_BASE_URL} \
+            node:20 bash -lc '
+              corepack enable || true
+              printf "VITE_API_BASE_URL=%s\\n" "$VITE_API_BASE_URL" > .env.ci
+              npm ci
+              npm run build -- --mode production
+            '
+        """
       }
     }
 
-    stage('Frontend: Upload & Invalidate') {
+    stage('Frontend: Upload & Invalidate (amazon/aws-cli:2)') {
       steps {
-        dir('frontend') {
-          sh '''
-            aws s3 sync dist/ s3://${S3_BUCKET}/ --delete
-            aws cloudfront create-invalidation --distribution-id ${CLOUDFRONT_DISTRIBUTION_ID} --paths "/*"
-          '''
-        }
+        sh """
+          docker run --rm \
+            -v "${WORKSPACE}/frontend/dist":/dist \
+            -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION \
+            -e S3_BUCKET=${S3_BUCKET} \
+            -e CLOUDFRONT_DISTRIBUTION_ID=${CLOUDFRONT_DISTRIBUTION_ID} \
+            amazon/aws-cli:2 sh -lc "
+              aws s3 sync /dist s3://$S3_BUCKET/ --delete &&
+              aws cloudfront create-invalidation --distribution-id $CLOUDFRONT_DISTRIBUTION_ID --paths '/*'
+            "
+        """
       }
     }
   }
