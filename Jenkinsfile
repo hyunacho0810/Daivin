@@ -1,20 +1,16 @@
 pipeline {
   agent any
   environment {
-    // Git (HTTPS + Project Access Token 자격증명)
     GIT_CREDENTIALS_ID = 'git-ssh-or-token'
 
-    // AWS (이미 Jenkins에 등록한 두 개의 크리덴셜 ID)
     AWS_ACCESS_KEY_ID     = credentials('aws_access_key_id')
     AWS_SECRET_ACCESS_KEY = credentials('aws_secret_access_key')
     AWS_DEFAULT_REGION    = 'ap-northeast-2'
 
-    // FE
     S3_BUCKET = 'daivin-www-prod'
     CLOUDFRONT_DISTRIBUTION_ID = 'E1QHRQGC0MT0UT'
     VITE_API_BASE_URL = 'https://api.daivin.shop'
 
-    // BE
     BACKEND_ENV_FILE = '/opt/app/secrets/backend.env.prod'
   }
   options { timestamps(); ansiColor('xterm') }
@@ -32,6 +28,13 @@ pipeline {
       }
     }
 
+    stage('Check Docker') {
+      steps {
+        sh 'docker version'
+        sh 'docker compose version || true'
+      }
+    }
+
     stage('Backend: Build & Test') {
       steps {
         dir('backend') {
@@ -45,7 +48,9 @@ pipeline {
     stage('Backend: Docker Build') {
       steps {
         script { env.TAG = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim() }
-        sh 'docker build -t daivin/backend:${TAG} -t daivin/backend:latest -f backend/Dockerfile .'
+        dir('backend') {
+          sh 'docker build -t daivin/backend:${TAG} -t daivin/backend:latest -f Dockerfile .'
+        }
       }
     }
 
@@ -68,9 +73,11 @@ pipeline {
             node -v || (curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash - && sudo apt-get install -y nodejs)
             which aws || (sudo apt-get update -y && sudo apt-get install -y unzip && \
               curl -sSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o awscliv2.zip && unzip -o awscliv2.zip && sudo ./aws/install)
+
             cat > .env.ci <<EOF
 VITE_API_BASE_URL=${VITE_API_BASE_URL}
 EOF
+
             npm ci
             npm run build -- --mode production
           '''
