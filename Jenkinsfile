@@ -117,20 +117,20 @@ pipeline {
         sh '''#!/bin/sh
     set -e
 
-    # 공통 옵션 (컨테이너에 Jenkins env 넘김)
     CMN_OPTS="--rm --volumes-from jenkins \
-      -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION \
+      -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION"
+
+    # 1) S3 업로드
+    docker run $CMN_OPTS \
       -e S3_BUCKET=${S3_BUCKET} \
-      -e CLOUDFRONT_DISTRIBUTION_ID=${CLOUDFRONT_DISTRIBUTION_ID}"
+      amazon/aws-cli:latest \
+      s3 sync "'${WORKSPACE}/frontend/dist'" "s3://${S3_BUCKET}/" --delete
 
-    # 실행 커맨드 (컨테이너 내부 쉘에서 S3_BUCKET/CF ID를 확장)
-    CMD="aws s3 sync '${WORKSPACE}/frontend/dist' s3://$S3_BUCKET/ --delete && \
-        aws cloudfront create-invalidation --distribution-id $CLOUDFRONT_DISTRIBUTION_ID --paths '/*'"
-
-    # 1차: DockerHub
-    docker run $CMN_OPTS amazon/aws-cli:latest sh -lc "$CMD" || \
-    # 2차: Public ECR 미러
-    docker run $CMN_OPTS public.ecr.aws/aws-cli/aws-cli:2 sh -lc "$CMD"
+    # 2) CloudFront 무효화
+    docker run $CMN_OPTS \
+      -e CLOUDFRONT_DISTRIBUTION_ID=${CLOUDFRIBUTION_ID} \
+      amazon/aws-cli:latest \
+      cloudfront create-invalidation --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" --paths '/*'
     '''
       }
     }
