@@ -19,6 +19,8 @@ pipeline {
 
     // Backend
     BACKEND_ENV_FILE = '/opt/app/secrets/backend.env.prod'
+
+    TESTCONTAINERS_HOST_OVERRIDE = 'host.docker.internal'
   }
 
   options { timestamps(); ansiColor('xterm') }
