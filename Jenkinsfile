@@ -118,40 +118,41 @@ pipeline {
     stage('Frontend: Upload & Invalidate (aws cli)') {
       steps {
         sh '''#!/bin/sh
-set -e
+    set -e
 
-LOCAL_WS="${WORKSPACE}"
-LOCAL_DIST="${LOCAL_WS}/frontend/dist"
+    # 호스트(=Jenkins 컨테이너)에서 dist 존재 확인
+    echo "HOST CHECK: ${WORKSPACE}/frontend"
+    ls -la "${WORKSPACE}/frontend" || true
+    [ -d "${WORKSPACE}/frontend/dist" ] || { echo "❌ dist 폴더가 없습니다: ${WORKSPACE}/frontend/dist"; exit 4; }
 
-# 사전 확인(호스트에서)
-[ -d "${LOCAL_DIST}" ] || { echo "❌ dist 폴더가 호스트에 없습니다: ${LOCAL_DIST}"; ls -la "${LOCAL_WS}/frontend" || true; exit 4; }
+    AWS_ENV="-e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION"
+    [ -n "${AWS_SESSION_TOKEN}" ] && AWS_ENV="${AWS_ENV} -e AWS_SESSION_TOKEN"
 
-# 공통 환경 변수 (STS 임시자격증명이면 AWS_SESSION_TOKEN도 추가)
-AWS_ENV="-e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION"
-[ -n "${AWS_SESSION_TOKEN}" ] && AWS_ENV="${AWS_ENV} -e AWS_SESSION_TOKEN"
+    IMG="amazon/aws-cli:latest"
 
-# 워크스페이스를 read-only로 명시 바인드 (경로 탐색 문제 예방)
-MOUNT="-v ${LOCAL_WS}:/workspace:ro"
+    echo "ℹ️ Using AWS CLI image: ${IMG}"
 
-# 사용할 aws-cli 이미지
-IMG="${AWS_CLI_IMAGE:-amazon/aws-cli:latest}"
+    # 컨테이너 안에서도 동일 경로가 보이도록 --volumes-from + -w 사용
+    # 1) S3 업로드
+    docker run --rm \
+      --volumes-from jenkins \
+      -w "${WORKSPACE}" \
+      ${AWS_ENV} \
+      "${IMG}" \
+      s3 sync ./frontend/dist "s3://${S3_BUCKET}/" --delete
 
-echo "ℹ️  Using AWS CLI image: ${IMG}"
-
-# 1) S3 업로드 (dist만 참조)
-docker run --rm ${MOUNT} ${AWS_ENV} \
-  "${IMG}" \
-  s3 sync /workspace/frontend/dist "s3://${S3_BUCKET}/" --delete
-
-# 2) CloudFront 무효화
-docker run --rm ${AWS_ENV} \
-  "${IMG}" \
-  cloudfront create-invalidation \
-    --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" \
-    --paths '/*'
-'''
+    # 2) CloudFront 무효화
+    docker run --rm \
+      --volumes-from jenkins \
+      ${AWS_ENV} \
+      "${IMG}" \
+      cloudfront create-invalidation \
+        --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" \
+        --paths '/*'
+    '''
       }
     }
+
   }
 
   post {
