@@ -79,28 +79,53 @@ pipeline {
       steps {
         sh """
           docker run --rm \
-            -v "${WORKSPACE}/frontend":/app -w /app \
-            -e VITE_API_BASE_URL=${VITE_API_BASE_URL} \
+            -v jenkins_home:/var/jenkins_home \\
+            -w "${WORKSPACE}/frontend" \\
+            -e VITE_API_BASE_URL="${VITE_API_BASE_URL}" \\
             node:20 bash -lc '
+              set -e
+              test -f package.json || { echo "❌ package.json이 \${PWD}에 없습니다"; ls -la; exit 2; }
+
               corepack enable || true
               printf "VITE_API_BASE_URL=%s\\n" "$VITE_API_BASE_URL" > .env.ci
-              npm ci
-              npm run build -- --mode production
+
+              if [ -f pnpm-lock.yaml ]; then
+                echo "🔧 pnpm detected"
+                corepack prepare pnpm@latest --activate || true
+                pnpm install --frozen-lockfile || pnpm install
+                pnpm build
+              elif [ -f yarn.lock ]; then
+                echo "🔧 yarn detected"
+                corepack prepare yarn@stable --activate || true
+                yarn install --frozen-lockfile || yarn install
+                yarn build
+              else
+                echo "🔧 npm detected"
+                if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
+                  npm ci
+                else
+                  npm install
+                fi
+                npm run build -- --mode production
+              fi
+
+              test -d dist || { echo "❌ dist가 생성되지 않았습니다"; exit 3; }
             '
         """
       }
     }
 
+
     stage('Frontend: Upload & Invalidate (amazon/aws-cli:2)') {
       steps {
         sh """
           docker run --rm \
-            -v "${WORKSPACE}/frontend/dist":/dist \
-            -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION \
-            -e S3_BUCKET=${S3_BUCKET} \
-            -e CLOUDFRONT_DISTRIBUTION_ID=${CLOUDFRONT_DISTRIBUTION_ID} \
+            -v jenkins_home:/var/jenkins_home \\
+            -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION \\
+            -e S3_BUCKET=${S3_BUCKET} \\
+            -e CLOUDFRONT_DISTRIBUTION_ID=${CLOUDFRONT_DISTRIBUTION_ID} \\
             amazon/aws-cli:2 sh -lc "
-              aws s3 sync /dist s3://$S3_BUCKET/ --delete &&
+              aws s3 sync '${WORKSPACE}/frontend/dist' s3://$S3_BUCKET/ --delete &&
               aws cloudfront create-invalidation --distribution-id $CLOUDFRONT_DISTRIBUTION_ID --paths '/*'
             "
         """
