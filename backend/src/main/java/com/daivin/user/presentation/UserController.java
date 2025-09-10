@@ -2,8 +2,8 @@ package com.daivin.user.presentation;
 
 import com.daivin.user.application.UserService;
 import com.daivin.user.domain.User;
+import com.daivin.user.presentation.dto.UserMeResponse;
 import java.security.Principal;
-import java.util.Map;
 import java.util.Optional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,25 +20,25 @@ public class UserController {
     }
 
     @GetMapping("/me")
-    public Map<String, Object> me(Principal principal) {
+    public UserMeResponse me(Principal principal) {
         if (principal == null) {
-            return Map.of("authenticated", false);
+            return new UserMeResponse(false, null, null, null, null);
         }
-        
+
         String email = principal.getName();
         Optional<User> user = userService.findUserByEmail(email);
-        
+
         if (user.isPresent()) {
             User u = user.get();
-            return Map.of(
-                "authenticated", true,
-                "id", u.getId(),
-                "email", u.getEmail(),
-                "name", u.getName(),
-                "picture", u.getPictureUrl() != null ? u.getPictureUrl() : ""
+            return new UserMeResponse(
+                true,
+                u.getId(),
+                u.getEmail(),
+                u.getName(),
+                u.getPictureUrl() != null ? u.getPictureUrl() : ""
             );
         } else {
-            return Map.of("authenticated", false);
+            return new UserMeResponse(false, null, null, null, null);
         }
     }
 }

@@ -8,6 +8,7 @@ spring:
     redis:
       host: ${REDIS_HOST:redis}
       port: ${REDIS_PORT:6379}
+      database: 2          # 토큰 전용 DB (기본)
 
 logging:
   level:
@@ -21,4 +22,3 @@ logging:
 cookie:
   same-site: Lax
   secure: false
-
