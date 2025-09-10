@@ -7,6 +7,7 @@ import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,12 +16,20 @@ import java.time.LocalDateTime;
 @Service
 public class CustomOidcUserService implements org.springframework.security.oauth2.client.userinfo.OAuth2UserService<OidcUserRequest, OidcUser> {
     
-    private final OidcUserService delegate = new OidcUserService();
+    private final OidcUserService delegate;
     private final UserRepository userRepository;
 
+    @Autowired
     public CustomOidcUserService(UserRepository userRepository) {
         System.out.println("CustomOidcUserService constructor called!");
         this.userRepository = userRepository;
+        this.delegate = new OidcUserService();
+    }
+
+    // 테스트를 위한 주입 가능 생성자
+    public CustomOidcUserService(UserRepository userRepository, OidcUserService delegate) {
+        this.userRepository = userRepository;
+        this.delegate = delegate;
     }
 
     @Override

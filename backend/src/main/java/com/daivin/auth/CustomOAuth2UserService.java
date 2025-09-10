@@ -4,9 +4,11 @@ import com.daivin.user.domain.User;
 import com.daivin.user.domain.UserRepository;
 import java.time.LocalDateTime;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
+import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.context.annotation.Primary;
@@ -18,10 +20,19 @@ import org.springframework.transaction.annotation.Transactional;
 public class CustomOAuth2UserService extends DefaultOAuth2UserService {
 
     private final UserRepository userRepository;
+    private final OAuth2UserService<OAuth2UserRequest, OAuth2User> delegate;
 
+    @Autowired
     public CustomOAuth2UserService(UserRepository userRepository) {
         System.out.println("CustomOAuth2UserService constructor called!");
         this.userRepository = userRepository;
+        this.delegate = new DefaultOAuth2UserService();
+    }
+
+    public CustomOAuth2UserService(UserRepository userRepository,
+                                   OAuth2UserService<OAuth2UserRequest, OAuth2User> delegate) {
+        this.userRepository = userRepository;
+        this.delegate = delegate;
     }
 
     @Override
@@ -29,7 +40,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
     public OAuth2User loadUser(OAuth2UserRequest userRequest) throws OAuth2AuthenticationException {
         System.out.println("CustomOAuth2UserService.loadUser() called");
         
-        OAuth2User oAuth2User = super.loadUser(userRequest);
+        OAuth2User oAuth2User = delegate.loadUser(userRequest);
         String registrationId = userRequest.getClientRegistration().getRegistrationId();
 
         if (!"google".equalsIgnoreCase(registrationId)) {
