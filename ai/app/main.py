@@ -1,12 +1,31 @@
 from fastapi import FastAPI, BackgroundTasks
 from pydantic import BaseModel
-from celery.tasks import write_log_task
+from app.services.exams_seed import seed_lgcns_exam_bank
+# from celery.tasks import write_log_task
+
+from app.routers.v1 import questions as v1_questions
+from app.routers.v1 import session as v1_session
+from app.routers.v1 import ws as v1_ws
 
 # FastAPI 앱 생성
 app = FastAPI()
 
+# 데모용 기출 시드
+seed_lgcns_exam_bank()
+
+app.include_router(v1_questions.router)
+app.include_router(v1_session.router)
+app.include_router(v1_ws.router)
+
 class TaskRequest(BaseModel):
     message: str
+
+from fastapi.middleware.cors import CORSMiddleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5500","http://127.0.0.1:5500","*"],  # 개발용
+    allow_credentials=True, allow_methods=["*"], allow_headers=["*"],
+)
 
 @app.get("/")
 def read_root():
@@ -18,7 +37,7 @@ def start_task(request: TaskRequest):
     분석 요청을 받아 Celery 작업 큐에 작업을 넣습니다.
     """
     # .delay()를 사용하여 Celery에게 비동기적으로 작업을 실행하라고 지시
-    task = write_log_task.delay(request.message)
+    # task = write_log_task.delay(request.message)
 
     # 사용자에게는 작업이 시작되었음을 즉시 알림
-    return {"message": "작업이 시작되었습니다.", "task_id": task.id}
+    # return {"message": "작업이 시작되었습니다.", "task_id": task.id}
