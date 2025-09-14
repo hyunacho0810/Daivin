@@ -54,7 +54,8 @@ pipeline {
           }
 
           // 3) Jenkinsfile 변경 여부
-          def jfChanged = sh(script: "grep -qE '^Jenkinsfile$' .changed_files && echo true || echo false", returnStdout: true).trim()
+          def jfChanged = sh(script: '''grep -qE '^Jenkinsfile$' .changed_files && echo true || echo false''', returnStdout: true).trim()
+
 
           // 4) 프론트 변경: frontend/** 및 잠재 영향 파일 (삼중 작은따옴표)
           def frontChanged = sh(
