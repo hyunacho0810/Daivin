@@ -9,7 +9,6 @@ pipeline {
     AWS_ACCESS_KEY_ID     = credentials('aws_access_key_id')
     AWS_SECRET_ACCESS_KEY = credentials('aws_secret_access_key')
     AWS_DEFAULT_REGION    = 'ap-northeast-2'
-    // aws-cli 이미지 태그 (원하면 고정 버전으로 교체 가능: e.g. 'amazon/aws-cli:2.17.35')
     AWS_CLI_IMAGE         = 'amazon/aws-cli:latest'
 
     // Frontend
@@ -38,38 +37,75 @@ pipeline {
       }
     }
 
+    stage('Detect Changes') {
+      steps {
+        script {
+          // 1) 비교 기준 커밋
+          def prev = sh(script: 'echo "${GIT_PREVIOUS_SUCCESSFUL_COMMIT}"', returnStdout: true).trim()
+          if (!prev) {
+            prev = sh(script: 'git rev-list --max-parents=0 HEAD', returnStdout: true).trim()
+          }
+
+          // 2) 변경 파일 수집 (불필요 경로/파일 제외) — $ 보간 방지용: withEnv + 삼중 작은따옴표
+          withEnv(["PREV_COMMIT=${prev}"]) {
+            sh(script: '''#!/bin/bash
+set -e
+git diff --name-only "$PREV_COMMIT" HEAD \
+  | grep -vE '^(Sprint_1/|\.vscode/)' \
+  | grep -vE '\.md$' \
+  > .changed_files || true
+''')
+          }
+
+          // 3) Jenkinsfile 변경 여부
+          def jfChanged = sh(script: "grep -qE '^Jenkinsfile$' .changed_files && echo true || echo false", returnStdout: true).trim()
+
+          // 4) 프론트 변경: frontend/** 및 잠재 영향 파일
+          def frontChanged = sh(
+            // 삼중 작은따옴표 사용 → $ 안전
+            script: '''grep -qE '^(frontend/|frontend/\.env.*|frontend/package\.json|frontend/(yarn|pnpm)-lock\.yaml)$' .changed_files && echo true || echo false''',
+            returnStdout: true
+          ).trim()
+
+          // 5) 백엔드 변경: backend/**, ai/**, docker/**, 루트 compose/Dockerfile
+          def backChanged = sh(
+            script: '''grep -qE '^(backend/|ai/|docker/|compose.*\.ya?ml|Dockerfile)$' .changed_files && echo true || echo false''',
+            returnStdout: true
+          ).trim()
+
+          // 6) Jenkinsfile 바뀌면 둘 다 배포(보수적)
+          if (jfChanged == 'true') {
+            frontChanged = 'true'
+            backChanged  = 'true'
+          }
+
+          env.FRONT_CHANGED = frontChanged
+          env.BACK_CHANGED  = backChanged
+        }
+      }
+    }
+
     stage('Check Docker (host)') {
+      when { anyOf { environment name: 'BACK_CHANGED', value: 'true'; environment name: 'FRONT_CHANGED', value: 'true' } }
       steps {
         sh 'docker version'
-        // 일부 환경은 "docker compose"가 아닌 "docker-compose"일 수 있어 두 가지 다 체크
         sh 'docker compose version || docker-compose version || true'
       }
     }
 
-    stage('Print Testcontainers Env') {
-      steps {
-        sh '''
-          echo "[DEBUG] TESTCONTAINERS_HOST_OVERRIDE=$TESTCONTAINERS_HOST_OVERRIDE"
-          echo "[DEBUG] getent hosts host.docker.internal =>"
-          getent hosts host.docker.internal || true
-
-          # Jenkins 컨테이너에서 docker 접근 가능한지(=sock 마운트 정상) 한 번 더 확인
-          docker ps >/dev/null && echo "[DEBUG] docker ps OK" || echo "[DEBUG] docker ps FAIL"
-        '''
-      }
-    }
-
+    // ===== 백엔드만 변경 시 수행 =====
     stage('Backend: Build & Test') {
+      when { environment name: 'BACK_CHANGED', value: 'true' }
       steps {
         dir('backend') {
           sh 'chmod +x ./gradlew || true'
-          // 단위 + 통합 테스트 모두 실행
           sh './gradlew --no-daemon clean check -i --stacktrace'
         }
       }
     }
 
     stage('Backend: Docker Build') {
+      when { environment name: 'BACK_CHANGED', value: 'true' }
       steps {
         script { env.TAG = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim() }
         dir('backend') {
@@ -79,12 +115,12 @@ pipeline {
     }
 
     stage('Backend: Deploy (compose up)') {
+      when { environment name: 'BACK_CHANGED', value: 'true' }
       steps {
         dir('docker') {
           sh '''
             set -e
             export IMAGE_TAG=${TAG}
-            # docker compose 우선, 없으면 docker-compose 사용
             (docker compose -f compose.yml -f compose.prod.yml --env-file ${BACKEND_ENV_FILE} up -d --build) || \
             (docker-compose -f compose.yml -f compose.prod.yml --env-file ${BACKEND_ENV_FILE} up -d --build)
           '''
@@ -92,8 +128,9 @@ pipeline {
       }
     }
 
-    // --- Frontend는 전용 컨테이너 사용 ---
+    // ===== 프론트만 변경 시 수행 =====
     stage('Frontend: Build (node:20)') {
+      when { environment name: 'FRONT_CHANGED', value: 'true' }
       steps {
         sh """
           docker run --rm \
@@ -102,7 +139,7 @@ pipeline {
             -e VITE_API_BASE_URL="${VITE_API_BASE_URL}" \
             node:20 bash -lc '
               set -e
-              test -f package.json || { echo "❌ package.json이 \${PWD}에 없습니다"; ls -la; exit 2; }
+              test -f package.json || { echo "package.json not found in \${PWD}"; exit 2; }
 
               corepack enable || true
               printf "VITE_API_BASE_URL=%s\\n" "$VITE_API_BASE_URL" > .env.ci
@@ -124,54 +161,50 @@ pipeline {
                 npm run build -- --mode production
               fi
 
-              test -d dist || { echo "❌ dist가 생성되지 않았습니다"; exit 3; }
+              test -d dist || { echo "dist not generated"; exit 3; }
             '
         """
       }
     }
 
     stage('Frontend: Upload & Invalidate (aws cli)') {
+      when { environment name: 'FRONT_CHANGED', value: 'true' }
       steps {
         sh '''#!/bin/sh
-    set -e
+set -e
+[ -d "${WORKSPACE}/frontend/dist" ] || { echo "dist folder missing: ${WORKSPACE}/frontend/dist"; exit 4; }
 
-    # 호스트(=Jenkins 컨테이너)에서 dist 존재 확인
-    echo "HOST CHECK: ${WORKSPACE}/frontend"
-    ls -la "${WORKSPACE}/frontend" || true
-    [ -d "${WORKSPACE}/frontend/dist" ] || { echo "❌ dist 폴더가 없습니다: ${WORKSPACE}/frontend/dist"; exit 4; }
+AWS_ENV="-e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION"
+[ -n "${AWS_SESSION_TOKEN}" ] && AWS_ENV="${AWS_ENV} -e AWS_SESSION_TOKEN"
 
-    AWS_ENV="-e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION"
-    [ -n "${AWS_SESSION_TOKEN}" ] && AWS_ENV="${AWS_ENV} -e AWS_SESSION_TOKEN"
+IMG="amazon/aws-cli:latest"
 
-    IMG="amazon/aws-cli:latest"
+docker run --rm --volumes-from jenkins -w "${WORKSPACE}" ${AWS_ENV} "${IMG}" \
+  s3 sync ./frontend/dist "s3://${S3_BUCKET}/" --delete
 
-    echo "ℹ️ Using AWS CLI image: ${IMG}"
-
-    # 컨테이너 안에서도 동일 경로가 보이도록 --volumes-from + -w 사용
-    # 1) S3 업로드
-    docker run --rm \
-      --volumes-from jenkins \
-      -w "${WORKSPACE}" \
-      ${AWS_ENV} \
-      "${IMG}" \
-      s3 sync ./frontend/dist "s3://${S3_BUCKET}/" --delete
-
-    # 2) CloudFront 무효화
-    docker run --rm \
-      --volumes-from jenkins \
-      ${AWS_ENV} \
-      "${IMG}" \
-      cloudfront create-invalidation \
-        --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" \
-        --paths '/*'
-    '''
+docker run --rm --volumes-from jenkins ${AWS_ENV} "${IMG}" \
+  cloudfront create-invalidation --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" --paths '/*'
+        '''
       }
     }
 
+    // 변경 없음
+    stage('No Changes') {
+      when {
+        allOf {
+          environment name: 'FRONT_CHANGED', value: 'false'
+          environment name: 'BACK_CHANGED',  value: 'false'
+        }
+      }
+      steps { echo 'No changes detected. Skipping deploy.' }
+    }
   }
 
   post {
-    success { echo "✅ Deploy OK (TAG=${env.TAG})" }
+    success {
+      echo "✅ Deploy OK (TAG=${env.TAG ?: 'no-backend-deploy'})"
+      echo "FRONT_CHANGED=${env.FRONT_CHANGED}, BACK_CHANGED=${env.BACK_CHANGED}"
+    }
     failure { echo "❌ Deploy failed" }
   }
 }
