@@ -46,30 +46,25 @@ pipeline {
             prev = sh(script: 'git rev-list --max-parents=0 HEAD', returnStdout: true).trim()
           }
 
-          // 2) 변경 파일 수집 (불필요 경로/파일 제외) — $ 보간 방지용: withEnv + 삼중 작은따옴표
+          // 2) 변경 파일 수집 (라인 연속 \ 제거, 삼중 작은따옴표로 보간 차단)
           withEnv(["PREV_COMMIT=${prev}"]) {
-            sh(script: '''#!/bin/bash
-set -e
-git diff --name-only "$PREV_COMMIT" HEAD \
-  | grep -vE '^(Sprint_1/|\.vscode/)' \
-  | grep -vE '\.md$' \
-  > .changed_files || true
-''')
+            sh(script: '''#!/bin/bash -e
+    git diff --name-only "$PREV_COMMIT" HEAD | grep -Ev '^(Sprint_1/|\\.vscode/)' | grep -Ev '\\.md$' > .changed_files || true
+    ''')
           }
 
           // 3) Jenkinsfile 변경 여부
           def jfChanged = sh(script: "grep -qE '^Jenkinsfile$' .changed_files && echo true || echo false", returnStdout: true).trim()
 
-          // 4) 프론트 변경: frontend/** 및 잠재 영향 파일
+          // 4) 프론트 변경: frontend/** 및 잠재 영향 파일 (삼중 작은따옴표)
           def frontChanged = sh(
-            // 삼중 작은따옴표 사용 → $ 안전
-            script: '''grep -qE '^(frontend/|frontend/\.env.*|frontend/package\.json|frontend/(yarn|pnpm)-lock\.yaml)$' .changed_files && echo true || echo false''',
+            script: '''grep -qE '^(frontend/|frontend/\\.env.*|frontend/package\\.json|frontend/(yarn|pnpm)-lock\\.yaml)$' .changed_files && echo true || echo false''',
             returnStdout: true
           ).trim()
 
           // 5) 백엔드 변경: backend/**, ai/**, docker/**, 루트 compose/Dockerfile
           def backChanged = sh(
-            script: '''grep -qE '^(backend/|ai/|docker/|compose.*\.ya?ml|Dockerfile)$' .changed_files && echo true || echo false''',
+            script: '''grep -qE '^(backend/|ai/|docker/|compose.*\\.ya?ml|Dockerfile)$' .changed_files && echo true || echo false''',
             returnStdout: true
           ).trim()
 
@@ -84,6 +79,7 @@ git diff --name-only "$PREV_COMMIT" HEAD \
         }
       }
     }
+
 
     stage('Check Docker (host)') {
       when { anyOf { environment name: 'BACK_CHANGED', value: 'true'; environment name: 'FRONT_CHANGED', value: 'true' } }
