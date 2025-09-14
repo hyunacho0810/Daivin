@@ -53,21 +53,21 @@ pipeline {
     ''')
           }
 
-          // 3) Jenkinsfile 변경 여부
+          // 3) Jenkinsfile 변경 여부  (그대로 OK, 작은따옴표 유지)
           def jfChanged = sh(script: '''grep -qE '^Jenkinsfile$' .changed_files && echo true || echo false''', returnStdout: true).trim()
 
-
-          // 4) 프론트 변경: frontend/** 및 잠재 영향 파일 (삼중 작은따옴표)
+          // 4) 프론트 변경: 'frontend/'로 시작만 하면 OK (락파일/설정은 그대로 포함)
           def frontChanged = sh(
-            script: '''grep -qE '^(frontend/|frontend/\\.env.*|frontend/package\\.json|frontend/(yarn|pnpm)-lock\\.yaml)$' .changed_files && echo true || echo false''',
+            script: '''grep -qE '^(frontend/|frontend/\\.env.*|frontend/package\\.json|frontend/(yarn|pnpm)-lock\\.yaml)' .changed_files && echo true || echo false''',
             returnStdout: true
           ).trim()
 
-          // 5) 백엔드 변경: backend/**, ai/**, docker/**, 루트 compose/Dockerfile
+          // 5) 백엔드 변경: backend/, ai/, docker/ 하위 전부 + 루트 compose/Dockerfile
           def backChanged = sh(
-            script: '''grep -qE '^(backend/|ai/|docker/|compose.*\\.ya?ml|Dockerfile)$' .changed_files && echo true || echo false''',
+            script: '''grep -qE '^(backend/|ai/|docker/|compose.*\\.ya?ml|Dockerfile)' .changed_files && echo true || echo false''',
             returnStdout: true
           ).trim()
+
 
           // 6) Jenkinsfile 바뀌면 둘 다 배포(보수적)
           if (jfChanged == 'true') {
