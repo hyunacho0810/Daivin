@@ -1,6 +1,8 @@
 # 표준 라이브러리
 import os
 import json
+import logging
+
 
 # 서드파티 라이브러리
 import redis
@@ -9,10 +11,14 @@ from dotenv import load_dotenv
 # 내부 애플리케이션 임포트
 from app.config.celery_config import celery_app
 from app.services.interview_analyzer import run_analysis
-from app.config.logger_config import logger
 
 # .env 파일 로드
 load_dotenv()
+
+# 로거 설정
+logger = logging.getLogger(__name__)
+
+
 
 # Redis 클라이언트 설정
 REDIS_URL = os.getenv("CELERY_RESULT_BACKEND")
@@ -88,8 +94,8 @@ def analyze_interview(self, interview_data: dict):
         logger.info(f"분석 태스크 완료: task_id={self.request.id}")
 
         # --- 테스트용 파일 저장 ---
-        # if interview_id != "N/A":
-        #     save_result_to_file(interview_id, result)
+        if interview_id != "N/A":
+            save_result_to_file(interview_id, result)
         # -------------------------
 
         # --- Redis 큐에 결과 발행 ---
