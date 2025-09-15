@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import NavBar from './components/NavBar';
-import Home from './pages/Home';
+import Onboarding from './pages/Onboarding';
 import AuthCallback from './pages/AuthCallback';
 import MyPage from './pages/MyPage';
 import Logout from './pages/Logout';
@@ -12,7 +12,7 @@ export default function App(){
       <BrowserRouter>
         <NavBar />
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<Onboarding />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/mypage" element={<MyPage />} />
           <Route path="/logout" element={<Logout />} />
