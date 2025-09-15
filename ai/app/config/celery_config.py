@@ -1,10 +1,14 @@
 # 표준 라이브러리
-import logging
 import os
 
 # 서드파티 라이브러리
 from celery import Celery
+from celery.signals import after_setup_logger
 from dotenv import load_dotenv
+
+# 내부 애플리케이션 임포트
+from app.config.logger_config import setup_custom_logger
+
 
 # .env 파일에서 환경 변수 로드
 load_dotenv()
@@ -41,3 +45,9 @@ celery_app.conf.update(
     # 워커가 예기치 않게 종료되었을 때 태스크를 거부하도록 설정
     task_reject_on_worker_lost=True,
 )
+
+# Celery 로거 설정
+@after_setup_logger.connect
+def setup_celery_logger(logger, **kwargs):
+    """Celery 워커가 시작될 때 로거를 설정하는 함수"""
+    setup_custom_logger(logger)
