@@ -1,20 +1,16 @@
 package com.daivin.security;
 
-import com.daivin.auth.CustomOAuth2UserService;
 import com.daivin.auth.CustomOidcUserService;
 import com.daivin.auth.oauth.OAuth2FailureHandler;
 import com.daivin.auth.oauth.OAuth2SuccessHandler;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
-import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
-import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
@@ -24,12 +20,6 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @Profile({"dev","prod"})
 public class SecurityConfig {
 
-    @Autowired
-    private CustomOAuth2UserService customOAuth2UserService;
-
-    @Autowired
-    private CustomOidcUserService customOidcUserService;
-
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
@@ -37,7 +27,8 @@ public class SecurityConfig {
             OAuth2SuccessHandler oAuth2SuccessHandler,
             OAuth2FailureHandler oAuth2FailureHandler,
             JwtAuthenticationEntryPoint authenticationEntryPoint,
-            JwtAccessDeniedHandler accessDeniedHandler
+            JwtAccessDeniedHandler accessDeniedHandler,
+            CustomOidcUserService customOidcUserService
     ) throws Exception {
         http
             .csrf(csrf -> csrf.disable())
@@ -47,29 +38,30 @@ public class SecurityConfig {
                 .authenticationEntryPoint(authenticationEntryPoint)
                 .accessDeniedHandler(accessDeniedHandler)
             )
-            .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
-                        "/actuator/**",
-                        "/health",
-                        "/error",
-                        "/",
-                        "/index.html",
-                        "/css/**",
-                        "/js/**",
-                        "/images/**",
-                        "/auth/**"
+                    "/actuator/**",
+                    "/health",
+                    "/error",
+                    "/",
+                    "/index.html",
+                    "/css/**",
+                    "/js/**",
+                    "/images/**",
+                    "/auth/**",
+                    "/oauth2/authorization/**"
                 ).permitAll()
                 .anyRequest().authenticated()
             )
             .oauth2Login(oauth -> oauth
                 .userInfoEndpoint(user -> user
-                    .userService(customOAuth2UserService)        // OAuth2 (GitHub 등)
-                    .oidcUserService(customOidcUserService)      // OIDC (Google)
+                    .oidcUserService(customOidcUserService)
                 )
                 .successHandler(oAuth2SuccessHandler)
                 .failureHandler(oAuth2FailureHandler)
-            );
+            )
+            .formLogin(AbstractHttpConfigurer::disable)
+            .httpBasic(AbstractHttpConfigurer::disable);
 
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

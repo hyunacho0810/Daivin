@@ -1,5 +1,7 @@
 package com.daivin.auth.jwt;
 
+import com.daivin.security.UserPrincipal;
+import com.daivin.user.domain.Role;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -8,6 +10,7 @@ import io.jsonwebtoken.security.Keys;
 import java.security.Key;
 import java.time.Instant;
 import java.util.Date;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -34,10 +37,13 @@ public class JwtTokenProvider {
         this.accessTtlMs = accessTtlMs;
     }
 
-    public String createAccessToken(String subject) {
+    public String createAccessToken(Long userId, Role role) {
         Instant now = Instant.now();
         return Jwts.builder()
-                .setSubject(subject)
+                .setSubject(String.valueOf(userId))
+                .addClaims(Map.of(
+                        "role", role.name()
+                ))
                 .setIssuedAt(Date.from(now))
                 .setExpiration(Date.from(now.plusMillis(accessTtlMs)))
                 .signWith(accessKey, SignatureAlgorithm.HS256)
@@ -56,7 +62,16 @@ public class JwtTokenProvider {
     public Authentication getAuthentication(String token) {
         Claims claims = Jwts.parserBuilder().setSigningKey(accessKey).build().parseClaimsJws(token).getBody();
         String subject = claims.getSubject();
-        return new UsernamePasswordAuthenticationToken(subject, token, java.util.List.of(new SimpleGrantedAuthority("ROLE_USER")));
+        String roleName = Optional.ofNullable(claims.get("role", String.class)).orElse(Role.USER.name());
+        Role role = Role.valueOf(roleName);
+        Long userId = Long.valueOf(subject);
+
+        UserPrincipal principal = new UserPrincipal(userId, role);
+        return new UsernamePasswordAuthenticationToken(
+                principal,
+                token,
+                java.util.List.of(new SimpleGrantedAuthority("ROLE_" + role.name()))
+        );
     }
 
     public String resolveAccessToken(HttpServletRequest request) {

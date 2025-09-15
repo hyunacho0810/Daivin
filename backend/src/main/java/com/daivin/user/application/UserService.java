@@ -19,6 +19,10 @@ public class UserService {
         return userRepository.findByEmail(email);
     }
 
+    public Optional<User> findById(Long id) {
+        return userRepository.findById(id);
+    }
+
     public Map<String, Object> buildCurrentUserInfo(org.springframework.security.oauth2.core.user.OAuth2User user) {
         if (user == null) {
             return Map.of("authenticated", false);
