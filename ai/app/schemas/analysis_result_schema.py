@@ -13,7 +13,7 @@ class ScoreFeedback(BaseModel):
 
 class ScaleFeedback(BaseModel):
     """척도(1~5)와 피드백을 포함하는 스키마"""
-    scale: str
+    scale: int
     feedback: str
 
 # --- 1. 종합 분석 (OverallAnalysis) --- #
@@ -36,8 +36,8 @@ class OverallScores(BaseModel):
 
 class TimelineEvent(BaseModel):
     """타임라인의 개별 이벤트"""
-    timestamp: str
-    scale: str
+    # timestamp: str
+    scale: int
 
 class InterviewFlow(BaseModel):
     """면접 흐름 타임라인 및 피드백"""
@@ -46,13 +46,14 @@ class InterviewFlow(BaseModel):
 
 class ResponseCredibility(BaseModel):
     """답변 신뢰도 분석"""
-    scale: str
+    scale: int
     consistencyScore: int
     relevanceScore: int
     credibilityFeedback: str
 
 class OverallAnalysis(BaseModel):
     """종합 분석 전체 구조"""
+    feedback: str
     summary: OverallSummary
     scores: OverallScores
     interviewFlow: InterviewFlow
@@ -62,7 +63,7 @@ class OverallAnalysis(BaseModel):
 
 class VideoAnalysisDetail(BaseModel):
     """영상 분석의 세부 항목 (목소리, 행동, 어휘)"""
-    scale: str
+    scale: int
     headline: str
     feedback: str
 
@@ -92,8 +93,9 @@ class DetailedAnalysisItem(BaseModel):
 class SkillAnalysis(BaseModel):
     """소프트 스킬 분석"""
     score: int
-    strengths: List[str]
-    weaknesses: List[str]
+    feedback: str
+    myKeywords: List[str]
+    requiredKeywords: List[str]
 
 class HardSkillAnalysis(BaseModel):
     """하드 스킬 분석"""

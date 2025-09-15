@@ -29,5 +29,5 @@ class InterviewData(BaseModel):
     questions: List[Question]
     coverLetter: str
     companyInfo: CompanyInfo
-    interviewType: str
+    interviewType: int
     userId: str
