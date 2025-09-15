@@ -57,6 +57,7 @@ docker compose -f compose.yml -f compose.prod.yml --env-file .env.prod up -d --b
 ```
 - 운영에서는 MySQL 컨테이너를 사용하지 않고 Azure MySQL에 접속합니다.
 - Google 콘솔에 등록한 Redirect URI가 `.env.prod`의 `OAUTH2_REDIRECT_URI`와 일치해야 로그인 성공합니다.
+  - JWT는 내부 userId를 `sub`로 사용합니다. 필요한 경우 `role` 클레임을 포함합니다.
 
 ### Spring 프로필
 - 기본: `dev`

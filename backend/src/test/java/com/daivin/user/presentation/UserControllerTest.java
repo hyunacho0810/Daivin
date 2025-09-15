@@ -3,7 +3,7 @@ package com.daivin.user.presentation;
 import com.daivin.user.application.UserService;
 import com.daivin.user.domain.User;
 import com.daivin.user.presentation.dto.UserMeResponse;
-import java.security.Principal;
+import com.daivin.security.UserPrincipal;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,12 +34,14 @@ class UserControllerTest {
     @Test
     @DisplayName("/api/me - 사용자 존재하면 응답 필드 매핑")
     void me_ok() {
-        Principal principal = () -> "test@example.com";
+        UserPrincipal principal = new UserPrincipal(1L, com.daivin.user.domain.Role.USER);
         User user = new User();
+        user.setProvider("GOOGLE");
+        user.setProviderId("sub-123");
         user.setEmail("test@example.com");
         user.setName("Tester");
         user.setPictureUrl("http://pic");
-        when(userService.findUserByEmail("test@example.com")).thenReturn(Optional.of(user));
+        when(userService.findById(1L)).thenReturn(Optional.of(user));
 
         UserMeResponse res = userController.me(principal);
 
@@ -52,8 +54,8 @@ class UserControllerTest {
     @Test
     @DisplayName("/api/me - 사용자 없으면 authenticated=false")
     void me_notFound() {
-        Principal principal = () -> "none@example.com";
-        when(userService.findUserByEmail("none@example.com")).thenReturn(Optional.empty());
+        UserPrincipal principal = new UserPrincipal(999L, com.daivin.user.domain.Role.USER);
+        when(userService.findById(999L)).thenReturn(Optional.empty());
 
         UserMeResponse res = userController.me(principal);
 

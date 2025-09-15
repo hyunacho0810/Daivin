@@ -5,6 +5,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
@@ -22,7 +24,7 @@ public class User {
     @Column(name = "provider_id", nullable = false, length = 255)
     private String providerId;
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, length = 255, unique = true)
     private String email;
 
     @Column(length = 255)
@@ -30,6 +32,10 @@ public class User {
 
     @Column(name = "picture_url", length = 512)
     private String pictureUrl;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", nullable = false, length = 20)
+    private Role role = Role.USER;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
@@ -43,6 +49,7 @@ public class User {
     public String getEmail() { return email; }
     public String getName() { return name; }
     public String getPictureUrl() { return pictureUrl; }
+    public Role getRole() { return role; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 
@@ -51,6 +58,7 @@ public class User {
     public void setEmail(String email) { this.email = email; }
     public void setName(String name) { this.name = name; }
     public void setPictureUrl(String pictureUrl) { this.pictureUrl = pictureUrl; }
+    public void setRole(Role role) { this.role = role; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 }

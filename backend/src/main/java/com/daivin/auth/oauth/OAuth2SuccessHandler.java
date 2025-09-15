@@ -2,6 +2,8 @@ package com.daivin.auth.oauth;
 
 import com.daivin.auth.jwt.JwtTokenProvider;
 import com.daivin.auth.token.RefreshTokenService;
+import com.daivin.user.domain.User;
+import com.daivin.user.domain.UserRepository;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -17,6 +19,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
 
     private final JwtTokenProvider jwtTokenProvider;
     private final RefreshTokenService refreshTokenService;
+    private final UserRepository userRepository;
     private final String cookieDomain;
     private final boolean cookieSecure;
     private final String cookieSameSite;
@@ -26,6 +29,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
     public OAuth2SuccessHandler(
             JwtTokenProvider jwtTokenProvider,
             RefreshTokenService refreshTokenService,
+            UserRepository userRepository,
             @Value("${cookie.domain:}") String cookieDomain,
             @Value("${cookie.secure:false}") boolean cookieSecure,
             @Value("${cookie.same-site:Lax}") String cookieSameSite,
@@ -34,6 +38,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
     ) {
         this.jwtTokenProvider = jwtTokenProvider;
         this.refreshTokenService = refreshTokenService;
+        this.userRepository = userRepository;
         this.cookieDomain = cookieDomain;
         this.cookieSecure = cookieSecure;
         this.cookieSameSite = cookieSameSite;
@@ -44,13 +49,17 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication)
             throws IOException, ServletException {
-        // OAuth2User에서 이메일을 직접 추출
-        org.springframework.security.oauth2.core.user.OAuth2User oauth2User = 
+        org.springframework.security.oauth2.core.user.OAuth2User oauth2User =
             (org.springframework.security.oauth2.core.user.OAuth2User) authentication.getPrincipal();
-        String email = oauth2User.getAttribute("email");
-        
-        String access = jwtTokenProvider.createAccessToken(email);
-        String refresh = refreshTokenService.issueRefreshToken(email);
+
+        String provider = "GOOGLE";
+        String sub = oauth2User.getAttribute("sub");
+
+        User user = userRepository.findByProviderAndProviderId(provider, sub)
+                .orElseThrow(() -> new IllegalStateException("User not found after OAuth2 login"));
+
+        String access = jwtTokenProvider.createAccessToken(user.getId(), user.getRole());
+        String refresh = refreshTokenService.issueRefreshToken(String.valueOf(user.getId()));
         // Set refresh token cookie for browser
         var cookie = ResponseCookie.from("refresh_token", refresh)
                 .httpOnly(true)
