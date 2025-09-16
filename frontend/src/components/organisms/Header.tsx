@@ -15,8 +15,8 @@ export default function Header() {
       <div style={{display:'flex',gap:16,alignItems:'center'}}>
         {user?.name ? (
           <>
-            <span>{user.name}님 안녕하세요</span>
-            <img src={alarmIcon} alt="알림" style={{width:24,height:24,cursor:'pointer'}} />
+            <span className='typo-body'>{user.name}님 안녕하세요</span>
+            <img src={alarmIcon} alt="알림" style={{width:20,height:24,cursor:'pointer'}} />
             <Link to="/mypage" style={{display:'flex',alignItems:'center'}}>
               <img src={profileIcon} alt="프로필" style={{width:24,height:24}} />
             </Link>
