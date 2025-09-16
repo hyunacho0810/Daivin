@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import http from '../api/http';
 import { useAuth } from '../auth/AuthContext';
 
-export default function Logout(){
+function Logout(){
   const { setUser } = useAuth();
   useEffect(() => {
     http.post('/auth/logout').finally(() => {
@@ -13,3 +13,5 @@ export default function Logout(){
   }, [setUser]);
   return null;
 }
+
+export default Logout;
