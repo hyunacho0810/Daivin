@@ -1,5 +1,5 @@
 import { BrowserRouter } from "react-router-dom";
-import NavBar from "./components/NavBar";
+import Header from "./components/organisms/Header";
 import { AuthProvider } from "./auth/AuthContext";
 import AppRouter from "./routes/AppRouter";
 
@@ -7,7 +7,7 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <NavBar />
+        <Header />
         <AppRouter />
       </BrowserRouter>
     </AuthProvider>
