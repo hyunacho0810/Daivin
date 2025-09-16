@@ -27,6 +27,31 @@
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
 
+  /* Brand Colors */
+  --color-brand-primary: #004CFF;
+  --color-brand-secondary: #009EFF;
+  --color-brand-accent: #49BEA1;
+  
+  /* Semantic Colors */
+  --color-success: #22C55E;
+  --color-success-light: #D7FADB;
+  --color-warning: #FCD34D;
+  --color-warning-light: #FFF3CD;
+  --color-error: #E74C3C;
+  --color-error-light: #FEE5E5;
+  --color-info: #004CFF;
+  --color-info-light: #DCF2FF;
+  
+  /* Neutral Colors */
+  --color-neutral-900: #212529;
+  --color-neutral-700: #464B4F;
+  --color-neutral-500: #707479;
+  --color-neutral-300: #E9EDF1;
+  --color-neutral-100: #F8F9FA;
+  
+  --color-black: #000000;
+  --color-white: #FFFFFF;
+
   /* radius */
   --radius: var(--radius);
 }
