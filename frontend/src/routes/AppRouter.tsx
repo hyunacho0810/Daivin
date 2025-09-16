@@ -23,14 +23,15 @@ function RootRedirect(){
 }
 
 function AppRouter() {
+  const { user } = useAuth()
   return (
     <Routes>
       {/* 루트 접근 : 로그인 여부에 따라 분기 */}
       <Route path="/" element={<RootRedirect />} />
 
       {/* 공개 라우트: 로그인 안 해도 접근 가능 */}
-      <Route path="/onboarding" element={<Onboarding />} />
-      <Route path="/auth/callback" element={<AuthCallback />} />
+      <Route path="/onboarding" element={user ? <Navigate to="/main" replace /> : <Onboarding />} />
+      <Route path="/auth/callback" element={user ? <Navigate to="/main" replace /> : <AuthCallback />} />
 
       {/* 보호 라우트: 로그인 필요 */}
       <Route element={<PrivateRoute />}>

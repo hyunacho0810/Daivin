@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useAuth } from '../auth/AuthContext';
+import { useAuth } from '../../auth/AuthContext';
 
 export default function NavBar() {
   const { user } = useAuth();
@@ -14,7 +14,7 @@ export default function NavBar() {
             <Link to="/logout">로그아웃</Link>
           </>
         ) : null}
-      </div>
+      </div>  
     </div>
   );
 }
