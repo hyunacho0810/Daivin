@@ -39,16 +39,15 @@ function AppRouter() {
         <Route path="/logout" element={<Logout />} />
 
         {/* 인터뷰 셋업 */}
-        <Route path="/interview/setup" element={<InterviewSetupLayout />}>
-          <Route index element={<Navigate to="company" replace />} />
-          <Route path="company" element={<CompanySelectPage />} />
-          <Route path="type" element={<TypeSelectPage />} />
-          <Route path="details" element={<DetailsPage />} />
-          <Route path="environment" element={<EnvironmentCheckPage />} />
-          <Route path="notice" element={<NoticePage />} />
-          {/* 잘못된 하위 경로 → company로 */}
-          <Route path="*" element={<Navigate to="company" replace />} />
-        </Route>
+      <Route path="/interview/setup" element={<InterviewSetupLayout />}>
+        <Route index element={<Navigate to="/interview/setup/company" replace />} />
+        <Route path="company" element={<CompanySelectPage />} />
+        <Route path="type" element={<TypeSelectPage />} />
+        <Route path="details" element={<DetailsPage />} />
+        <Route path="environment" element={<EnvironmentCheckPage />} />
+        <Route path="notice" element={<NoticePage />} />
+        <Route path="*" element={<Navigate to="/interview/setup/company" replace />} />
+      </Route>
       </Route>
 
       {/* 전역 fallback: 알 수 없는 경로는 루트로 (→ RootRedirect가 처리) */}
