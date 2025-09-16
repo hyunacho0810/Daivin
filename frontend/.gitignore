@@ -1,24 +1,18 @@
-# Logs
-logs
+# === Node / Vite ===
+node_modules/
+dist/
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# === 에디터/도구 캐시(프론트) ===
+.vscode/
+*.swp
+*.swo
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+# === 환경변수 파일 ===
+.env
+.env.*
+!.env.example
+!.env.template
+
+# 빌드/테스트 산출물(프로젝트에 따라 사용자 지정)
+coverage/
