@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import http from '../api/http';
 import { useAuth } from '../auth/AuthContext';
 
-export default function AuthCallback() {
+function AuthCallback() {
   const { setUser } = useAuth();
   useEffect(() => {
     const hash = window.location.hash.substring(1); // access=...
@@ -36,3 +36,5 @@ export default function AuthCallback() {
   }, [setUser]);
   return <div>로그인 처리 중...</div>;
 }
+
+export default AuthCallback;
