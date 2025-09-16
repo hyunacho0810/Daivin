@@ -52,10 +52,19 @@ public class SubmissionController {
 
     /** 제출 PUT /v1/submissions/{submissionId}/submit */
     @PutMapping("/submissions/{submissionId}/submit")
-    public SubmitResponse submit(@PathVariable Long submissionId, @AuthenticationPrincipal UserPrincipal principal) {
-        var sub = commandSvc.submit(submissionId);
+    public SubmitResponse submit(@PathVariable Long submissionId,
+                                 @RequestBody(required = false) SaveDraftRequest req,
+                                 @AuthenticationPrincipal UserPrincipal principal) {
+        var sub = (req != null && req.answers() != null && !req.answers().isEmpty())
+                ? commandSvc.saveDraftAndSubmit(
+                submissionId,
+                req.answers().stream().map(SubmissionMapper::toAnswerUpsert).toList()
+        )
+                : commandSvc.submit(submissionId);
+
         return SubmissionMapper.toSubmitResponse(sub);
     }
+
 
     /** 단건 조회 GET /v1/submissions/{submissionId} */
     @GetMapping("/submissions/{submissionId}")

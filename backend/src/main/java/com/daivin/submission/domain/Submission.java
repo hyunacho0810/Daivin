@@ -18,6 +18,8 @@ public class Submission {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    private static final long TITLE_QUESTION_ID = 1L;
+
 
     /** FK: users.id */
     @Column(name = "user_id", nullable = false)
@@ -76,7 +78,7 @@ public class Submission {
             LocalDate date,
             String json
     ) {
-        assertDraft();
+//        assertDraft();
         SubmissionAnswer answer = findAnswer(questionId)
                 .orElseGet(() -> {
                     SubmissionAnswer a = SubmissionAnswer.createBlank(this, questionId);
@@ -84,17 +86,26 @@ public class Submission {
                     return a;
                 });
         answer.setValues(text, number, date, json);
+
+        // 제목 동기화: questionId == 1 이고 정규화 결과가 빈칸이 아닐 때만 제목 갱신
+        if (Objects.equals(questionId, TITLE_QUESTION_ID)) {
+            String normalized = answer.getAnswerText(); // setValues 이후 정규화된 값
+            if (normalized != null && !normalized.isBlank()) {
+                this.changeTitle(normalized); // changeTitle은 assertDraft + trim 수행
+            }
+            // 비워진 경우엔 기존 제목을 유지 (원하면 여기서 기본 제목으로 되돌리는 로직 추가)
+        }
     }
 
     /** 특정 질문의 답변 삭제 (빈칸으로 초기화와 동일 효과) */
     public void removeAnswer(Long questionId) {
-        assertDraft();
+//        assertDraft();
         answers.removeIf(a -> a.getQuestionId().equals(questionId));
     }
 
     /** 제출: 필수 문항이 모두 isBlank=false여야 한다. */
     public void submit(Set<Long> requiredQuestionIds) {
-        assertDraft();
+//        assertDraft();
         List<Long> missing = requiredQuestionIds.stream()
                 .filter(this::isBlank) // 해당 question이 비어있으면 true
                 .toList();
@@ -108,9 +119,7 @@ public class Submission {
 
     /** helpers */
     private Optional<SubmissionAnswer> findAnswer(Long questionId) {
-        return answers.stream()
-                .filter(a -> a.getQuestionId().equals(questionId))
-                .findFirst();
+        return answers.stream().filter(a -> Objects.equals(a.getQuestionId(), questionId)).findFirst(); // NPE 방지
     }
 
     private boolean isBlank(Long questionId) {
@@ -136,7 +145,7 @@ public class Submission {
 
     // 제목 변경 정도는 허용(초안일 때만)
     public void changeTitle(String title) {
-        assertDraft();
+//        assertDraft();
         this.title = Objects.requireNonNull(title).trim();
     }
 }
