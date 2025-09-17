@@ -62,3 +62,6 @@ GEMINI.md
 
 # ❗중요: Python/Java/Frontend 전용 규칙은 각 폴더 .gitignore에 둡니다.
 # (전역 lib/ 금지: frontend/src/lib 가 실수로 무시되지 않도록)
+
+# Node deps (root)
+node_modules/

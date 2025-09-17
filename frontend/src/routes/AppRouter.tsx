@@ -8,6 +8,7 @@ import AuthCallback from '@/pages/AuthCallback.page';
 import MyPage from '@/pages/MyPage.page';
 import Logout from '@/pages/Logout.page';
 import MainPage from '@/pages/MainPage.page';
+import FormPage from '@/pages/FormPage.page';
 
 // 인터뷰 사전설정 (레이아웃 + 스텝)
 import InterviewSetupLayout from '@/layouts/InterviewSetup.layout';
@@ -48,6 +49,7 @@ function AppRouter() {
         <Route path="/main" element={<MainPage />} />
         <Route path="/mypage" element={<MyPage />} />
         <Route path="/logout" element={<Logout />} />
+        <Route path="/form/:companySlug" element={<FormPage />} />
 
         {/* 인터뷰 관련 */}
         < Route path="/interview">
