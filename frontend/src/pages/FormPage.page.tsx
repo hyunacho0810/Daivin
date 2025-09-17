@@ -38,7 +38,12 @@ interface FormData {
 }
 
 interface FormValues {
-  [key: string]: string;
+  [key: string]: string | string[];
+}
+
+// 동적 필드 관리를 위한 인터페이스
+interface DynamicFields {
+  [key: string]: string[];
 }
 
 function FormPage() {
@@ -46,6 +51,7 @@ function FormPage() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState<FormData | null>(null);
   const [formValues, setFormValues] = useState<FormValues>({});
+  const [dynamicFields, setDynamicFields] = useState<DynamicFields>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isAtBottom, setIsAtBottom] = useState(false);
@@ -61,10 +67,26 @@ function FormPage() {
 
         // 초기 폼 값 설정
         const initialValues: FormValues = {};
+        const initialDynamicFields: DynamicFields = {};
+        
         response.data.questions.forEach((question: Question) => {
-          initialValues[question.keySlug] = '';
+          // 삼성의 section 2에서 처음 두 질문인지 확인
+          const isSection2 = response.data.sections.find((s: Section) => s.id === question.sectionId)?.position === 2;
+          const isSamsung = response.data.company.keySlug.toLowerCase() === 'samsung';
+          const questionPosition = question.position;
+          
+          if (isSamsung && isSection2 && (questionPosition === 1 || questionPosition === 2)) {
+            // 동적 필드로 설정 (배열로 초기화)
+            initialValues[question.keySlug] = [''];
+            initialDynamicFields[question.keySlug] = [''];
+          } else {
+            // 일반 필드
+            initialValues[question.keySlug] = '';
+          }
         });
+        
         setFormValues(initialValues);
+        setDynamicFields(initialDynamicFields);
       } catch (err: any) {
         setError(
           err.response?.data?.body?.message ||
@@ -99,6 +121,52 @@ function FormPage() {
     }));
   };
 
+  // 동적 필드 값 변경
+  const handleDynamicFieldChange = (keySlug: string, index: number, value: string) => {
+    setDynamicFields(prev => {
+      const newFields = { ...prev };
+      if (!newFields[keySlug]) newFields[keySlug] = [''];
+      newFields[keySlug] = [...newFields[keySlug]];
+      newFields[keySlug][index] = value;
+      return newFields;
+    });
+
+    // formValues도 업데이트
+    setFormValues(prev => ({
+      ...prev,
+      [keySlug]: dynamicFields[keySlug] || ['']
+    }));
+  };
+
+  // 동적 필드 추가
+  const addDynamicField = (keySlug: string) => {
+    setDynamicFields(prev => ({
+      ...prev,
+      [keySlug]: [...(prev[keySlug] || ['']), '']
+    }));
+  };
+
+  // 동적 필드 삭제
+  const removeDynamicField = (keySlug: string, index: number) => {
+    if (dynamicFields[keySlug]?.length <= 1) return; // 최소 1개는 유지
+
+    setDynamicFields(prev => {
+      const newFields = { ...prev };
+      newFields[keySlug] = newFields[keySlug].filter((_, i) => i !== index);
+      return newFields;
+    });
+  };
+
+  // 동적 필드인지 확인하는 함수
+  const isDynamicField = (question: Question): boolean => {
+    if (!formData) return false;
+    const isSection2 = formData.sections.find((s: Section) => s.id === question.sectionId)?.position === 2;
+    const isSamsung = formData.company.keySlug.toLowerCase() === 'samsung';
+    const result = isSamsung && isSection2 && (question.position === 1 || question.position === 2);
+    
+    return result;
+  };
+
   const handleTempSave = async () => {
     console.log('임시저장 버튼 클릭됨');
 
@@ -110,40 +178,39 @@ function FormPage() {
 
     try {
       // 답변 데이터 준비
-      const answers = formData.questions.map((question) => ({
-        questionId: question.id,
-        text: formValues[question.keySlug] || '',
-      }));
+      const answers = formData.questions.map((question) => {
+        let text = '';
+        
+        if (isDynamicField(question)) {
+          // 동적 필드의 경우 배열을 JSON 문자열로 변환
+          const fieldValues = dynamicFields[question.keySlug] || [''];
+          text = JSON.stringify(fieldValues.filter(v => v.trim() !== ''));
+        } else {
+          // 일반 필드
+          text = (formValues[question.keySlug] as string) || '';
+        }
+
+        return {
+          questionId: question.id,
+          text,
+        };
+      });
 
       console.log('임시저장 요청 데이터:', { answers });
-      console.log(
-        '요청 URL:',
-        `/v1/submissions/${formData.submission.id}/draft`,
-      );
 
       const response = await http.put(
         `/v1/submissions/${formData.submission.id}/draft`,
-        {
-          answers,
-        },
+        { answers }
       );
 
-      console.log('임시저장 응답:', response);
-      console.log('응답 상태:', response.status);
-      console.log('응답 데이터:', response.data);
-
-      // 성공 체크 - HTTP 상태코드와 응답 데이터 모두 확인
       if (response.status === 200) {
         alert('임시저장되었습니다.');
-        // 성공 후 마이페이지로 이동
         navigate('/mypage');
       } else {
-        console.log('예상치 못한 응답 상태:', response.status);
         alert('임시저장에 실패했습니다.');
       }
     } catch (err: any) {
       console.error('임시저장 실패:', err);
-      console.error('에러 응답:', err.response);
       const errorMessage =
         err.response?.data?.body?.message || '임시저장에 실패했습니다.';
       alert(errorMessage);
@@ -154,7 +221,6 @@ function FormPage() {
     console.log('저장 버튼 클릭됨');
 
     if (!formData?.submission?.id) {
-      console.log('제출 정보 없음:', formData);
       alert('제출 정보를 찾을 수 없습니다.');
       return;
     }
@@ -162,9 +228,14 @@ function FormPage() {
     try {
       // 필수 항목 검증
       const requiredQuestions = formData.questions.filter((q) => q.required);
-      const emptyRequiredFields = requiredQuestions.filter(
-        (q) => !formValues[q.keySlug]?.trim(),
-      );
+      const emptyRequiredFields = requiredQuestions.filter((q) => {
+        if (isDynamicField(q)) {
+          const fieldValues = dynamicFields[q.keySlug] || [''];
+          return fieldValues.every(v => !v.trim());
+        } else {
+          return !(formValues[q.keySlug] as string)?.trim();
+        }
+      });
 
       if (emptyRequiredFields.length > 0) {
         const fieldNames = emptyRequiredFields.map((q) => q.label).join(', ');
@@ -173,40 +244,39 @@ function FormPage() {
       }
 
       // 답변 데이터 준비
-      const answers = formData.questions.map((question) => ({
-        questionId: question.id,
-        text: formValues[question.keySlug] || '',
-      }));
+      const answers = formData.questions.map((question) => {
+        let text = '';
+        
+        if (isDynamicField(question)) {
+          // 동적 필드의 경우 배열을 JSON 문자열로 변환
+          const fieldValues = dynamicFields[question.keySlug] || [''];
+          text = JSON.stringify(fieldValues.filter(v => v.trim() !== ''));
+        } else {
+          // 일반 필드
+          text = (formValues[question.keySlug] as string) || '';
+        }
+
+        return {
+          questionId: question.id,
+          text,
+        };
+      });
 
       console.log('저장 요청 데이터:', { answers });
-      console.log(
-        '요청 URL:',
-        `/v1/submissions/${formData.submission.id}/submit`,
-      );
 
       const response = await http.put(
         `/v1/submissions/${formData.submission.id}/submit`,
-        {
-          answers,
-        },
+        { answers }
       );
 
-      console.log('저장 응답:', response);
-      console.log('응답 상태:', response.status);
-      console.log('응답 데이터:', response.data);
-
-      // 성공 체크 - HTTP 상태코드로 확인
       if (response.status === 200) {
         alert('저장되었습니다.');
-        // 성공 후 마이페이지로 이동
         navigate('/mypage');
       } else {
-        console.log('예상치 못한 응답 상태:', response.status);
         alert('저장에 실패했습니다.');
       }
     } catch (err: any) {
       console.error('저장 실패:', err);
-      console.error('에러 응답:', err.response);
       let errorMessage = '저장에 실패했습니다.';
 
       if (
@@ -223,7 +293,61 @@ function FormPage() {
   };
 
   const renderQuestion = (question: Question) => {
-    const value = formValues[question.keySlug] || '';
+    // 동적 필드인지 확인
+    if (isDynamicField(question)) {
+      const fields = dynamicFields[question.keySlug] || [''];
+      
+      return (
+        <div className="space-y-3">
+          {fields.map((value, index) => (
+            <div key={index} className="relative">
+              {question.inputType === 'SHORT_TEXT' ? (
+                <input
+                  type="text"
+                  value={value}
+                  onChange={(e) => handleDynamicFieldChange(question.keySlug, index, e.target.value)}
+                  placeholder={question.placeholder || ''}
+                  className="w-full px-3 py-2 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                  required={question.required}
+                />
+              ) : question.inputType === 'LONG_TEXT' ? (
+                <textarea
+                  value={value}
+                  onChange={(e) => handleDynamicFieldChange(question.keySlug, index, e.target.value)}
+                  placeholder={question.placeholder || ''}
+                  rows={6}
+                  className="w-full px-3 py-2 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                  required={question.required}
+                />
+              ) : null}
+              
+              {/* 삭제 버튼 (첫 번째 필드가 아닌 경우에만 표시) */}
+              {index > 0 && (
+                <button
+                  type="button"
+                  onClick={() => removeDynamicField(question.keySlug, index)}
+                  className="absolute top-2 right-2 w-6 h-6 bg-gray-200 hover:bg-red-200 rounded-full flex items-center justify-center text-gray-600 hover:text-red-600 transition-colors"
+                >
+                  <span className="text-sm font-bold">−</span>
+                </button>
+              )}
+            </div>
+          ))}
+          
+          {/* 추가 버튼 */}
+          <button
+            type="button"
+            onClick={() => addDynamicField(question.keySlug)}
+            className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-gray-600 hover:text-gray-800 transition-colors border border-gray-300"
+          >
+            <span className="text-lg font-bold">+</span>
+          </button>
+        </div>
+      );
+    }
+
+    // 일반 필드 렌더링 (기존 로직)
+    const value = (formValues[question.keySlug] as string) || '';
 
     if (question.inputType === 'SHORT_TEXT') {
       return (
@@ -355,7 +479,7 @@ function FormPage() {
                       } else if (currentCompanySlug === 'lg-cns') {
                         // lg-cns인 경우 첫번째부터 회색 박스
                         isWhiteBg = false;
-                      } else {1
+                      } else {
                         // 기존 로직 (다른 회사들)
                         isWhiteBg = question.label.includes('취미') || question.label.includes('특기') || question.label.includes('존경하는 인물');
                       }
