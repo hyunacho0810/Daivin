@@ -8,22 +8,17 @@ spring:
     redis:
       host: ${REDIS_HOST:redis}
       port: ${REDIS_PORT:6379}
-  security:
-    oauth2:
-      client:
-        registration:
-          google:
-            client-id: ${GOOGLE_CLIENT_ID}
-            client-secret: ${GOOGLE_CLIENT_SECRET}
-            scope: [openid, profile, email]
-            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
-        provider:
-          google:
-            issuer-uri: https://accounts.google.com
+      database: 2          # 토큰 전용 DB (기본)
+
+server:
+  forward-headers-strategy: framework
+
+cookie:
+  domain: .daivin.shop
+  same-site: Lax
+  secure: true
 
 logging:
   level:
     org.hibernate.SQL: info
     org.hibernate.orm.jdbc.bind: warn
-
-
