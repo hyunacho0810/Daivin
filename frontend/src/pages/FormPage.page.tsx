@@ -301,7 +301,7 @@ function FormPage() {
   // 회사명에 따른 제목 생성
   const getFormTitle = () => {
     if (!formData?.company?.keySlug) return formData?.form?.title || '';
-
+    
     const companySlug = formData.company.keySlug.toLowerCase();
     if (companySlug === 'samsung') return '삼성전자 DX 이력서 등록';
     if (companySlug === 'lg-cns') return 'LG CNS 이력서 등록';
@@ -329,19 +329,15 @@ function FormPage() {
                 .sort((a, b) => a.position - b.position);
 
               // 자소서 섹션인지 확인
-              const isEssaySection =
-                section.title.includes('자기소개서') ||
-                section.title.includes('자소서');
+              const isEssaySection = section.title.includes('자기소개서') || 
+                                   section.title.includes('자소서');
 
               if (isEssaySection) {
                 return (
                   <div key={section.id} className="space-y-3">
                     {/* 자소서 섹션 헤더 */}
                     <div className="mb-6">
-                      <h2
-                        className="text-2xl font-bold text-gray-900 mb-3"
-                        style={{ fontFamily: 'Pretendard' }}
-                      >
+                      <h2 className="text-2xl font-bold text-gray-900 mb-3" style={{ fontFamily: 'Pretendard' }}>
                         {section.title}
                       </h2>
                       <div className="border-b-2 border-gray-400"></div>
@@ -351,37 +347,23 @@ function FormPage() {
                     {sectionQuestions.map((question, questionIndex) => {
                       // companySlug에 따른 회색 박스 처리 로직
                       let isWhiteBg = false;
-                      const currentCompanySlug =
-                        formData.company.keySlug.toLowerCase();
+                      const currentCompanySlug = formData.company.keySlug.toLowerCase();
 
-                      if (
-                        currentCompanySlug === 'samsung' &&
-                        sectionIndex === 2
-                      ) {
+                      if (currentCompanySlug === 'samsung' && sectionIndex === 2) {
                         // samsung이고 section3인 경우, 4번째부터 회색 박스 (0-based이므로 index 3부터)
                         isWhiteBg = questionIndex < 3;
                       } else if (currentCompanySlug === 'lg-cns') {
                         // lg-cns인 경우 첫번째부터 회색 박스
                         isWhiteBg = false;
-                      } else {
-                        1;
+                      } else {1
                         // 기존 로직 (다른 회사들)
-                        isWhiteBg =
-                          question.label.includes('취미') ||
-                          question.label.includes('특기') ||
-                          question.label.includes('존경하는 인물');
+                        isWhiteBg = question.label.includes('취미') || question.label.includes('특기') || question.label.includes('존경하는 인물');
                       }
-
+                      
                       return (
-                        <div
-                          key={question.id}
-                          className={`p-4 rounded-lg ${isWhiteBg ? 'bg-white' : 'bg-gray-100 border border-gray-200'}`}
-                        >
+                        <div key={question.id} className={`p-4 rounded-lg ${isWhiteBg ? 'bg-white' : 'bg-gray-100 border border-gray-200'}`}>
                           <div className="space-y-2">
-                            <label
-                              className="block text-lg font-semibold text-gray-700"
-                              style={{ fontFamily: 'Pretendard' }}
-                            >
+                            <label className="block text-lg font-semibold text-gray-700" style={{ fontFamily: 'Pretendard' }}>
                               {question.label}
                               {question.required && (
                                 <span className="text-red-500 ml-1">*</span>
