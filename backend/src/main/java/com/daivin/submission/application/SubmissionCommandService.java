@@ -75,4 +75,19 @@ public class SubmissionCommandService {
             LocalDate date,
             String json
     ) {}
+
+    // Draft 한 이후 빈 답변이 있는지 check
+    @Transactional
+    public Submission saveDraftAndSubmit(Long submissionId, List<AnswerUpsert> answers) {
+        var sub = submissionRepository.findByIdWithAnswers(submissionId)
+                .orElseThrow(() -> new NotFoundException("Submission not found: " + submissionId));
+
+        for (var a : answers) {
+            sub.saveOrUpdateAnswer(a.questionId(), a.text(), a.number(), a.date(), a.json());
+        }
+        Set<Long> requiredQ = formQueryRepository.getRequiredQuestionIds(sub.getFormVersionId());
+        sub.submit(requiredQ);
+        return sub;
+    }
+
 }
