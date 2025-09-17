@@ -52,7 +52,7 @@ function AppRouter() {
         <Route path="/form/:companySlug" element={<FormPage />} />
 
         {/* 인터뷰 관련 */}
-        < Route path="/interview">
+        <Route path="/interview">
           <Route index element={<Navigate to="/interview/setup" replace />} />
           {/* 인터뷰 셋업 */}
           <Route path="setup" element={<InterviewSetupLayout />}>
@@ -70,8 +70,8 @@ function AppRouter() {
               element={<Navigate to="/interview/setup/company" replace />}
             />
           </Route>
-          <Route path="start" element={<StartInterviewRedirect/>} />
-          <Route path=":sessionId" element={<InterviewPage/>}/>
+          <Route path="start" element={<StartInterviewRedirect />} />
+          <Route path=":sessionId" element={<InterviewPage />} />
         </Route>
       </Route>
 
