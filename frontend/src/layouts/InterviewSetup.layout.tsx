@@ -1,13 +1,18 @@
-import { Outlet, useLocation } from "react-router-dom";
-import { StepIndicator } from "@/components/molecules/Interview/StepIndicator";
+import { Outlet, useLocation } from 'react-router-dom';
+import { StepIndicator } from '@/components/molecules/Interview/StepIndicator';
 
-const STEP_ORDER = ["company", "type", "details", "environment", "notice"] as const
-type StepKey = (typeof STEP_ORDER)[number]
+const STEP_ORDER = [
+  'company',
+  'type',
+  'details',
+  'environment',
+  'notice',
+] as const;
+type StepKey = (typeof STEP_ORDER)[number];
 
 function getCurrentStep(pathname: string): number {
-  // /interview/setup/<key>
-  const seg = pathname.split("/").filter(Boolean); // ["interview","setup","company"]
-  const key = (seg[2] ?? "company") as StepKey;
+  const seg = pathname.split('/').filter(Boolean); // ["interview","setup","company"]
+  const key = (seg[2] ?? 'company') as StepKey;
   const idx = STEP_ORDER.indexOf(key);
   return idx >= 0 ? idx : 0;
 }
@@ -17,16 +22,16 @@ function InterviewSetupLayout() {
   const currentStep = getCurrentStep(pathname);
 
   return (
-    <div className="flex flex-col min-h-screen bg-neutral-50">
-      {/* 페이지 좌우 여백만 주고, 폭은 아래에서 제한 */}
-      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 mx-auto">
-        {/* 스텝 인디케이터는 더 슬림하게 */}
-        <div className="mx-auto w-full max-w-3xl">
+    <div className="flex min-h-[calc(100svh-56px)] flex-col bg-neutral-50 overflow-x-clip">
+      {/* 페이지 폭/패딩은 여기서만 관리 */}
+      <main className="box-border mx-auto flex w-full max-w-screen-lg flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8">
+        {/* 스텝 인디케이터 */}
+        <div className="mx-auto mb-6 w-full max-w-3xl">
           <StepIndicator currentStep={currentStep} />
         </div>
 
-        {/* 본문(기업 선택 카드 그리드 등) 영역 상한: 1024px */}
-        <div className="mx-auto mt-8 w-full max-w-screen-lg min-h-[clamp(520px,70vh,752px)] flex">
+        {/* 콘텐츠 영역: 뷰포트 높이 기준 고정값 */}
+        <div className="h-[65vh] min-h-[500px] max-h-[700px]">
           <Outlet />
         </div>
       </main>

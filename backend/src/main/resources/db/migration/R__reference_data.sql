@@ -1,9 +1,9 @@
 /* ===================== 초기 데이터 시드 ===================== */
 -- companies
-INSERT INTO companies (key_slug, name, description)
+INSERT INTO companies (key_slug, name, companyValues, description)
 VALUES
-  ('samsung', '삼성전자', '삼성전자 채용 자기소개서'),
-  ('lg-cns', 'LG CNS', 'LG CNS 채용 자기소개서');
+  ('samsung', '삼성전자', '열정, 창의혁신, 도덕성', '삼성전자 DX부문은 인재와 기술을 바탕으로 최고의 제품·서비스로 인류 사회에 공헌하며 글로벌 No.1 IT기업을 지향합니다. 주요 사업은 ▲영상 디스플레이 솔루션 ▲AI·SmartThings 기반 디지털 가전 ▲글로벌 선도 모바일 경험 ▲AI·가상화 네트워크 솔루션 ▲의료기기 진단 신뢰성 향상입니다. 인재상은 열정·창의혁신·도덕성을 갖춘 인재입니다.'),
+  ('lg-cns', 'LG CNS', '전문성, 혁신, 자율과 책임, 성장, 협업, 존중', 'LG CNS는 좋은 기업이야 정말 하하하.');
 
 -- forms (회사당 1개)
 INSERT INTO forms (company_id, code, title)
