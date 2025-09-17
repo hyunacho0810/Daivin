@@ -1,5 +1,12 @@
-import { createContext, useContext, useMemo, useState, useEffect, type ReactNode } from 'react'
-import http from '@/api/http' // /api/me 호출용
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+  useEffect,
+  type ReactNode,
+} from 'react';
+import http from '@/api/http'; // /api/me 호출용
 
 export type User = {
   name?: string;
@@ -26,18 +33,18 @@ function AuthProvider({ children }: { children: ReactNode }) {
   // initializing: "초기 복구(토큰검사 + /api/me)가 진행 중"임을 표시
   // true: 가드/리다이렉트 보류
   // false: user 값으로 판단
-  const [initializing, setInitializing] = useState(true)
+  const [initializing, setInitializing] = useState(true);
 
   useEffect(() => {
     // 1) 브라우저 저장소에서 엑세스 토큰 읽기
-    const token = sessionStorage.getItem('access_token')
+    const token = sessionStorage.getItem('access_token');
 
     // 2) 토큰이 없으면 복구할 것이 없으므로 바로 초기화 종료
-    if (!token){
-      setInitializing(false)
-      return
+    if (!token) {
+      setInitializing(false);
+      return;
     }
-    
+
     // 3) 토큰이 있으면 내 정보 요청으로 user 복구 시도
     http
       .get('/api/me')
@@ -46,22 +53,25 @@ function AuthProvider({ children }: { children: ReactNode }) {
         setUser({
           name: (r.data?.name as string) || undefined,
           email: (r.data?.email as string) || undefined,
-          picture: (r.data?.picture as string) || undefined
-        })
+          picture: (r.data?.picture as string) || undefined,
+        });
       })
       .catch(() => {
         // 토큰이 만료/무효이거나 API 실패 시
         // 저장된 토큰 제거
         // user를 null로 설정
-        sessionStorage.removeItem('access_token')
-        setUser(null)
+        sessionStorage.removeItem('access_token');
+        setUser(null);
       })
       .finally(() => {
-        setInitializing(false)
-      })
-  }, [])
+        setInitializing(false);
+      });
+  }, []);
 
-  const value = useMemo(() => ({ user, setUser, initializing }), [user, initializing]);
+  const value = useMemo(
+    () => ({ user, setUser, initializing }),
+    [user, initializing],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
@@ -71,4 +81,4 @@ function useAuth() {
   return ctx;
 }
 
-export { AuthProvider, useAuth }
+export { AuthProvider, useAuth };

@@ -10,12 +10,13 @@ function AuthCallback() {
     const access = params.get('access');
     console.log('AuthCallback - hash:', hash);
     console.log('AuthCallback - access token:', access);
-    
+
     if (access) {
       sessionStorage.setItem('access_token', access);
       console.log('AuthCallback - calling /api/me...');
-      http.get('/api/me')
-        .then(r => {
+      http
+        .get('/api/me')
+        .then((r) => {
           console.log('AuthCallback - /api/me response:', r.data);
           setUser({
             name: (r.data?.name as string) || undefined,
@@ -23,7 +24,7 @@ function AuthCallback() {
             picture: (r.data?.picture as string) || undefined,
           });
         })
-        .catch(error => {
+        .catch((error) => {
           console.error('AuthCallback - /api/me error:', error);
         })
         .finally(() => {

@@ -1,7 +1,7 @@
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
 @import url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/SBAggro.css');
-@import "tailwindcss";
-@import "tw-animate-css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
 
 @plugin "tailwindcss-animate";
 
@@ -28,29 +28,29 @@
   --color-ring: hsl(var(--ring));
 
   /* Brand Colors */
-  --color-brand-primary: #004CFF;
-  --color-brand-secondary: #009EFF;
-  --color-brand-accent: #49BEA1;
-  
+  --color-brand-primary: #004cff;
+  --color-brand-secondary: #009eff;
+  --color-brand-accent: #49bea1;
+
   /* Semantic Colors */
-  --color-success: #22C55E;
-  --color-success-light: #D7FADB;
-  --color-warning: #FCD34D;
-  --color-warning-light: #FFF3CD;
-  --color-error: #E74C3C;
-  --color-error-light: #FEE5E5;
-  --color-info: #004CFF;
-  --color-info-light: #DCF2FF;
-  
+  --color-success: #22c55e;
+  --color-success-light: #d7fadb;
+  --color-warning: #fcd34d;
+  --color-warning-light: #fff3cd;
+  --color-error: #e74c3c;
+  --color-error-light: #fee5e5;
+  --color-info: #004cff;
+  --color-info-light: #dcf2ff;
+
   /* Neutral Colors */
   --color-neutral-900: #212529;
-  --color-neutral-700: #464B4F;
+  --color-neutral-700: #464b4f;
   --color-neutral-500: #707479;
-  --color-neutral-300: #E9EDF1;
-  --color-neutral-100: #F8F9FA;
-  
+  --color-neutral-300: #e9edf1;
+  --color-neutral-100: #f8f9fa;
+
   --color-black: #000000;
-  --color-white: #FFFFFF;
+  --color-white: #ffffff;
 
   /* radius */
   --radius: var(--radius);
@@ -84,10 +84,14 @@
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
-    
+
     /* 폰트 변수 추가 */
-    --font-display: "SBAggro", "Pretendard", system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans KR", sans-serif;
-    --font-sans: "Pretendard", system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans KR", sans-serif;
+    --font-display:
+      'SBAggro', 'Pretendard', system-ui, -apple-system, Segoe UI, Roboto,
+      'Noto Sans KR', sans-serif;
+    --font-sans:
+      'Pretendard', system-ui, -apple-system, Segoe UI, Roboto, 'Noto Sans KR',
+      sans-serif;
   }
 
   .dark {
@@ -117,7 +121,6 @@
     --chart-5: 340 75% 55%;
   }
 }
-
 
 @layer base {
   * {
