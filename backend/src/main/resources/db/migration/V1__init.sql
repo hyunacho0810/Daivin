@@ -128,17 +128,174 @@ CREATE TABLE submission_answers (
   CONSTRAINT fk_ans_question FOREIGN KEY (question_id) REFERENCES form_questions(id) ON DELETE RESTRICT
 );
 
-CREATE TABLE submission_files (
-  id            BIGINT AUTO_INCREMENT PRIMARY KEY,
-  submission_id BIGINT NOT NULL,
-  question_id   BIGINT NOT NULL,
-  file_key      VARCHAR(255) NOT NULL,
-  file_name     VARCHAR(255) NOT NULL,
-  file_size     BIGINT NOT NULL,
-  content_type  VARCHAR(128) NOT NULL,
-  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  KEY idx_submission_question (submission_id, question_id),
-  CONSTRAINT fk_files_submission FOREIGN KEY (submission_id) REFERENCES form_submissions(id) ON DELETE CASCADE,
-  CONSTRAINT fk_files_question FOREIGN KEY (question_id) REFERENCES form_questions(id) ON DELETE RESTRICT
+/* ========== Jobs (인터뷰 FK가 참조) ========== */
+CREATE TABLE IF NOT EXISTS jobs (
+  id              BIGINT AUTO_INCREMENT PRIMARY KEY,
+  company_id      BIGINT NOT NULL,
+  name            VARCHAR(128) NOT NULL,
+  job_description LONGTEXT NOT NULL,
+  KEY idx_jobs_company (company_id),
+  CONSTRAINT fk_company_job FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
 );
 
+/* ========== Interviews ========== */
+CREATE TABLE IF NOT EXISTS interviews (
+  id                 BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id            BIGINT NOT NULL,
+  company_id         BIGINT NOT NULL,
+  job_id             BIGINT NOT NULL,
+  form_submission_id BIGINT NOT NULL,
+
+  interview_type     TINYINT(1) NOT NULL DEFAULT 0,  -- 0=직무, 1=인성
+  title              VARCHAR(128) NOT NULL,
+  status             ENUM('UPLOADED','ANALYZING','COMPLETED','FAILED') NOT NULL DEFAULT 'UPLOADED',
+
+  created_at         TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at         TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+  KEY idx_interviews_user_created (user_id, created_at),
+  KEY idx_interviews_company (company_id),
+  KEY idx_interviews_job (job_id),
+  KEY idx_interviews_submission (form_submission_id),
+  KEY idx_interviews_status (status),
+
+  CONSTRAINT fk_iv_user       FOREIGN KEY (user_id)            REFERENCES users(id)            ON DELETE CASCADE,
+  CONSTRAINT fk_iv_company    FOREIGN KEY (company_id)         REFERENCES companies(id)        ON DELETE RESTRICT,
+  CONSTRAINT fk_iv_job        FOREIGN KEY (job_id)             REFERENCES jobs(id)             ON DELETE RESTRICT,
+  CONSTRAINT fk_iv_submission FOREIGN KEY (form_submission_id) REFERENCES form_submissions(id) ON DELETE RESTRICT
+);
+
+/* ========== Interview Questions ========== */
+CREATE TABLE IF NOT EXISTS interview_questions (
+  id                   BIGINT AUTO_INCREMENT PRIMARY KEY,
+  interview_id         BIGINT NOT NULL,
+  origin               ENUM('SEED','FOLLOWUP') NOT NULL,
+  parent_question_id   BIGINT NULL,
+  position             INT NOT NULL,
+  question_text        TEXT NOT NULL,
+  intent               VARCHAR(255),
+  ai_metadata_json     JSON,
+  asked_at             TIMESTAMP NULL,
+  ended_at             TIMESTAMP NULL,
+  created_at           TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  UNIQUE KEY uk_interview_question_order (interview_id, position),
+  KEY idx_followup_parent (interview_id, parent_question_id),
+
+  CONSTRAINT fk_iq_interview FOREIGN KEY (interview_id)       REFERENCES interviews(id)           ON DELETE CASCADE,
+  CONSTRAINT fk_iq_parent    FOREIGN KEY (parent_question_id) REFERENCES interview_questions(id)  ON DELETE SET NULL
+);
+
+/* ========== Question Recordings (S3 메타) ========== */
+CREATE TABLE IF NOT EXISTS question_recordings (
+  id                    BIGINT AUTO_INCREMENT PRIMARY KEY,
+  interview_question_id BIGINT NOT NULL,
+  file_key              VARCHAR(255) NOT NULL,
+  file_name             VARCHAR(255) NOT NULL,
+  file_size             BIGINT NOT NULL,
+  content_type          VARCHAR(128) NOT NULL,
+  duration_ms           BIGINT NULL,
+
+  thumbnail_key         VARCHAR(255) NULL,
+  poster_time_ms        BIGINT NULL,
+
+  created_at            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  UNIQUE KEY uk_recordings_key (file_key),
+  KEY idx_recordings_thumb (thumbnail_key),
+
+  CONSTRAINT fk_rec_question FOREIGN KEY (interview_question_id) REFERENCES interview_questions(id) ON DELETE CASCADE
+);
+
+/* ========== Interview Evaluations (세션 종합 평가, 1:1) ========== */
+CREATE TABLE IF NOT EXISTS interview_evaluations (
+  id                           BIGINT AUTO_INCREMENT PRIMARY KEY,
+  interview_id                 BIGINT NOT NULL UNIQUE,
+
+  -- overallAnalysis.summary / feedback
+  overall_score                INT,
+  overall_headline             VARCHAR(255),
+  overall_feedback             TEXT,
+  positive_points_json         JSON,
+  negative_points_json         JSON,
+
+  -- overallAnalysis.scores
+  job_expertise_score          INT,
+  job_expertise_feedback       TEXT,
+  logical_thinking_score       INT,
+  logical_thinking_feedback    TEXT,
+  communication_skills_score   INT,
+  communication_skills_feedback TEXT,
+
+  voice_scale                  INT,
+  voice_feedback               TEXT,
+  behavior_scale               INT,
+  behavior_feedback            TEXT,
+  vocabulary_scale             INT,
+  vocabulary_feedback          TEXT,
+
+  -- overallAnalysis.interviewFlow
+  flow_timeline_json           JSON,
+  flow_feedback                TEXT,
+
+  -- overallAnalysis.responseCredibility
+  credibility_scale            INT,
+  consistency_score            INT,
+  relevance_score              INT,
+  credibility_feedback         TEXT,
+
+  -- progressAnalysis
+  soft_skills_score            INT,
+  soft_skills_feedback         TEXT,
+  hard_skills_score            INT,
+  hard_skills_feedback         TEXT,
+  experience_keywords_json     JSON,
+  recommended_exps_json        JSON,
+  other_candidates_exps        JSON,
+
+  created_at                   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  CONSTRAINT fk_ieval_interview FOREIGN KEY (interview_id) REFERENCES interviews(id) ON DELETE CASCADE
+);
+
+/* ========== Question Evaluations (질문별 상세 평가) ========== */
+CREATE TABLE IF NOT EXISTS question_evaluations (
+  id                           BIGINT AUTO_INCREMENT PRIMARY KEY,
+  interview_id                 BIGINT NOT NULL,
+  interview_question_id        BIGINT NOT NULL,
+
+  -- Snapshot
+  question_text                TEXT,
+  intent                       VARCHAR(255),
+
+  -- Followups (실제 발생)
+  followups_actual_json        JSON,
+
+  -- Video Analysis
+  video_voice_scale            INT,
+  video_voice_headline         VARCHAR(255),
+  video_voice_feedback         TEXT,
+
+  video_behavior_scale         INT,
+  video_behavior_headline      VARCHAR(255),
+  video_behavior_feedback      TEXT,
+
+  video_vocabulary_scale       INT,
+  video_vocabulary_headline    VARCHAR(255),
+  video_vocabulary_feedback    TEXT,
+
+  -- Answer Evaluation
+  answer_score                 INT,
+  strengths_json               JSON,
+  weaknesses_json              JSON,
+
+  model_answer                 LONGTEXT,
+  predicted_followups_json     JSON,
+
+  created_at                   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  UNIQUE KEY uk_eval_per_question (interview_id, interview_question_id),
+
+  CONSTRAINT fk_qeval_interview FOREIGN KEY (interview_id)          REFERENCES interviews(id)            ON DELETE CASCADE,
+  CONSTRAINT fk_qeval_question  FOREIGN KEY (interview_question_id) REFERENCES interview_questions(id)   ON DELETE CASCADE
+);
