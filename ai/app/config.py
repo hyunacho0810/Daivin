@@ -1,5 +1,4 @@
 from pathlib import Path
-from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -10,7 +9,7 @@ class Settings(BaseSettings):
     embedding_model: str = "intfloat/multilingual-e5-base"
 
     # 키들은 .env에서 자동 주입 (예: API_KEY=..., GEMINI_API_KEY=...)
-    api_key: SecretStr | None = None
+    api_key: str | None = None
 
     # Gemini
     gemini_base_url: str = "https://gms.ssafy.io/gmsapi/generativelanguage.googleapis.com"
@@ -22,13 +21,7 @@ class Settings(BaseSettings):
         "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
     )
 
-    # OpenAI
-    openai_base_url: str = "https://gms.ssafy.io/gmsapi/api.openai.com/v1"
-    openai_model: str = "gpt-5"
-    openai_embedding_model: str = "text-embedding-3-small"
-
-    # 선택 프로바이더
-    llm_provider: str = "gemini"
+    # (OpenAI 관련 항목 제거)
 
     # .env 로딩 설정 (프로젝트 루트의 .env를 확실히 집어주고 싶다면 BASE_DIR 활용)
     model_config = SettingsConfigDict(

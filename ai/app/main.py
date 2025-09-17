@@ -1,21 +1,28 @@
 from fastapi import FastAPI, BackgroundTasks
+from contextlib import asynccontextmanager
 from pydantic import BaseModel
-from app.services.exams_seed import seed_lgcns_exam_bank
 # from celery.tasks import write_log_task
 
 from app.routers.v1 import questions as v1_questions
 from app.routers.v1 import session as v1_session
 from app.routers.v1 import ws as v1_ws
+from app.routers.v1 import vector as v1_vector
 
-# FastAPI 앱 생성
-app = FastAPI()
+from app.services.vector_store import ChromaVS
 
-# 데모용 기출 시드
-seed_lgcns_exam_bank()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.vs = ChromaVS()
+    yield
+
+# FastAPI 앱 생성 (Lifespan 사용)
+app = FastAPI(lifespan=lifespan)
 
 app.include_router(v1_questions.router)
 app.include_router(v1_session.router)
 app.include_router(v1_ws.router)
+app.include_router(v1_vector.router)
 
 class TaskRequest(BaseModel):
     message: str

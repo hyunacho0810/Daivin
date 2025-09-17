@@ -3,7 +3,7 @@ import logging
 import re
 from typing import List
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request, Depends
 from pydantic import ValidationError
 
 from app.schemas.questions import GenerateReq, GenerateResp, Question
@@ -14,7 +14,14 @@ from app.services.vector_store import ChromaVS
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/questions", tags=["questions"])
 _llm = get_llm_provider()
-_vs = ChromaVS()
+
+
+def get_vs(request: Request) -> ChromaVS:
+    vs = getattr(request.app.state, "vs", None)
+    if vs is None:
+        vs = ChromaVS()
+        request.app.state.vs = vs
+    return vs
 
 _EXAM_ID_RE = re.compile(r"exam:([A-Za-z0-9_\-]+)")
 
@@ -27,20 +34,29 @@ def _extract_exam_id(refs: List[str]) -> str | None:
 
 
 @router.post("/generate", response_model=GenerateResp)
-def generate(req: GenerateReq):
+def generate(req: GenerateReq, vs: ChromaVS = Depends(get_vs)):
     try:
-        # 1) LLM seed - 더 많은 질문 생성으로 선택의 폭 확대
-        seed_count = max(req.n_drafts * 2, 6)  # 최소 6개, 요청 개수의 2배
-        seed_dicts = _llm.generate_seed_questions(
-            panel=req.panel,
+        # 목표 분포: 1(자기소개) + 4(자소서) + 2(일반) + 2(free) + 1(마무리) = 10
+        target_resume = 4
+        target_general = 2
+        target_free = 2
+        target_total = target_resume + target_general
+
+        # 1) LLM seed - 단일 프롬프트로 섞어서 생성
+        seed_mixed = _llm.generate_seed_questions(
+            interview_type=req.interview_type,
             resume_text=req.resume_text,
-            summary_text=req.summary_text,
-            n=seed_count,
+            cd=req.cd,
+            jd=req.jd,
+            n=target_total,
+            n_resume=target_resume,
+            n_general=target_general,
         )
+        seed_dicts = seed_mixed or []
         if not seed_dicts:
             raise HTTPException(status_code=502, detail="LLM returned no items.")
 
-        print(f"LLM seed 생성: {len(seed_dicts)}개 (요청: {req.n_drafts}개)")
+        print(f"LLM seed 생성: {len(seed_dicts)}개 (목표: 자소서 {target_resume}, 일반 {target_general})")
 
         stage1: List[Question] = []
         errors = []
@@ -62,24 +78,25 @@ def generate(req: GenerateReq):
             drafts=stage1,
             company_id=req.company_id,
             job_id=req.job_id,
-            panel=req.panel,
-            final_k=req.n_drafts,
+            interview_type=req.interview_type,
+            final_k=target_total,
             k_per_draft=5,  # 기존 3에서 5로 증가 (더 많은 관련 질문 검색)
             min_relevance=0.4,  # 기존 0.5에서 0.4로 낮춤 (더 많은 후보 허용)
+            vs=vs,
         )
         
         # Fallback: rerank 결과가 부족하면 원본 질문들로 보완
-        if len(reranked) < req.n_drafts:
-            print(f"Rerank 결과 부족: {len(reranked)}/{req.n_drafts}, 원본 질문들로 보완")
+        if len(reranked) < target_total:
+            print(f"Rerank 결과 부족: {len(reranked)}/{target_total}, 원본 질문들로 보완")
             # 원본 질문들 중에서 rerank에 포함되지 않은 것들 추가
             reranked_ids = {id(q) for q in reranked}
             for q in stage1:
-                if id(q) not in reranked_ids and len(reranked) < req.n_drafts:
+                if id(q) not in reranked_ids and len(reranked) < target_total:
                     reranked.append(q)
             
             # 여전히 부족하면 에러 발생
-            if len(reranked) < req.n_drafts:
-                raise HTTPException(status_code=502, detail=f"Not enough relevant items after rerank: {len(reranked)}/{req.n_drafts}")
+            if len(reranked) < target_total:
+                raise HTTPException(status_code=502, detail=f"Not enough relevant items after rerank: {len(reranked)}/{target_total}")
         
         print(f"rerank 완료: {len(reranked)}개 선택 (후보: {len(stage1)}개)")
 
@@ -91,7 +108,7 @@ def generate(req: GenerateReq):
             exam_id = _extract_exam_id(q.source_refs)
             exam_text = ""
             if exam_id:
-                doc = _vs.get_exam_by_id(exam_id)
+                doc = vs.get_exam_by_id(exam_id)
                 exam_text = (doc["text"] if doc else "") or ""
             polish_in.append({
                 "uid": uid,
@@ -102,9 +119,9 @@ def generate(req: GenerateReq):
             uid_to_refs[uid] = list(q.source_refs or [])
 
         # 4) LLM polish (draft + matched_exam)
-        polished = _llm.polish_questions(polish_in, target_n=req.n_drafts)
-        if len(polished) < req.n_drafts:
-            raise HTTPException(status_code=502, detail=f"Polish returned fewer items: {len(polished)}/{req.n_drafts}")
+        polished = _llm.polish_questions(polish_in, target_n=target_total)
+        if len(polished) < target_total:
+            raise HTTPException(status_code=502, detail=f"Polish returned fewer items: {len(polished)}/{target_total}")
 
         # 5) uid로 source_refs 재부착
         final_items: List[Question] = []
@@ -124,7 +141,58 @@ def generate(req: GenerateReq):
         if p_errors:
             raise HTTPException(status_code=502, detail=f"Polish output invalid: {p_errors[:3]}{' ...' if len(p_errors)>3 else ''}")
 
-        return GenerateResp(stage1=reranked[:req.n_drafts], final=final_items[:req.n_drafts+1])
+        # 6) free=1 기출 2개 후보 추출 (RAG에서 중복된 exam 제외, 점진적 완화)
+        free_hits = vs.get_free_questions(
+            company_id=req.company_id,
+            job_id=req.job_id,
+            interview_type=req.interview_type,
+            k=5,
+        )
+        # RAG로 이미 참조된 exam은 제외
+        used_exam_ids = set()
+        for q in final_items:
+            ex = _extract_exam_id(q.source_refs)
+            if ex:
+                used_exam_ids.add(ex)
+        free_candidates: List[dict] = [h for h in free_hits if h.get("id") not in used_exam_ids]
+        if len(free_candidates) < 5:
+            # 부족하면 필터를 완화해서 추가 수집
+            more = vs.get_free_questions(company_id=req.company_id, job_id=req.job_id, interview_type=req.interview_type, k=8)
+            for h in more:
+                if h.get("id") not in used_exam_ids and h not in free_candidates:
+                    free_candidates.append(h)
+                if len(free_candidates) >= 5:
+                    break
+
+        # free 후보를 최대 5개로 제한하여 폴리시 선택 단계로 전달
+        free_candidates = free_candidates[:5]
+        free_qs: List[Question] = []
+        for h in free_candidates:
+            free_qs.append(Question(text=h.get("text", "").strip(), competency="기본", source_refs=[f"exam:{h.get('id')}"]))
+
+        # 7) 자기소개/마무리 질문 추가하여 총 10개 구성
+        intro_q = Question(
+            text="간단한 자기소개를 해주세요.",
+            competency="기본",
+            source_refs=[],
+        )
+        closing_q = Question(
+            text="면접을 마무리하며 마지막으로 하고 싶은 말이 있나요?",
+            competency="기본",
+            source_refs=[],
+        )
+        # 순서: 1) 자기소개 2) 자소서/일반(폴리시드) 6개 3) free 후보 5개 중 LLM/휴리스틱 2개 4) 마무리
+        polished_limited = final_items[:target_total]
+        free_candidates_texts = [q.text for q in free_qs]
+        picked_idx = _llm.pick_free_questions(
+            final_so_far=[q.text for q in polished_limited],
+            candidates=free_candidates_texts,
+            target_n=target_free,
+        )
+        picked_free = [free_qs[i] for i in picked_idx if 0 <= i < len(free_qs)]
+        final_with_extras = [intro_q] + polished_limited + picked_free + [closing_q]
+
+        return GenerateResp(stage1=reranked[:target_total], final=final_with_extras)
 
     except HTTPException:
         raise

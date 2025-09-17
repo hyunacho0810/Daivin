@@ -7,9 +7,10 @@ class GenerateReq(BaseModel):
     """
     company_id: str
     job_id: str
-    panel: str
+    interview_type: int  # 0=직무, 1=인성
     resume_text: str
-    summary_text: str
+    cd: str
+    jd: str
     n_drafts: int = 6       #생성할 문답 총 개수
 
 class Question(BaseModel):

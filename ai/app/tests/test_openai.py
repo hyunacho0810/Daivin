@@ -39,13 +39,13 @@ def test_openai_llm():
         print(f"✓ OpenAI LLM 프로바이더 생성 성공 (모델: {llm.model_name})")
         
         # 간단한 질문 생성 테스트
-        test_panel = "기술면접관"
+        interview_type = 0  # 0=직무, 1=인성
         test_resume = "백엔드 개발자로 3년 경력. Spring Boot, Python, AWS 경험 보유."
         test_summary = "백엔드 개발자 채용. Java, Spring Boot, 데이터베이스 설계 역량 필요."
         
         print("\n테스트 질문 생성 중...")
         questions = llm.generate_seed_questions(
-            panel=test_panel,
+            interview_type=interview_type,
             resume_text=test_resume,
             summary_text=test_summary,
             n=3
