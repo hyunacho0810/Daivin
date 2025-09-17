@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI 면접 — PTT + Gemini Live (단일 HTML)</title>
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root { --bg:#0b0c10; --fg:#eaeff1; --muted:#aab; --accent:#58a6ff; --card:#14161a; }
+    body { margin:0; font-family:ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto; background:var(--bg); color:var(--fg); }
+    .wrap { max-width:960px; margin:24px auto; padding:0 16px; }
+    h1 { font-size:20px; margin:8px 0 16px; color:#fff; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+    input[type=text] { background:#0f1216; color:var(--fg); border:1px solid #222; border-radius:10px; padding:10px 12px; outline:none; width:380px; }
+    input.small { width:240px; }
+    button { background:#1f6feb; color:#fff; border:0; padding:10px 14px; border-radius:10px; cursor:pointer; font-weight:600; }
+    button:disabled { opacity:0.5; cursor:not-allowed; }
+    .ghost { background:#2b2f36; }
+    .danger { background:#ef4444; }
+    .card { background:var(--card); border:1px solid #222; border-radius:12px; padding:12px; }
+    #log { white-space:pre-wrap; font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; height:240px; overflow:auto; color:#cdd9e5; }
+    .pill { padding:2px 8px; border-radius:999px; font-size:12px; background:#2b2f36; color:#bcd; }
+    .meta { color:var(--muted); font-size:12px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>AI 면접 — PTT + Gemini Live</h1>
+
+  <div class="card" style="margin-bottom:12px;">
+    <div class="row">
+      <span class="pill">1) 서버 주소</span>
+      <input id="httpBase" class="small" type="text" value="http://localhost:8000" />
+      <button id="btnCreate" class="ghost">Create Session (HTTP)</button>
+      <span class="meta">* CORS 허용 필요</span>
+    </div>
+    <div class="row">
+      <span class="pill">2) WS 주소</span>
+      <input id="wsBase" class="small" type="text" value="ws://localhost:8000" />
+      <span class="pill">토큰</span>
+      <input id="token" type="text" value="YOUR_SESSION_TOKEN_HERE" />
+      <button id="btnConnect">Connect</button>
+      <button id="btnDisconnect" class="ghost">Disconnect</button>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px;">
+    <div class="row">
+      <button id="btnPTT">PTT 시작</button>
+      <button id="btnBye" class="ghost">Bye</button>
+      <input id="askText" type="text" class="small" placeholder="모델이 말하게 할 질문(옵션)" />
+      <button id="btnAsk" class="ghost">Ask</button>
+      <button id="btnSkip" class="ghost">Skip Seed</button>
+    </div>
+    <div class="meta">상태: <span id="status">disconnected</span></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:6px;">
+      <span class="pill">LOG</span>
+    </div>
+    <div id="log"></div>
+  </div>
+</div>
+
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  const $ = (id) => document.getElementById(id);
+  const logEl = $('log');
+  const statusEl = $('status');
+
+  const httpBase = $('httpBase');
+  const wsBase = $('wsBase');
+  const tokenEl = $('token');
+  const btnCreate = $('btnCreate');
+  const btnConnect = $('btnConnect');
+  const btnDisconnect = $('btnDisconnect');
+  const btnPTT = $('btnPTT');
+  const btnBye = $('btnBye');
+  const askText = $('askText');
+  const btnAsk = $('btnAsk');
+  const btnSkip = $('btnSkip');
+
+  const log = (m) => { logEl.textContent += m + "\n"; logEl.scrollTop = logEl.scrollHeight; console.log(m); };
+  const setStatus = (s) => { statusEl.textContent = s; };
+
+  // ===== WebSocket =====
+  let ws = null;
+
+  // ===== 입력(마이크) 오디오 =====
+  const TARGET_SR = 16000;
+  const FRAME_SAMPLES = 320; // 20ms @16kHz
+  let mediaStream, audioCtx, sourceNode, procNode, resampleBuf = [];
+  let recording = false;
+
+  // ===== 출력(모델 음성) 오디오 재생기 =====
+  let playCtx = null;
+  let playHead = 0;
+
+  async function ensurePlayer() {
+    if (!playCtx) {
+      playCtx = new (window.AudioContext || window.webkitAudioContext)();
+      await playCtx.resume();
+      playHead = playCtx.currentTime;
+      log(`player ready (ctx SR=${playCtx.sampleRate})`);
+    } else if (playCtx.state !== 'running') {
+      await playCtx.resume();
+    }
+  }
+
+  function base64ToFloat32(b64) {
+    const bin = atob(b64);
+    const len = bin.length;
+    const buf = new ArrayBuffer(len);
+    const view8 = new Uint8Array(buf);
+    for (let i = 0; i < len; i++) view8[i] = bin.charCodeAt(i);
+    const view16 = new DataView(buf);
+    const out = new Float32Array(len / 2);
+    for (let i = 0, off = 0; i < out.length; i++, off += 2) {
+      const s = view16.getInt16(off, true);
+      out[i] = s / 0x8000;
+    }
+    return out; // assumed 24k
+  }
+
+  function resampleLinear(inF32, srcRate, dstRate) {
+    if (srcRate === dstRate) return inF32;
+    const ratio = dstRate / srcRate;
+    const outLen = Math.floor(inF32.length * ratio);
+    const out = new Float32Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const pos = i / ratio;
+      const i0 = Math.floor(pos);
+      const i1 = Math.min(i0 + 1, inF32.length - 1);
+      const frac = pos - i0;
+      out[i] = inF32[i0] * (1 - frac) + inF32[i1] * frac;
+    }
+    return out;
+  }
+
+  async function playChunkBase64(b64) {
+    await ensurePlayer();
+    const f32_24k = base64ToFloat32(b64);
+    const f32_dst = resampleLinear(f32_24k, 24000, playCtx.sampleRate);
+    const buffer = playCtx.createBuffer(1, f32_dst.length, playCtx.sampleRate);
+    buffer.copyToChannel(f32_dst, 0, 0);
+    const src = playCtx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(playCtx.destination);
+    const now = playCtx.currentTime;
+    if (playHead < now + 0.03) playHead = now + 0.03;
+    src.start(playHead);
+    playHead += buffer.duration;
+  }
+  function onModelTurnComplete() {
+    if (!playCtx) return;
+    const now = playCtx.currentTime;
+    if (playHead < now) playHead = now;
+  }
+
+  async function startMic() {
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount:1, echoCancellation:true, noiseSuppression:true, autoGainControl:true }
+      });
+    } catch (err) {
+      log(`getUserMedia 오류: ${err.name} ${err.message}`);
+      return false;
+    }
+
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
+    await audioCtx.resume();
+    const inSr = audioCtx.sampleRate;
+    sourceNode = audioCtx.createMediaStreamSource(mediaStream);
+
+    const BUFFER_SIZE = 2048;
+    procNode = audioCtx.createScriptProcessor(BUFFER_SIZE, 1, 1);
+
+    procNode.onaudioprocess = (e) => {
+      const input = e.inputBuffer.getChannelData(0);
+      let out;
+      if (inSr === 48000) {
+        const outLen = Math.floor(input.length / 3);
+        out = new Float32Array(outLen);
+        for (let j=0, i=0; j<outLen; j++, i+=3) out[j] = input[i];
+      } else {
+        const ratio = inSr / TARGET_SR;
+        const outLen = Math.floor(input.length / ratio);
+        out = new Float32Array(outLen);
+        for (let j=0; j<outLen; j++) {
+          const pos = j * ratio;
+          const i0 = Math.floor(pos);
+          const i1 = Math.min(i0 + 1, input.length - 1);
+          const frac = pos - i0;
+          out[j] = input[i0] * (1 - frac) + input[i1] * frac;
+        }
+      }
+      resampleBuf.push(...out);
+      while (resampleBuf.length >= FRAME_SAMPLES) {
+        const frame = resampleBuf.slice(0, FRAME_SAMPLES);
+        resampleBuf = resampleBuf.slice(FRAME_SAMPLES);
+        const pcm = floatTo16BitPCM(frame);
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(pcm);
+          if (!window.__micCount) window.__micCount = 0;
+          window.__micCount++;
+          if ((window.__micCount % 50) === 0) log(`mic frames sent=${window.__micCount}`);
+        }
+      }
+    };
+
+    sourceNode.connect(procNode);
+    procNode.connect(audioCtx.destination);
+    log(`mic started (inSr=${inSr})`);
+    return true;
+  }
+
+  async function stopMic() {
+    try {
+      if (procNode) procNode.disconnect();
+      if (sourceNode) sourceNode.disconnect();
+      if (audioCtx && audioCtx.state !== 'closed') await audioCtx.close();
+      if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+      resampleBuf = [];
+      log('mic stopped');
+    } catch {}
+  }
+
+  function floatTo16BitPCM(float32Array) {
+    const buf = new ArrayBuffer(float32Array.length * 2);
+    const view = new DataView(buf);
+    for (let i=0, off=0; i<float32Array.length; i++, off+=2) {
+      let s = Math.max(-1, Math.min(1, float32Array[i]));
+      s = s < 0 ? s * 0x8000 : s * 0x7FFF;
+      view.setInt16(off, s, true);
+    }
+    return buf;
+  }
+
+  // ===== UI 이벤트 =====
+  setConnected(false);
+
+  btnCreate.onclick = async () => {
+    try {
+      const resp = await fetch(`${httpBase.value}/v1/live/session`, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({})
+      });
+      const data = await resp.json();
+      tokenEl.value = data.session_token;
+      // ws_url은 백엔드 기준 경로이므로, 프론트 입력 wsBase와 합성
+      const path = (data.ws_url.startsWith('/')) ? data.ws_url : new URL(data.ws_url).pathname + new URL(data.ws_url).search;
+      log(`session created: ${data.session_token}`);
+      // 미리 채워두기
+      // (연결 시 실제로는 아래 Connect가 wsBase + path 로 연결)
+    } catch (e) {
+      log(`Create Session 오류: ${e}`);
+    }
+  };
+
+  btnConnect.onclick = async () => {
+    await ensurePlayer();
+    if (ws && ws.readyState === WebSocket.OPEN) return;
+    const url = `${wsBase.value}/v1/ws/interview?token=${encodeURIComponent(tokenEl.value)}`;
+    ws = new WebSocket(url);
+    setStatus('connecting'); btnConnect.disabled = true;
+
+    ws.binaryType = 'arraybuffer';
+
+    ws.onopen = () => {
+      log('WS opened');
+      setConnected(true);
+      ws.send(JSON.stringify({type:'hello', version:'1', options:{ptt:true}}));
+    };
+    ws.onmessage = (ev) => {
+      if (typeof ev.data === 'string') {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'audio_chunk' && msg.base64) {
+            console.log(`audio_chunk len=`, msg.base64.length)
+            return void playChunkBase64(msg.base64);
+          }
+          if (msg.type === 'model_turn_complete') return void onModelTurnComplete();
+          if (msg.type === 'ask') log('질문: ' + msg.text);
+          else if (msg.type === 'seed_change') log('다음 시드: #' + msg.index);
+          else if (msg.type === 'transcript') log(`[${msg.who}] ${msg.text}`);
+          else if (msg.type === 'ready') log('Gemini setup complete');
+          else if (msg.type === 'end') { log('세션 종료: ' + (msg.reason||'') + (msg.detail ? ' — ' + msg.detail : '')); setConnected(false); }
+          else log('서버: ' + ev.data);
+        } catch {
+          log('문자열: ' + ev.data);
+        }
+      } else {
+        // 바이너리(프론트에서 쓸 일 없음)
+      }
+    };
+    ws.onerror = (e) => { log('❌ WS error'); };
+    ws.onclose = () => { log('WS closed'); setConnected(false); };
+  };
+
+  btnDisconnect.onclick = () => {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.close();
+    setConnected(false);
+  };
+
+  btnPTT.onclick = async () => {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return log('⚠️ 아직 연결 전');
+    await ensurePlayer(); // 자동재생 정책 회피
+    recording = !recording;
+    if (recording) {
+      const ok = await startMic();
+      if (!ok) { recording = false; return; }
+      ws.send(JSON.stringify({type:'ptt_start'}));
+      btnPTT.textContent = 'PTT 종료';
+    } else {
+      await stopMic();
+      ws.send(JSON.stringify({type:'ptt_stop'}));
+      btnPTT.textContent = 'PTT 시작';
+    }
+  };
+
+  btnBye.onclick = () => {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({type:'bye'}));
+  };
+
+  btnAsk.onclick = () => {
+    const q = (askText.value || '').trim();
+    if (!q) return;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({type:'ask', text:q}));
+      log('ASK 요청 전송');
+    }
+  };
+
+  btnSkip.onclick = () => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({type:'skip'}));
+      log('Skip 요청 전송');
+    }
+  };
+
+  function setConnected(ok) {
+    btnConnect.disabled = ok;
+    btnDisconnect.disabled = !ok;
+    btnPTT.disabled = !ok;
+    btnBye.disabled = !ok;
+    btnAsk.disabled = !ok;
+    btnSkip.disabled = !ok;
+    setStatus(ok ? 'connected' : 'disconnected');
+    if (!ok) {
+      recording = false;
+      btnPTT.textContent = 'PTT 시작';
+    }
+  }
+});
+</script>
+</body>
+</html>
