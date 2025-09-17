@@ -7,14 +7,14 @@ import jobIcon from '@/components/atoms/Icon/InterviewSetup/job.png';
 import personalityIcon from '@/components/atoms/Icon/InterviewSetup/Personality.png';
 import creativityIcon from '@/components/atoms/Icon/InterviewSetup/creativity.png';
 
-type InterviewType = 'job' | 'creative' | 'personality' | 'executive';
+// type InterviewType = 'job' | 'creative' | 'personality' | 'executive';
 
-type TypeOption = {
-  type: InterviewType;
-  title: string;
-  description: string;
-  iconSrc: string;
-};
+// type TypeOption = {
+//   type: InterviewType;
+//   title: string;
+//   description: string;
+//   iconSrc: string;
+// };
 
 // TODO: API 연결 전까지 임시 데이터 (features/api.ts에서 실제 API 붙일 예정)
 const COMPANY_INTERVIEW_TYPES = {

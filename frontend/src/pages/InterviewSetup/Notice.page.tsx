@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/atoms/ui';
 import { SelectionCard } from '@/components/molecules/Interview/SelectionCard';

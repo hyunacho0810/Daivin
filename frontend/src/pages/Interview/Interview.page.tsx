@@ -1,7 +1,8 @@
 // pages/Interview/Interview.page.tsx
 
 import { useState, useEffect } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+// import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { InterviewHeader } from "@/components/organisms/InterviewHeader";
 import { InterviewerVideo } from "@/components/molecules/Interview/InterviewerVideo";
 import { IntervieweeVideo } from "@/components/molecules/Interview/IntervieweeVideo";
@@ -9,17 +10,18 @@ import { QuestionPanel } from "@/components/molecules/Interview/QuestionPanel";
 import { Button } from "@/components/atoms/ui";
 
 function InterviewPage() {
-  const { sessionId } = useParams<{ sessionId: string }>();
+  // const { sessionId } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
-  const location = useLocation();
+  // const location = useLocation();
   
   // 상태 관리
   const [totalSeconds, setTotalSeconds] = useState(0);
   const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
-  const [currentQuestion, setCurrentQuestion] = useState("왜 해당 직무에 지원했나요?");
+  const [currentQuestion] = useState("왜 해당 직무에 지원했나요?");
+  // const [currentQuestion, setCurrentQuestion] = useState("왜 해당 직무에 지원했나요?");
   
   // 설정 데이터
-  const setupData = location.state?.setupData || {};
+  // const setupData = location.state?.setupData || {};
 
   // 타이머
   useEffect(() => {

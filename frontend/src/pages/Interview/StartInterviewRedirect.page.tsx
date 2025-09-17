@@ -10,7 +10,7 @@
 
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import http from '@/api/http';
+// import http from '@/api/http';
 
 async function createInterviewSession(): Promise<string> {
   // 문자열(세션ID)
@@ -34,7 +34,7 @@ function StartInterviewRedirect() {
         // id를 URL에 넣어 실제 면접 진행 페이지로 이동
         // replace: true => 뒤로가기 눌러도 /interview/start 로 돌아가지 않게 히스토리 덮어씀
         navigate(`/interview/${id}`, { replace: true });
-      } catch (e) {
+      } catch {
         // 실패 처리: 에러 페이지 or 토스트
         navigate(`/interview/setup/notice`, { replace: true });
       }
