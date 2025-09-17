@@ -3,7 +3,9 @@ package com.daivin.submission.domain;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.List;
 
 public interface SubmissionRepository {
 
@@ -17,4 +19,6 @@ public interface SubmissionRepository {
     void deleteById(Long id);
 
     Page<Submission> findPageByUser(Long userId, Pageable pageable);
+
+    List<Submission> findByUserAfter(Long userId, LocalDateTime cursorUpdatedAt, Long cursorId, int limit);
 }
