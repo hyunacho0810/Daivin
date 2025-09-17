@@ -35,7 +35,7 @@ const COMPANY_INTERVIEW_TYPES = {
     {
       type: 'personality' as const,
       title: '인성 면접',
-      description: '지원자의 가치관, 성격, 조직 적합성을 파악하는 면접',
+      description: '지원자의 가치관, 성격, 조직 적합성을\n파악하는 면접',
       iconSrc: personalityIcon,
     },
   ],
