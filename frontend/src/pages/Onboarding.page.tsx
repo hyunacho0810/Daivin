@@ -1,16 +1,16 @@
-import { Button } from "@/components/atoms/ui/Button";
-import googleLogo from "../assets/OnBoarding/google_logo.png";
-import backgroundImg from "../assets/OnBoarding/background_img.jpg";
-import human1 from "../assets/OnBoarding/human1.png";
-import human2 from "../assets/OnBoarding/human2.png";
-import human3 from "../assets/OnBoarding/human3.png";
-import pic1 from "../assets/OnBoarding/pic1.png";
-import pic2 from "../assets/OnBoarding/pic2.png";
-import pic3 from "../assets/OnBoarding/pic3.png";
-import pic4 from "../assets/OnBoarding/pic4.png";
-import pic5 from "../assets/OnBoarding/pic5.png";
-import pic6 from "../assets/OnBoarding/pic6.png";
-import pic7 from "../assets/OnBoarding/pic7.png";
+import { Button } from '@/components/atoms/ui/Button';
+import googleLogo from '../assets/OnBoarding/google_logo.png';
+import backgroundImg from '../assets/OnBoarding/background_img.jpg';
+import human1 from '../assets/OnBoarding/human1.png';
+import human2 from '../assets/OnBoarding/human2.png';
+import human3 from '../assets/OnBoarding/human3.png';
+import pic1 from '../assets/OnBoarding/pic1.png';
+import pic2 from '../assets/OnBoarding/pic2.png';
+import pic3 from '../assets/OnBoarding/pic3.png';
+import pic4 from '../assets/OnBoarding/pic4.png';
+import pic5 from '../assets/OnBoarding/pic5.png';
+import pic6 from '../assets/OnBoarding/pic6.png';
+import pic7 from '../assets/OnBoarding/pic7.png';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 
@@ -32,9 +32,9 @@ const MainSection = ({ onLogin }: MainSectionProps) => {
       className="min-h-screen flex flex-col items-center justify-center gap-6 py-10 px-5"
       style={{
         backgroundImage: `url(${backgroundImg})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundRepeat: "no-repeat",
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
       }}
     >
       <h1 className="typo-display text-neutral-900 text-center mb-4">
@@ -51,11 +51,7 @@ const MainSection = ({ onLogin }: MainSectionProps) => {
         onClick={onLogin}
         className="flex items-center gap-2"
       >
-        <img 
-          src={googleLogo} 
-          alt="Google" 
-          className="w-5 h-5"
-        />
+        <img src={googleLogo} alt="Google" className="w-5 h-5" />
         구글 로그인
       </Button>
     </section>
@@ -68,7 +64,7 @@ const ProblemSection = () => {
       <h3 className="typo-display text-neutral-900 mb-15">
         면접을 준비하면서 이런 생각 해보신적 있지 않으신가요?
       </h3>
-      
+
       <div className="max-w-4xl mx-auto flex flex-col gap-10">
         {/* 첫 번째 말풍선 */}
         <div className="flex items-center gap-5">
@@ -103,8 +99,10 @@ const SolutionSection = () => {
     <section className="bg-neutral-100 py-20 px-5 text-center">
       <div className="max-w-5xl mx-auto">
         <h3 className="typo-h1 text-neutral-900 mb-15">
-          삼성 전자, LG CNS 면접 완벽 대비<br />
-          실제 면접 기출문제와 내 자소서 기반으로 문제를 받아보세요<br />
+          삼성 전자, LG CNS 면접 완벽 대비
+          <br />
+          실제 면접 기출문제와 내 자소서 기반으로 문제를 받아보세요
+          <br />
           AI 면접관과 함께 연습하면 면접에 합격할 수 있을거에요.
         </h3>
       </div>
@@ -113,22 +111,22 @@ const SolutionSection = () => {
 };
 
 // 재사용 가능한 기능 섹션 템플릿 컴포넌트
-const FeatureSection = ({ 
-  blueText, 
-  mainTitle, 
-  subTitle, 
-  images, 
-  backgroundColor = 'neutral-100'
+const FeatureSection = ({
+  blueText,
+  mainTitle,
+  subTitle,
+  images,
+  backgroundColor = 'neutral-100',
 }: FeatureSectionProps) => {
   const bgClass = backgroundColor === 'white' ? 'bg-white' : 'bg-neutral-100';
-  
+
   const renderImages = () => {
     if (images.length === 1) {
       return (
         <div className="flex justify-center mt-10">
-          <img 
-            src={images[0]} 
-            alt="기능 이미지" 
+          <img
+            src={images[0]}
+            alt="기능 이미지"
             className="max-w-2xl w-full h-auto rounded-xl shadow-sm"
           />
         </div>
@@ -137,10 +135,10 @@ const FeatureSection = ({
       return (
         <div className="flex justify-center gap-5 mt-10 flex-wrap">
           {images.map((image, index) => (
-            <img 
+            <img
               key={index}
-              src={image} 
-              alt={`기능 이미지 ${index + 1}`} 
+              src={image}
+              alt={`기능 이미지 ${index + 1}`}
               className="max-w-md w-full h-auto rounded-xl shadow-sm"
             />
           ))}
@@ -155,9 +153,7 @@ const FeatureSection = ({
         <div className="text-brand-primary typo-body-lg font-semibold mb-4 text-left">
           {blueText}
         </div>
-        <h3 className="typo-h1 text-neutral-900 mb-4 text-left">
-          {mainTitle}
-        </h3>
+        <h3 className="typo-h1 text-neutral-900 mb-4 text-left">{mainTitle}</h3>
         <p className="typo-body-lg text-neutral-500 leading-relaxed mb-5 text-left">
           {subTitle}
         </p>
@@ -173,13 +169,13 @@ const FinishSection = () => {
       className="min-h-screen flex flex-col items-center justify-center gap-6 py-10 px-5"
       style={{
         backgroundImage: `url(${backgroundImg})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundRepeat: "no-repeat",
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
       }}
     >
       <h1 className="typo-display text-neutral-900 text-center mb-4">
-        DAIVIN과 함께  <br />
+        DAIVIN과 함께 <br />
         합격할 때까지 연습해보아요
       </h1>
     </section>
@@ -196,7 +192,7 @@ const OnBoarding = () => {
       <MainSection onLogin={onLogin} />
       <ProblemSection />
       <SolutionSection />
-      
+
       {/* 첫 번째 기능: 면접 유형 */}
       <FeatureSection
         blueText="면접 유형"
@@ -232,10 +228,16 @@ const OnBoarding = () => {
         images={[pic6, pic7]}
         backgroundColor="neutral-100"
       />
-      <FinishSection/>
+      <FinishSection />
     </div>
   );
 };
 
-export { MainSection, ProblemSection, SolutionSection, FeatureSection, FinishSection };
+export {
+  MainSection,
+  ProblemSection,
+  SolutionSection,
+  FeatureSection,
+  FinishSection,
+};
 export default OnBoarding;
