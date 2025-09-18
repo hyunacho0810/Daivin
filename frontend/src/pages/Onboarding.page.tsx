@@ -17,7 +17,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 type MainSectionProps = {
   onLogin: () => void;
 };
-//.
+
 type FeatureSectionProps = {
   blueText: string;
   mainTitle: string;
@@ -137,24 +137,24 @@ const ProblemSection = () => {
         {/* 첫 번째 말풍선 */}
         <div className="flex items-center gap-5">
           <img src={human1} alt="사람1" className="w-20 h-20" />
-          <div className="bg-neutral-300 text-neutral-900 px-6 py-4 rounded-[20px] typo-body-lg flex-1">
-            내가 준비하는 기업에 딱 맞는 면접을 연습하고 싶어
+          <div className="bg-neutral-300 text-neutral-900 px-6 py-4 rounded-[20px] typo-h4 flex-1">
+            내가 준비하는 기업에 <strong>"딱 맞는"</strong> 면접을 연습하고 싶어!
           </div>
         </div>
 
         {/* 두 번째 말풍선 (오른쪽 정렬) */}
         <div className="flex items-center gap-5 flex-row-reverse">
           <img src={human2} alt="사람2" className="w-20 h-20" />
-          <div className="bg-info-light text-neutral-900 px-6 py-4 rounded-[20px] typo-body-lg flex-1">
-            내 자소서 기반으로 한 면접 질문을 받아보고 싶어
+          <div className="bg-info-light text-neutral-900 px-6 py-4 rounded-[20px] typo-h4 flex-1">
+            내 자소서 기반으로 한 <strong>"나만의"</strong> 면접 질문을 받아보고 싶어
           </div>
         </div>
 
         {/* 세 번째 말풍선 */}
         <div className="flex items-center gap-5">
           <img src={human3} alt="사람3" className="w-20 h-20" />
-          <div className="bg-neutral-300 text-neutral-900 px-6 py-4 rounded-[20px] typo-body-lg flex-1">
-            실제 기출문제 기반으로 연습하고 싶어
+          <div className="bg-neutral-300 text-neutral-900 px-6 py-4 rounded-[20px] typo-h4 flex-1">
+            실제 기업의 <strong>"기출문제"</strong> 기반으로 연습하고 싶어
           </div>
         </div>
       </div>
@@ -164,17 +164,19 @@ const ProblemSection = () => {
 
 const SolutionSection = () => {
   return (
-    <section className="bg-neutral-100 py-20 px-5 text-center">
-      <div className="max-w-5xl mx-auto">
-        <h3 className="typo-h1 text-neutral-900 mb-15">
-          삼성 전자, LG CNS 면접 완벽 대비
+    <section className="bg-neutral-100 flex items-center justify-center min-h-[50vh] px-5">
+      <div className="max-w-5xl mx-auto text-center">
+        <h3 className="typo-h1 text-neutral-900 mb-15 !leading-[1.7] translate-y-4">
+          삼성 전자, LG CNS 면접 완벽 대비!
           <br />
-          실제 면접 기출문제와 내 자소서 기반으로 문제를 받아보세요
+          실제 면접 기출문제와 내 자소서 기반으로 질문을 받아보세요
           <br />
           AI 면접관과 함께 연습하면 면접에 합격할 수 있을거에요.
         </h3>
       </div>
     </section>
+
+
   );
 };
 
@@ -195,7 +197,7 @@ const FeatureSection = ({
           <img
             src={images[0]}
             alt="기능 이미지"
-            className="max-w-2xl w-full h-auto rounded-xl shadow-sm"
+            className="max-w-2xl w-full h-auto rounded-xl shadow-md"
           />
         </div>
       );
@@ -207,7 +209,7 @@ const FeatureSection = ({
               key={index}
               src={image}
               alt={`기능 이미지 ${index + 1}`}
-              className="max-w-md w-full h-auto rounded-xl shadow-sm"
+              className="max-w-md w-full h-auto rounded-xl shadow-md"
             />
           ))}
         </div>
@@ -242,9 +244,9 @@ const FinishSection = () => {
         backgroundRepeat: 'no-repeat',
       }}
     >
-      <h1 className="typo-display text-neutral-900 text-center mb-4">
+      <h1 className="typo-display text-neutral-900 text-center !leading-[1.5] mb-4">
         DAIVIN과 함께 <br />
-        합격할 때까지 연습해보아요
+        합격할 때까지 연습볼까요?
       </h1>
     </section>
   );
@@ -265,7 +267,7 @@ const OnBoarding = () => {
       <FeatureSection
         blueText="면접 유형"
         mainTitle="삼성전자, LG CNS만의 면접 유형 반영"
-        subTitle="삼성전자의 직무면접, 창의면접, 임원 면접 LG CNS의 직무면접, 임원 면접을 더욱 학습하게!"
+        subTitle="삼성전자의 직무면접, 창의면접, 임원 면접 LG CNS의 직무면접, 임원 면접을 더욱 확실하게!"
         images={[pic1, pic2]}
         backgroundColor="white"
       />
@@ -283,7 +285,7 @@ const OnBoarding = () => {
       <FeatureSection
         blueText="면접"
         mainTitle="AI 면접관과 함께 실감나는 면접 연습"
-        subTitle="선택한 면접 유형과 이력서를 기반으로 면접관이 문제를 물어봐요 텍스트로 문제 보기, 타이머 보기 등을 활성화/비활성화 하여 연습해보세요!"
+        subTitle="선택한 면접 유형과 이력서를 기반으로 면접관이 문제를 물어봐요!"
         images={[pic5]}
         backgroundColor="white"
       />
@@ -292,7 +294,7 @@ const OnBoarding = () => {
       <FeatureSection
         blueText="레포트"
         mainTitle="AI가 내 면접을 분석하여 레포트 제공!"
-        subTitle="내 태도, 음답 내용 등 다양한 관점에 대한 평가를 하여 종합평가와 원한별 평가를 제공해주고!"
+        subTitle="내 태도와 답변을 종합하여 종합평가와 문항 별 평가를 제공주어요. 레포트를 통해 면접 실력을 높여보아요!"
         images={[pic6, pic7]}
         backgroundColor="neutral-100"
       />
