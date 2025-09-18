@@ -15,11 +15,12 @@ export default function MainPage() {
       <h1 className="text-2xl font-bold">면접 영상 기록</h1>
 
       {/* 페이지 정보(선택) */}
-      <PaginationInfo
+      <Pagination
         currentPage={page}
         totalPages={totalPages}
-        totalItems={totalItems}
-        itemsPerPage={pageSize}
+        onPageChange={setPage}
+        showFirstLast
+        siblingCount={1}
       />
 
       {/* 네가 만든 컴포넌트 그대로 사용 */}
