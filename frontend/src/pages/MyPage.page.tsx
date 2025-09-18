@@ -41,6 +41,7 @@ function MyPage() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [originalCursor, setOriginalCursor] = useState<string | null>(null);
   const [originalHasNext, setOriginalHasNext] = useState(false);
+  const [deletingIds, setDeletingIds] = useState<Set<number>>(new Set());
 
   const handleNameEdit = () => {
     setIsEditingName(true);
@@ -61,6 +62,50 @@ function MyPage() {
     navigate(`/form/${companySlug}`);
   };
 
+  // 이력서 삭제 핸들러
+  const handleDeleteSubmission = async (submissionId: number, event: React.MouseEvent) => {
+    event.stopPropagation(); // 클릭 이벤트 버블링 방지
+    
+    if (!confirm('정말로 이 이력서를 삭제하시겠습니까?')) {
+      return;
+    }
+
+    setDeletingIds(prev => new Set([...prev, submissionId]));
+
+    try {
+      await http.delete(`/v1/submissions/${submissionId}`);
+      
+      // 성공적으로 삭제되면 목록에서 제거
+      setSubmissions(prev => prev.filter(item => item.id !== submissionId));
+      
+      // 삭제 후 목록이 비어있고 더 불러올 수 있는 항목이 있다면 자동으로 로드
+      if (submissions.length === 1 && hasNext && cursor) {
+        loadMoreSubmissions();
+      }
+    } catch (err: any) {
+      console.error('Failed to delete submission:', err);
+      
+      // 에러 메시지 처리
+      let errorMessage = '이력서 삭제에 실패했습니다.';
+      if (err.response?.status === 404) {
+        errorMessage = '삭제하려는 이력서를 찾을 수 없습니다.';
+      } else if (err.response?.status === 401) {
+        errorMessage = '권한이 없습니다. 다시 로그인해주세요.';
+      }
+      
+      setError(errorMessage);
+      
+      // 3초 후 에러 메시지 제거
+      setTimeout(() => setError(null), 3000);
+    } finally {
+      setDeletingIds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(submissionId);
+        return newSet;
+      });
+    }
+  };
+
   // 이력서 목록 첫 로드
   const loadSubmissions = useCallback(async () => {
     if (loading) return;
@@ -70,6 +115,7 @@ function MyPage() {
     
     try {
       const response = await http.get<SubmissionsResponse>('/v1/submissions?size=2');
+      console.log('더보기 API 응답:', response.data);
       setSubmissions(response.data.items);
       const nextCursor = response.data.pageInfo.nextCursor || null;
       const nextHasNext = response.data.pageInfo.hasNext;
@@ -268,8 +314,8 @@ function MyPage() {
           </div>
         </div>
 
-        {/* 세 번째 블록 - 내 활동 (제목만) */}
-        <div className="bg-white rounded-xl p-8 shadow-md flex flex-col items-start justify-start min-h-80">
+        {/* 세 번째 블록 - 내 활동 (높이 344px로 변경) */}
+        <div className="bg-white rounded-xl p-8 shadow-md flex flex-col items-start justify-start" style={{ height: '344px' }}>
           <h2 className="text-lg font-bold text-gray-800 mb-4">내 활동</h2>
           <div className="flex flex-col items-center justify-center flex-1 w-full">
             <FileText size={40} className="text-gray-300 mb-4" />
@@ -278,14 +324,16 @@ function MyPage() {
         </div>
 
         {/* 네 번째 블록 - 등록된 이력서 */}
-        <div className="col-span-2 bg-white rounded-xl p-8 shadow-md flex flex-col items-start justify-start min-h-80">
+        <div className={`col-span-2 bg-white rounded-xl p-8 shadow-md flex flex-col items-start justify-start ${
+          isExpanded ? 'min-h-96' : 'min-h-80'
+        }`}>
           <h2 className="text-lg font-bold text-gray-800 mb-4">
             등록된 이력서
           </h2>
           
           <div className="w-full flex-1 overflow-auto">
             {error && (
-              <div className="text-red-500 text-sm mb-4">{error}</div>
+              <div className="text-red-500 text-sm mb-4 p-2 bg-red-50 rounded">{error}</div>
             )}
             
             {loading && submissions.length === 0 ? (
@@ -299,7 +347,7 @@ function MyPage() {
                 <span className="text-gray-400 text-sm">등록된 이력서가 없습니다</span>
               </div>
             ) : (
-                                <div className="space-y-3">
+              <div className="space-y-3">
                 {submissions.map((item) => (
                   <div
                     key={item.id}
@@ -323,20 +371,30 @@ function MyPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       {getStatusButton(item.status)}
-                      <button className="text-gray-400 hover:text-gray-600">
-                        <svg
-                          className="w-4 h-4"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M6 18L18 6M6 6l12 12"
-                          />
-                        </svg>
+                      <button 
+                        className={`text-gray-400 hover:text-red-600 transition-colors p-1 rounded ${
+                          deletingIds.has(item.id) ? 'pointer-events-none opacity-50' : ''
+                        }`}
+                        onClick={(e) => handleDeleteSubmission(item.id, e)}
+                        disabled={deletingIds.has(item.id)}
+                      >
+                        {deletingIds.has(item.id) ? (
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-400"></div>
+                        ) : (
+                          <svg
+                            className="w-4 h-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M6 18L18 6M6 6l12 12"
+                            />
+                          </svg>
+                        )}
                       </button>
                     </div>
                   </div>
