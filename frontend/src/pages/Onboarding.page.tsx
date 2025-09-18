@@ -29,19 +29,86 @@ type FeatureSectionProps = {
 const MainSection = ({ onLogin }: MainSectionProps) => {
   return (
     <section
-      className="min-h-screen flex flex-col items-center justify-center gap-6 py-10 px-5"
+      className="relative min-h-screen flex flex-col items-center justify-center gap-6 py-10 px-5 overflow-hidden"
       style={{
-        backgroundImage: `url(${backgroundImg})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        backgroundRepeat: 'no-repeat',
+        background:
+          'linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(238,245,255,0.92) 100%)',
       }}
     >
-      <h1 className="typo-display text-neutral-900 text-center mb-4">
-        AI와 함께하는 완벽한 면접 준비 <br />
-        DAIVIN과 함께하세요
+      {/* 배경 버블 레이어 */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+
+        {/* 1. 대형(좌상단 시작) — 느리게 큰 궤도 */}
+        <span
+          className="bubble motion-safe:animate-orbit motion-safe:animate-breathe absolute -top-40 -left-28 rounded-full"
+          style={{
+            width: 520, height: 520,
+            // 극단적 템포: 아주 길게
+            ['--dur' as any]: '64s',
+            ['--breathe' as any]: '11s',
+            background:
+              'radial-gradient(circle at 35% 35%, rgba(0,76,255,0.55), rgba(0,158,255,0.25) 58%, rgba(0,158,255,0.08) 100%)',
+          }}
+        />
+
+        {/* 2. 중형(우하단) — 교차 드리프트, 대비 강함 */}
+        <span
+          className="bubble motion-safe:animate-cross absolute -bottom-40 -right-24 rounded-full"
+          style={{
+            width: 400, height: 400,
+            ['--dur' as any]: '31s',
+            animationDelay: '-9s',
+            background:
+              'radial-gradient(circle at 40% 40%, rgba(0,158,255,0.65), rgba(0,76,255,0.22) 60%, rgba(0,76,255,0.06) 100%)',
+          }}
+        />
+
+        {/* 3. 소형 포인트(우상단) — 스프린트(빠르고 자주) */}
+        <span
+          className="bubble motion-safe:animate-sprint motion-safe:animate-breathe absolute top-6 right-28 rounded-full"
+          style={{
+            width: 160, height: 160,
+            ['--dur' as any]: '10s',
+            ['--breathe' as any]: '7s',
+            animationDelay: '-2.5s',
+            background:
+              'radial-gradient(circle at 50% 50%, rgba(0,76,255,0.85), rgba(0,158,255,0.30) 55%, rgba(0,158,255,0.10) 100%)',
+          }}
+        />
+
+        {/* 4. 대형(좌하단) — 교차 드리프트, 아주 느리게 */}
+        <span
+          className="bubble motion-safe:animate-cross absolute -bottom-56 -left-44 rounded-full"
+          style={{
+            width: 600, height: 600,
+            ['--dur' as any]: '72s',
+            animationDelay: '-18s',
+            background:
+              'radial-gradient(circle at 30% 30%, rgba(0,158,255,0.40), rgba(0,76,255,0.18) 60%, rgba(0,76,255,0.05) 100%)',
+          }}
+        />
+
+        {/* 5. 중소형(중앙 근처) — 궤도 + 스프린트 동시(아주 역동적) */}
+        <span
+          className="bubble absolute top-1/3 left-1/4 rounded-full"
+          style={{
+            width: 220, height: 220,
+            animation: `
+              bubble-orbit 26s linear -7s infinite,
+              bubble-sprint 13s cubic-bezier(.36,.01,.5,1) -3s infinite,
+              bubble-breathe 8s ease-in-out 0s infinite
+            `,
+            background:
+              'radial-gradient(circle at 45% 45%, rgba(0,76,255,0.75), rgba(0,158,255,0.28) 58%, rgba(255,255,255,0.10) 100%)',
+          }}
+        />
+      </div>
+
+      {/* 콘텐츠 */}
+      <h1 className="typo-display text-neutral-900 text-center mb-4 relative z-10">
+        AI와 함께하는 완벽한 면접 준비 <br /> DAIVIN과 함께하세요
       </h1>
-      <h2 className="typo-h2 text-neutral-700 text-center mb-8">
+      <h2 className="typo-h2 text-neutral-700 text-center mb-8 relative z-10">
         지금 바로 회원가입하여 자소서 기반의 질문을 받아 연습해보세요
       </h2>
       <Button
@@ -49,7 +116,7 @@ const MainSection = ({ onLogin }: MainSectionProps) => {
         size="lg"
         typography="large"
         onClick={onLogin}
-        className="flex items-center gap-2"
+        className="relative z-10 flex items-center gap-2"
       >
         <img src={googleLogo} alt="Google" className="w-5 h-5" />
         구글 로그인
@@ -57,6 +124,7 @@ const MainSection = ({ onLogin }: MainSectionProps) => {
     </section>
   );
 };
+
 
 const ProblemSection = () => {
   return (
