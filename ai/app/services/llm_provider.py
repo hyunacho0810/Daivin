@@ -25,6 +25,8 @@ class LLMProvider:
         final_so_far: List[str],
         candidates: List[str],
         target_n: int = 2,
+        *,
+        interview_type: int | None = None,
     ) -> List[int]:
         """
         최종 질문들과 '성격이 다른' free 후보들 중에서 target_n개를 선택.
@@ -36,6 +38,8 @@ class LLMProvider:
         self,
         questions: List[Dict[str, Any]],
         target_n: int,
+        *,
+        interview_type: int | None = None,
     ) -> List[Dict[str, Any]]:
         raise NotImplementedError
 

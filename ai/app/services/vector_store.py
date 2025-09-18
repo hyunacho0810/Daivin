@@ -1,39 +1,53 @@
 #app/services/vectorstore
 import chromadb
+import random
 from chromadb.utils import embedding_functions
 from app.config import settings
 from app.services.llm_provider import get_embedding_function
 
 class ChromaVS:
     def __init__(self):
-        
+        from pathlib import Path
+        import shutil
+
+        # 영속 디렉토리 절대경로로 보정 및 생성 보장
+        persist_dir = Path(settings.chroma_persist_dir)
+        if not persist_dir.is_absolute():
+            # 프로젝트 루트 기준(현재 프로세스 CWD가 루트)
+            persist_dir = Path.cwd() / persist_dir
+        persist_dir.mkdir(parents=True, exist_ok=True)
+
         # 파일 기반 영속 저장
-        self.client = chromadb.PersistentClient(path=settings.chroma_persist_dir)
+        self.client = chromadb.PersistentClient(path=str(persist_dir))
 
         # 임베딩 - 설정에 따라 적절한 임베딩 함수 사용
         self.embed = get_embedding_function()
+
+        def _safe_create_collection():
+            return self.client.create_collection(
+                name="exam_bank", embedding_function=self.embed, metadata={"hnsw:space": "cosine"}
+            )
 
         # 컬렉션 준비 - 기존 컬렉션 확인 후 안전하게 생성
         try:
             # 기존 컬렉션이 있는지 확인
             self.exams = self.client.get_collection(name="exam_bank", embedding_function=self.embed)
             print("기존 exam_bank 컬렉션을 찾았습니다.")
-        except Exception:
-            # 컬렉션이 없으면 새로 생성
+        except Exception as e:
+            # 컬렉션이 없거나 스키마 불일치 시 생성 시도
             try:
-                self.exams = self.client.create_collection(
-                    name="exam_bank", embedding_function=self.embed, metadata={"hnsw:space": "cosine"}
-                )
+                self.exams = _safe_create_collection()
                 print("새로운 exam_bank 컬렉션을 생성했습니다.")
-            except Exception as e:
-                print(f"컬렉션 생성 중 오류 발생: {e}")
-                # 기존 컬렉션을 삭제하고 다시 생성 시도
+            except Exception as e_create:
+                # 스키마 손상(예: no such column: collections.topic) 대응: 전체 DB 리셋 후 1회 재시도
+                print(f"컬렉션 생성 중 오류 발생: {e_create}")
                 try:
-                    self.client.delete_collection(name="exam_bank")
-                    self.exams = self.client.create_collection(
-                        name="exam_bank", embedding_function=self.embed, metadata={"hnsw:space": "cosine"}
-                    )
-                    print("기존 컬렉션을 삭제하고 새로운 exam_bank 컬렉션을 생성했습니다.")
+                    # 클라이언트 레벨 삭제는 내부적으로도 sysdb를 조회하므로 실패할 수 있음 → 디렉토리 제거로 강제 초기화
+                    shutil.rmtree(persist_dir, ignore_errors=True)
+                    persist_dir.mkdir(parents=True, exist_ok=True)
+                    self.client = chromadb.PersistentClient(path=str(persist_dir))
+                    self.exams = _safe_create_collection()
+                    print("손상된 Chroma DB를 초기화하고 exam_bank 컬렉션을 재생성했습니다.")
                 except Exception as e2:
                     print(f"컬렉션 재생성 중 오류 발생: {e2}")
                     raise e2
@@ -204,58 +218,33 @@ class ChromaVS:
         ]
 
     # ✅ free=1 기출을 간편히 가져오기
-    def get_free_questions(self, company_id: str, job_id: str, interview_type: int, k: int = 2) -> list[dict]:
-        base_filters = {"company_id": company_id, "job_id": job_id, "interview_type": int(interview_type), "free": 1}
+    def get_free_questions(self, company_id: str, interview_type: int, k: int = 2) -> list[dict]:
+        base_filters = {"company_id": company_id, "interview_type": int(interview_type), "free": 1}
         # 점진적 완화: 회사+직무+유형 → 회사+유형 → 회사만 → free만
-        filter_candidates = [
-            base_filters,
-            {"company_id": company_id, "interview_type": int(interview_type), "free": 1},
-            {"company_id": company_id, "free": 1},
-            {"free": 1},
-        ]
+
+ 
         queries = ["질문", "상황", "경험", "가치관"]
         pool: dict[str, dict] = {}
-        for f in filter_candidates:
-            for q in queries:
-                try:
-                    hits = self.search_exam_bank(query=q, filters=f, k=max(k * 3, 6))
-                except Exception:
-                    hits = []
-                for h in hits:
-                    if h["id"] not in pool:
-                        pool[h["id"]] = h
-                if len(pool) >= k:
-                    break
-            if len(pool) >= k:
-                break
-        uniq = list(pool.values())
-        uniq.sort(key=lambda x: x.get("distance", 1.0))
-        return uniq[:k]
-
-    # ✅ 스타일 예시용 샘플 텍스트 추출 (free 제외 가능)
-    def get_style_examples(self, company_id: str, job_id: str, interview_type: int, k: int = 5, exclude_free: bool = True) -> list[str]:
-        filters = {"company_id": company_id, "job_id": job_id, "interview_type": int(interview_type)}
-        if exclude_free:
-            filters["free"] = 0
-        queries = ["기술", "경험", "문제해결", "협업"]
-        pool: list[str] = []
-        seen: set[str] = set()
         for q in queries:
             try:
-                hits = self.search_exam_bank(query=q, filters=filters, k=max(k, 5))
+                hits = self.search_exam_bank(query=q, filters=base_filters, k=max(k * 3, 6))
             except Exception:
                 hits = []
             for h in hits:
-                t = (h.get("text") or "").strip()
-                if t and t not in seen:
-                    seen.add(t)
-                    pool.append(t)
-                if len(pool) >= k:
-                    break
+                if h["id"] not in pool:
+                    pool[h["id"]] = h
             if len(pool) >= k:
                 break
-        return pool[:k]
-    
+        uniq = list(pool.values())
+        # 유사도 기준으로 정렬하되, 상위 풀에서 무작위 샘플링하여 다양성 확보
+        uniq.sort(key=lambda x: x.get("distance", 1.0))
+        if not uniq:
+            return []
+        top_pool_size = max(k * 4, 12)
+        top_pool = uniq[:top_pool_size]
+        sample_n = min(k, len(top_pool))
+        return random.sample(top_pool, k=sample_n)
+
     def get_exam_by_id(self, exam_id: str):
         res = self.exams.get(ids=[exam_id])
         if not res:

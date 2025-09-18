@@ -1,5 +1,6 @@
 # app/routers/v1/questions.py (핵심 부분 교체/추가)
 import logging
+import random
 import re
 from typing import List
 
@@ -77,7 +78,6 @@ def generate(req: GenerateReq, vs: ChromaVS = Depends(get_vs)):
         reranked: List[Question] = rerank_with_exam_bank_mmr(
             drafts=stage1,
             company_id=req.company_id,
-            job_id=req.job_id,
             interview_type=req.interview_type,
             final_k=target_total,
             k_per_draft=5,  # 기존 3에서 5로 증가 (더 많은 관련 질문 검색)
@@ -119,7 +119,7 @@ def generate(req: GenerateReq, vs: ChromaVS = Depends(get_vs)):
             uid_to_refs[uid] = list(q.source_refs or [])
 
         # 4) LLM polish (draft + matched_exam)
-        polished = _llm.polish_questions(polish_in, target_n=target_total)
+        polished = _llm.polish_questions(polish_in, target_n=target_total, interview_type=req.interview_type)
         if len(polished) < target_total:
             raise HTTPException(status_code=502, detail=f"Polish returned fewer items: {len(polished)}/{target_total}")
 
@@ -144,7 +144,6 @@ def generate(req: GenerateReq, vs: ChromaVS = Depends(get_vs)):
         # 6) free=1 기출 2개 후보 추출 (RAG에서 중복된 exam 제외, 점진적 완화)
         free_hits = vs.get_free_questions(
             company_id=req.company_id,
-            job_id=req.job_id,
             interview_type=req.interview_type,
             k=5,
         )
@@ -157,7 +156,7 @@ def generate(req: GenerateReq, vs: ChromaVS = Depends(get_vs)):
         free_candidates: List[dict] = [h for h in free_hits if h.get("id") not in used_exam_ids]
         if len(free_candidates) < 5:
             # 부족하면 필터를 완화해서 추가 수집
-            more = vs.get_free_questions(company_id=req.company_id, job_id=req.job_id, interview_type=req.interview_type, k=8)
+            more = vs.get_free_questions(company_id=req.company_id, interview_type=req.interview_type, k=8)
             for h in more:
                 if h.get("id") not in used_exam_ids and h not in free_candidates:
                     free_candidates.append(h)
@@ -183,11 +182,15 @@ def generate(req: GenerateReq, vs: ChromaVS = Depends(get_vs)):
         )
         # 순서: 1) 자기소개 2) 자소서/일반(폴리시드) 6개 3) free 후보 5개 중 LLM/휴리스틱 2개 4) 마무리
         polished_limited = final_items[:target_total]
+        # 후보 순서를 무작위로 섞어 반복 선정을 줄임
+        if len(free_qs) > 1:
+            random.shuffle(free_qs)
         free_candidates_texts = [q.text for q in free_qs]
         picked_idx = _llm.pick_free_questions(
             final_so_far=[q.text for q in polished_limited],
             candidates=free_candidates_texts,
             target_n=target_free,
+            interview_type=req.interview_type,
         )
         picked_free = [free_qs[i] for i in picked_idx if 0 <= i < len(free_qs)]
         final_with_extras = [intro_q] + polished_limited + picked_free + [closing_q]

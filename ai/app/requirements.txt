@@ -36,3 +36,6 @@ uritemplate==4.2.0
 urllib3==2.5.0
 uvicorn==0.32.1
 wheel==0.45.1
+numpy<2
+celery==5.4.0
+redis==5.0.8
