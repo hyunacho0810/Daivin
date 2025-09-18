@@ -1,18 +1,46 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, FileText, BarChart3 } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
+import { Button } from '../components/atoms/ui/Button';
+import { http } from '../api/http';
 
 // 회사 로고 이미지 import
 import samsungLogo from '../components/atoms/Icon/company_logo/Samsung.png';
 import lgCnsLogo from '../components/atoms/Icon/company_logo/LG_CNS.png';
 import editIcon from '../assets/MyPage/edit.png';
 
+interface SubmissionItem {
+  id: number;
+  title: string;
+  status: 'SUBMITTED' | 'DRAFT';
+  updatedAt: string;
+}
+
+interface SubmissionsResponse {
+  items: SubmissionItem[];
+  pageInfo: {
+    size: number;
+    hasNext: boolean;
+    nextCursor?: string;
+  };
+}
+
 function MyPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [isEditingName, setIsEditingName] = useState(false);
   const [editedName, setEditedName] = useState(user?.name || '홍길동');
+
+  // 이력서 목록 관련 상태
+  const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [hasNext, setHasNext] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [originalCursor, setOriginalCursor] = useState<string | null>(null);
+  const [originalHasNext, setOriginalHasNext] = useState(false);
 
   const handleNameEdit = () => {
     setIsEditingName(true);
@@ -31,6 +59,104 @@ function MyPage() {
   // 회사 등록 버튼 클릭 핸들러
   const handleCompanyRegister = (companySlug: string) => {
     navigate(`/form/${companySlug}`);
+  };
+
+  // 이력서 목록 첫 로드
+  const loadSubmissions = useCallback(async () => {
+    if (loading) return;
+    
+    setLoading(true);
+    setError(null);
+    
+    try {
+      const response = await http.get<SubmissionsResponse>('/v1/submissions?size=2');
+      setSubmissions(response.data.items);
+      const nextCursor = response.data.pageInfo.nextCursor || null;
+      const nextHasNext = response.data.pageInfo.hasNext;
+      
+      setCursor(nextCursor);
+      setHasNext(nextHasNext);
+      
+      // 원래 상태 저장
+      setOriginalCursor(nextCursor);
+      setOriginalHasNext(nextHasNext);
+    } catch (err: any) {
+      console.error('Failed to load submissions:', err);
+      setError('이력서 목록을 불러올 수 없습니다.');
+    } finally {
+      setLoading(false);
+    }
+  }, [loading]);
+
+  // 더 많은 이력서 로드 (무한 스크롤)
+  const loadMoreSubmissions = useCallback(async () => {
+    if (loading || !hasNext || !cursor) return;
+    
+    setLoading(true);
+    
+    try {
+      const response = await http.get<SubmissionsResponse>(
+        `/v1/submissions?size=2&after=${encodeURIComponent(cursor)}`
+      );
+      setSubmissions(prev => [...prev, ...response.data.items]);
+      setCursor(response.data.pageInfo.nextCursor || null);
+      setHasNext(response.data.pageInfo.hasNext);
+      setIsExpanded(true);
+    } catch (err: any) {
+      console.error('Failed to load more submissions:', err);
+      setError('더 많은 이력서를 불러올 수 없습니다.');
+    } finally {
+      setLoading(false);
+    }
+  }, [loading, hasNext, cursor]);
+
+  // 접기 기능
+  const collapseSubmissions = () => {
+    setSubmissions(prev => prev.slice(0, 2));
+    setIsExpanded(false);
+    // 원래 상태로 복원
+    setCursor(originalCursor);
+    setHasNext(originalHasNext);
+  };
+
+  // 컴포넌트 마운트 시 이력서 목록 로드
+  useEffect(() => {
+    loadSubmissions();
+  }, []);
+
+  // 날짜 포맷팅 함수
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('ko-KR', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).replace(/\./g, '.').slice(0, -1);
+  };
+
+  // 상태별 태그 스타일
+  const getStatusButton = (status: 'SUBMITTED' | 'DRAFT') => {
+    if (status === 'DRAFT') {
+      return (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 h-6 pointer-events-none cursor-default"
+        >
+          임시저장
+        </Button>
+      );
+    } else {
+      return (
+        <Button
+          variant="secondary" 
+          size="sm"
+          className="bg-green-100 text-green-800 text-xs px-2 py-1 h-6 pointer-events-none cursor-default"
+        >
+          완료
+        </Button>
+      );
+    }
   };
 
   return (
@@ -151,14 +277,134 @@ function MyPage() {
           </div>
         </div>
 
-        {/* 네 번째 블록 - 등록된 이력서 (제목만) */}
+        {/* 네 번째 블록 - 등록된 이력서 */}
         <div className="col-span-2 bg-white rounded-xl p-8 shadow-md flex flex-col items-start justify-start min-h-80">
           <h2 className="text-lg font-bold text-gray-800 mb-4">
             등록된 이력서
           </h2>
-          <div className="flex flex-col items-center justify-center flex-1 w-full">
-            <BarChart3 size={40} className="text-gray-300 mb-4" />
-            <span className="text-gray-400 text-sm">구현 예정</span>
+          
+          <div className="w-full flex-1 overflow-auto">
+            {error && (
+              <div className="text-red-500 text-sm mb-4">{error}</div>
+            )}
+            
+            {loading && submissions.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-full">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mb-4"></div>
+                <span className="text-gray-400 text-sm">불러오는 중...</span>
+              </div>
+            ) : submissions.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-full">
+                <BarChart3 size={40} className="text-gray-300 mb-4" />
+                <span className="text-gray-400 text-sm">등록된 이력서가 없습니다</span>
+              </div>
+            ) : (
+                                <div className="space-y-3">
+                {submissions.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between p-4 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors cursor-pointer"
+                    onClick={() => navigate(`/form/submission/${item.id}`)}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 bg-white rounded flex items-center justify-center">
+                        <img
+                          src={samsungLogo}
+                          alt="Company Logo"
+                          className="w-8 h-8 object-contain"
+                        />
+                      </div>
+                      <div>
+                        <h3 className="font-medium text-gray-800">{item.title}</h3>
+                        <p className="text-sm text-gray-500">
+                          {formatDate(item.updatedAt)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {getStatusButton(item.status)}
+                      <button className="text-gray-400 hover:text-gray-600">
+                        <svg
+                          className="w-4 h-4"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M6 18L18 6M6 6l12 12"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                
+                {(hasNext && !isExpanded) && (
+                  <div className="flex justify-end pt-4">
+                    <Button
+                      onClick={loadMoreSubmissions}
+                      disabled={loading}
+                      variant="ghost"
+                      size="sm"
+                      className="flex items-center gap-2 text-gray-600 hover:text-gray-800"
+                    >
+                      {loading ? (
+                        <>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900"></div>
+                          <span>불러오는 중...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>펼치기</span>
+                          <svg
+                            className="w-4 h-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M19 9l-7 7-7-7"
+                            />
+                          </svg>
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                )}
+
+                {isExpanded && (
+                  <div className="flex justify-end pt-4">
+                    <Button
+                      onClick={collapseSubmissions}
+                      variant="ghost"
+                      size="sm"
+                      className="flex items-center gap-2 text-gray-600 hover:text-gray-800"
+                    >
+                      <span>접기</span>
+                      <svg
+                        className="w-4 h-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M5 15l7-7 7 7"
+                        />
+                      </svg>
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

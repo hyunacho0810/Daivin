@@ -18,20 +18,32 @@ interface Question {
   position: number;
   placeholder: string | null;
   options: string[] | null;
+  answer?: {
+    isBlank: boolean;
+    text: string | null;
+    number: number | null;
+    date: string | null;
+    json: string | null;
+  };
 }
 
 interface FormData {
-  company: {
+  company?: {
     keySlug: string;
     name: string | null;
   };
   form: {
-    id: number;
-    title: string;
+    formVersionId?: number;
+    formTitle?: string;
+    id?: number;
+    title?: string;
   };
   submission: {
     id: number;
+    status?: string;
     createdAt: string;
+    updatedAt?: string;
+    submittedAt?: string;
   };
   sections: Section[];
   questions: Question[];
@@ -47,7 +59,10 @@ interface DynamicFields {
 }
 
 function FormPage() {
-  const { companySlug } = useParams<{ companySlug: string }>();
+  const { companySlug, submissionId } = useParams<{ 
+    companySlug?: string; 
+    submissionId?: string; 
+  }>();
   const navigate = useNavigate();
   const [formData, setFormData] = useState<FormData | null>(null);
   const [formValues, setFormValues] = useState<FormValues>({});
@@ -55,14 +70,27 @@ function FormPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isAtBottom, setIsAtBottom] = useState(false);
+  const [isViewMode, setIsViewMode] = useState(false); // 조회 모드인지 확인
 
   useEffect(() => {
     const fetchFormData = async () => {
-      if (!companySlug) return;
-
       try {
         setLoading(true);
-        const response = await http.post(`/v1/forms/${companySlug}`);
+        let response;
+
+        if (submissionId) {
+          // 기존 이력서 조회 모드
+          setIsViewMode(true);
+          response = await http.get(`/v1/submissions/${submissionId}`);
+        } else if (companySlug) {
+          // 새 이력서 작성 모드
+          setIsViewMode(false);
+          response = await http.post(`/v1/forms/${companySlug}`);
+        } else {
+          setError('잘못된 접근입니다.');
+          return;
+        }
+
         setFormData(response.data);
 
         // 초기 폼 값 설정
@@ -70,18 +98,43 @@ function FormPage() {
         const initialDynamicFields: DynamicFields = {};
         
         response.data.questions.forEach((question: Question) => {
+          // 회사 키슬러그 가져오기 (조회 모드에서는 companySlug가 없으므로)
+          const currentCompanySlug = submissionId ? 
+            response.data.form?.formTitle?.toLowerCase().includes('삼성') ? 'samsung' : 'lg-cns' :
+            companySlug;
+
           // 삼성의 section 2에서 처음 두 질문인지 확인
           const isSection2 = response.data.sections.find((s: Section) => s.id === question.sectionId)?.position === 2;
-          const isSamsung = response.data.company.keySlug.toLowerCase() === 'samsung';
+          const isSamsung = currentCompanySlug?.toLowerCase() === 'samsung';
           const questionPosition = question.position;
           
           if (isSamsung && isSection2 && (questionPosition === 1 || questionPosition === 2)) {
-            // 동적 필드로 설정 (배열로 초기화)
-            initialValues[question.keySlug] = [''];
-            initialDynamicFields[question.keySlug] = [''];
+            // 동적 필드로 설정
+            if (question.answer && question.answer.text) {
+              try {
+                // JSON 문자열을 파싱하여 배열로 변환
+                const parsedArray = JSON.parse(question.answer.text);
+                if (Array.isArray(parsedArray)) {
+                  initialValues[question.keySlug] = parsedArray;
+                  initialDynamicFields[question.keySlug] = parsedArray;
+                } else {
+                  // JSON이 아닌 경우 일반 텍스트로 처리
+                  initialValues[question.keySlug] = [question.answer.text];
+                  initialDynamicFields[question.keySlug] = [question.answer.text];
+                }
+              } catch {
+                // JSON 파싱 실패 시 일반 텍스트로 처리
+                initialValues[question.keySlug] = [question.answer.text];
+                initialDynamicFields[question.keySlug] = [question.answer.text];
+              }
+            } else {
+              initialValues[question.keySlug] = [''];
+              initialDynamicFields[question.keySlug] = [''];
+            }
           } else {
             // 일반 필드
-            initialValues[question.keySlug] = '';
+            const answerText = question.answer?.text || '';
+            initialValues[question.keySlug] = answerText;
           }
         });
         
@@ -90,7 +143,7 @@ function FormPage() {
       } catch (err: any) {
         setError(
           err.response?.data?.body?.message ||
-            '폼 데이터를 불러오는데 실패했습니다.',
+            '데이터를 불러오는데 실패했습니다.',
         );
       } finally {
         setLoading(false);
@@ -98,7 +151,7 @@ function FormPage() {
     };
 
     fetchFormData();
-  }, [companySlug]);
+  }, [companySlug, submissionId]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -160,8 +213,15 @@ function FormPage() {
   // 동적 필드인지 확인하는 함수
   const isDynamicField = (question: Question): boolean => {
     if (!formData) return false;
+    
+    // 회사 키슬러그 가져오기
+    const currentCompanySlug = submissionId ? 
+      (formData.form?.formTitle?.toLowerCase().includes('삼성') ? 'samsung' : 
+       formData.company?.keySlug || 'unknown') :
+      companySlug;
+
     const isSection2 = formData.sections.find((s: Section) => s.id === question.sectionId)?.position === 2;
-    const isSamsung = formData.company.keySlug.toLowerCase() === 'samsung';
+    const isSamsung = currentCompanySlug?.toLowerCase() === 'samsung';
     const result = isSamsung && isSection2 && (question.position === 1 || question.position === 2);
     
     return result;
@@ -307,7 +367,7 @@ function FormPage() {
                   value={value}
                   onChange={(e) => handleDynamicFieldChange(question.keySlug, index, e.target.value)}
                   placeholder={question.placeholder || ''}
-                  className="w-full px-3 py-2 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                  className="w-full px-3 py-2 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors cursor-text"
                   required={question.required}
                 />
               ) : question.inputType === 'LONG_TEXT' ? (
@@ -316,7 +376,7 @@ function FormPage() {
                   onChange={(e) => handleDynamicFieldChange(question.keySlug, index, e.target.value)}
                   placeholder={question.placeholder || ''}
                   rows={6}
-                  className="w-full px-3 py-2 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                  className="w-full px-3 py-2 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors cursor-text resize-none"
                   required={question.required}
                 />
               ) : null}
@@ -326,7 +386,7 @@ function FormPage() {
                 <button
                   type="button"
                   onClick={() => removeDynamicField(question.keySlug, index)}
-                  className="absolute top-2 right-2 w-6 h-6 bg-gray-200 hover:bg-red-200 rounded-full flex items-center justify-center text-gray-600 hover:text-red-600 transition-colors"
+                  className="absolute top-2 right-2 w-6 h-6 bg-gray-200 hover:bg-red-200 rounded-full flex items-center justify-center text-gray-600 hover:text-red-600 transition-colors cursor-pointer"
                 >
                   <span className="text-sm font-bold">−</span>
                 </button>
@@ -338,7 +398,7 @@ function FormPage() {
           <button
             type="button"
             onClick={() => addDynamicField(question.keySlug)}
-            className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-gray-600 hover:text-gray-800 transition-colors border border-gray-300"
+            className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-gray-600 hover:text-gray-800 transition-colors border border-gray-300 cursor-pointer"
           >
             <span className="text-lg font-bold">+</span>
           </button>
@@ -356,7 +416,7 @@ function FormPage() {
           value={value}
           onChange={(e) => handleInputChange(question.keySlug, e.target.value)}
           placeholder={question.placeholder || ''}
-          className="w-full px-3 py-2 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+          className="w-full px-3 py-2 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors cursor-text"
           required={question.required}
         />
       );
@@ -369,7 +429,7 @@ function FormPage() {
           onChange={(e) => handleInputChange(question.keySlug, e.target.value)}
           placeholder={question.placeholder || ''}
           rows={6}
-          className="w-full px-3 py-2 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+          className="w-full px-3 py-2 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors cursor-text resize-none"
           required={question.required}
         />
       );
@@ -422,14 +482,20 @@ function FormPage() {
     );
   }
 
-  // 회사명에 따른 제목 생성
+  // 제목 생성 함수
   const getFormTitle = () => {
-    if (!formData?.company?.keySlug) return formData?.form?.title || '';
-    
-    const companySlug = formData.company.keySlug.toLowerCase();
-    if (companySlug === 'samsung') return '삼성전자 DX 이력서 등록';
-    if (companySlug === 'lg-cns') return 'LG CNS 이력서 등록';
-    return `${formData.company.name || formData.company.keySlug} 이력서 등록`;
+    if (isViewMode) {
+      // 조회 모드: API에서 받은 제목 사용
+      return formData.form?.formTitle || '이력서 조회';
+    } else {
+      // 작성 모드: 회사명 기반 제목 생성
+      if (!formData?.company?.keySlug) return formData?.form?.title || '';
+      
+      const currentCompanySlug = formData.company.keySlug.toLowerCase();
+      if (currentCompanySlug === 'samsung') return '삼성전자 DX 이력서 등록';
+      if (currentCompanySlug === 'lg-cns') return 'LG CNS 이력서 등록';
+      return `${formData.company.name || formData.company.keySlug} 이력서 등록`;
+    }
   };
 
   return (
@@ -458,7 +524,7 @@ function FormPage() {
 
               if (isEssaySection) {
                 return (
-                  <div key={section.id} className="space-y-3">
+                  <div key={section.id} className="space-y-6">
                     {/* 자소서 섹션 헤더 */}
                     <div className="mb-6">
                       <h2 className="text-2xl font-bold text-gray-900 mb-3" style={{ fontFamily: 'Pretendard' }}>
@@ -471,12 +537,17 @@ function FormPage() {
                     {sectionQuestions.map((question, questionIndex) => {
                       // companySlug에 따른 회색 박스 처리 로직
                       let isWhiteBg = false;
-                      const currentCompanySlug = formData.company.keySlug.toLowerCase();
+                      
+                      // 회사 키슬러그 가져오기
+                      const currentCompanySlug = isViewMode ? 
+                        (formData.form?.formTitle?.toLowerCase().includes('삼성') ? 'samsung' : 
+                         formData.company?.keySlug || 'unknown') :
+                        formData.company?.keySlug;
 
-                      if (currentCompanySlug === 'samsung' && sectionIndex === 2) {
+                      if (currentCompanySlug?.toLowerCase() === 'samsung' && sectionIndex === 2) {
                         // samsung이고 section3인 경우, 4번째부터 회색 박스 (0-based이므로 index 3부터)
                         isWhiteBg = questionIndex < 3;
-                      } else if (currentCompanySlug === 'lg-cns') {
+                      } else if (currentCompanySlug?.toLowerCase() === 'lg-cns') {
                         // lg-cns인 경우 첫번째부터 회색 박스
                         isWhiteBg = false;
                       } else {
@@ -487,7 +558,7 @@ function FormPage() {
                       return (
                         <div key={question.id} className={`p-4 rounded-lg ${isWhiteBg ? 'bg-white' : 'bg-gray-100 border border-gray-200'}`}>
                           <div className="space-y-2">
-                            <label className="block text-lg font-semibold text-gray-700" style={{ fontFamily: 'Pretendard' }}>
+                            <label className="block text-lg font-semibold text-gray-700 cursor-default" style={{ fontFamily: 'Pretendard' }}>
                               {question.label}
                               {question.required && (
                                 <span className="text-red-500 ml-1">*</span>
@@ -506,7 +577,7 @@ function FormPage() {
                 <div key={section.id}>
                   {/* 일반 섹션 */}
                   <div className="mb-6">
-                    <h2 className="text-lg font-semibold text-gray-900 mb-3">
+                    <h2 className="text-2xl font-bold text-gray-900 mb-3 cursor-default" style={{ fontFamily: 'Pretendard' }}>
                       {section.title}
                     </h2>
                     <div className="border-b-2 border-gray-400"></div>
@@ -516,7 +587,7 @@ function FormPage() {
                   <div className="space-y-6">
                     {sectionQuestions.map((question) => (
                       <div key={question.id} className="space-y-3">
-                        <label className="block text-sm font-medium text-gray-700">
+                        <label className="block text-lg font-semibold text-gray-700 cursor-default" style={{ fontFamily: 'Pretendard' }}>
                           {question.label}
                           {question.required && (
                             <span className="text-red-500 ml-1">*</span>
@@ -538,7 +609,7 @@ function FormPage() {
         <div className="max-w-4xl mx-auto">
           <button
             onClick={isAtBottom ? handleSave : handleTempSave}
-            className={`w-full py-4 rounded-lg font-semibold text-lg transition-colors ${
+            className={`w-full py-4 rounded-lg font-semibold text-lg transition-colors cursor-pointer ${
               isAtBottom
                 ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg'
                 : 'bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200'

@@ -50,6 +50,7 @@ function AppRouter() {
         <Route path="/mypage" element={<MyPage />} />
         <Route path="/logout" element={<Logout />} />
         <Route path="/form/:companySlug" element={<FormPage />} />
+        <Route path="/form/submission/:submissionId" element={<FormPage />} />
 
         {/* 인터뷰 관련 */}
         <Route path="/interview">
