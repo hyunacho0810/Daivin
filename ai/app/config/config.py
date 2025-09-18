@@ -1,11 +1,11 @@
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-BASE_DIR = Path(__file__).resolve().parent
+# BASE_DIR = Path(__file__).resolve().parent
 
 class Settings(BaseSettings):
     # 기본값은 코드로, 키는 .env/환경변수로
-    chroma_persist_dir: str = "./storage/chroma/chroma_db"
+    chroma_persist_dir: str = "app/storage/chroma/chroma_db"
     embedding_model: str = "intfloat/multilingual-e5-base"
 
     # 키들은 .env에서 자동 주입 (예: API_KEY=..., GEMINI_API_KEY=...)
@@ -25,10 +25,12 @@ class Settings(BaseSettings):
 
     # .env 로딩 설정 (프로젝트 루트의 .env를 확실히 집어주고 싶다면 BASE_DIR 활용)
     model_config = SettingsConfigDict(
-        env_file=str(BASE_DIR / ".env"),
+        env_file=str(".env"),
         env_file_encoding="utf-8",
         extra="ignore",
         # env_prefix=""  # 필요시 공통 프리픽스 사용
     )
 
 settings = Settings()
+
+
