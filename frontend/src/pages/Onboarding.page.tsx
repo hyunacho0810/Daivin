@@ -138,7 +138,7 @@ const ProblemSection = () => {
         <div className="flex items-center gap-5">
           <img src={human1} alt="사람1" className="w-20 h-20" />
           <div className="bg-neutral-300 text-neutral-900 px-6 py-4 rounded-[20px] typo-h4 flex-1">
-            내가 준비하는 기업에 <strong>"딱 맞는"</strong> 면접을 연습하고 싶어!
+            내가 준비하는 기업에 <strong>딱 맞는</strong> 면접을 연습하고 싶어!
           </div>
         </div>
 
@@ -146,7 +146,7 @@ const ProblemSection = () => {
         <div className="flex items-center gap-5 flex-row-reverse">
           <img src={human2} alt="사람2" className="w-20 h-20" />
           <div className="bg-info-light text-neutral-900 px-6 py-4 rounded-[20px] typo-h4 flex-1">
-            내 자소서 기반으로 한 <strong>"나만의"</strong> 면접 질문을 받아보고 싶어
+            내 자소서 기반으로 한 <strong>나만의</strong> 면접 질문을 받아보고 싶어
           </div>
         </div>
 
@@ -154,7 +154,7 @@ const ProblemSection = () => {
         <div className="flex items-center gap-5">
           <img src={human3} alt="사람3" className="w-20 h-20" />
           <div className="bg-neutral-300 text-neutral-900 px-6 py-4 rounded-[20px] typo-h4 flex-1">
-            실제 기업의 <strong>"기출문제"</strong> 기반으로 연습하고 싶어
+            실제 기업의 <strong>기출문제</strong> 기반으로 연습하고 싶어
           </div>
         </div>
       </div>

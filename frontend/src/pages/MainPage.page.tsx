@@ -14,14 +14,6 @@ export default function MainPage() {
     <main className="p-6 space-y-3">
       <h1 className="text-2xl font-bold">면접 영상 기록</h1>
 
-      {/* 페이지 정보(선택) */}
-      <Pagination
-        currentPage={page}
-        totalPages={totalPages}
-        onPageChange={setPage}
-        showFirstLast
-        siblingCount={1}
-      />
 
       {/* 네가 만든 컴포넌트 그대로 사용 */}
       <Pagination

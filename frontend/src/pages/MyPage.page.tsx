@@ -212,7 +212,7 @@ function MyPage() {
       <div className="grid grid-cols-3 gap-6 max-w-6xl mx-auto">
         {/* 첫 번째 블록 - 프로필 */}
         <div className="bg-white rounded-xl p-8 shadow-md flex flex-col items-center text-center h-60">
-          <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mb-4 overflow-hidden">
+          <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mb-6 overflow-hidden">
             {user?.picture ? (
               <img
                 src={user.picture}
@@ -224,45 +224,37 @@ function MyPage() {
             )}
           </div>
 
-          <div className="flex items-center gap-2 mb-2">
-            {isEditingName ? (
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={editedName}
-                  onChange={(e) => setEditedName(e.target.value)}
-                  className="text-xl font-bold text-gray-800 bg-gray-50 border border-gray-300 rounded px-2 py-1 text-center"
-                  autoFocus
-                />
-                <div className="flex gap-1">
-                  <button
-                    onClick={handleNameSave}
-                    className="text-green-600 hover:text-green-700 p-1"
-                  >
-                    ✓
-                  </button>
-                  <button
-                    onClick={handleNameCancel}
-                    className="text-red-600 hover:text-red-700 p-1"
-                  >
-                    ✕
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <span className="text-xl font-bold text-gray-800">
-                  {user?.name || '홍길동'}
-                </span>
-                <button
-                  onClick={handleNameEdit}
-                  className="bg-transparent border-none cursor-pointer p-1 hover:bg-gray-100 rounded"
-                >
-                  <img src={editIcon} alt="편집" className="w-4 h-4" />
-                </button>
-              </>
-            )}
-          </div>
+          {isEditingName ? (
+            <div className="flex flex-col items-center gap-3 mb-2">
+              <input
+                type="text"
+                value={editedName}
+                onChange={(e) => setEditedName(e.target.value)}
+                className="text-xl font-bold text-gray-800 bg-gray-50 border border-gray-300 rounded px-2 py-1 text-center"
+                autoFocus
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleNameSave}
+                className="text-sm border-brand-primary text-brand-primary hover:bg-brand-primary hover:text-white"
+              >
+                저장
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-xl font-bold text-gray-800">
+                {user?.name || '홍길동'}
+              </span>
+              <button
+                onClick={handleNameEdit}
+                className="bg-transparent border-none cursor-pointer p-1 hover:bg-gray-100 rounded"
+              >
+                <img src={editIcon} alt="편집" className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* 두 번째 블록 - 이력서 등록하기 */}
