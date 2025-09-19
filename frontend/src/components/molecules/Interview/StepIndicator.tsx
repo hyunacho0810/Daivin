@@ -9,18 +9,13 @@ const DEFAULT_STEPS = [
 type StepIndicatorProps = {
   /** 0-based index */
   currentStep: number;
-  /** 라벨 커스터마이즈 가능 (기본값: DEFAULT_STEPS) */
-  steps?: readonly string[];
-  className?: string;
 };
 
-function StepIndicator({
-  currentStep,
-  steps = DEFAULT_STEPS,
-  className,
-}: StepIndicatorProps) {
+function StepIndicator({ currentStep }: StepIndicatorProps) {
+	const steps = DEFAULT_STEPS; 
+	
   return (
-    <nav aria-label="인터뷰 셋업 단계" className={className}>
+    <div aria-label="인터뷰 셋업 단계"> 
       <div className="relative mx-auto w-full max-w-3xl rounded-lg bg-transparent shadow-elev-1 p-4 overflow-x-clip">
         {/* 중앙 레일 */}
         <div className="absolute inset-x-0 top-10 mx-auto h-0 w-[90%] border-t-2 border-brand-primary" />
@@ -36,7 +31,9 @@ function StepIndicator({
                 : 'bg-white border-2 border-brand-primary text-brand-primary';
 
             return (
-              <li key={label} className="flex flex-col items-center gap-2">
+              <li 
+	              key={label} 
+	              className="flex flex-col items-center gap-2">
                 <div
                   className={`flex h-11 w-11 items-center justify-center rounded-full ${dot}`}
                 >
@@ -50,9 +47,8 @@ function StepIndicator({
           })}
         </ol>
       </div>
-    </nav>
+    </div>
   );
 }
 
 export { StepIndicator };
-export type { StepIndicatorProps };

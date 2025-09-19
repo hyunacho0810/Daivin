@@ -26,12 +26,85 @@ services:
       - DB_SSL_MODE=${DB_SSL_MODE}
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PORT=${REDIS_PORT}
+      - WS_URL=${WS_URL}
+      - WS_TOKEN_TTL_SECONDS=${WS_TOKEN_TTL_SECONDS:-180}
+      - WS_JWT_PRIVATE_KEY_BASE64=${WS_JWT_PRIVATE_KEY_BASE64}
+      - WS_JWT_PUBLIC_KEY_BASE64=${WS_JWT_PUBLIC_KEY_BASE64}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION}
+      - MEDIA_BUCKET=${MEDIA_BUCKET}
+      - MEDIA_PREFIX_RECORDINGS=${MEDIA_PREFIX_RECORDINGS}
+      - MEDIA_PREFIX_THUMBNAILS=${MEDIA_PREFIX_THUMBNAILS}
+      - CF_KEY_PAIR_ID=${CF_KEY_PAIR_ID}
+      - CF_DIST_DOMAIN=${CF_DIST_DOMAIN}
+      - CF_PRIVATE_KEY_B64=${CF_PRIVATE_KEY_B64}
       - TZ=${TZ:-Asia/Seoul}
     ports:
       - "${SERVER_PORT:-8080}:8080"
     # depends_on는 환경별 override에서 관리
     networks:
       - app-net
+
+  fastapi:
+    container_name: daivin-fastapi
+    build:
+      context: ../ai
+      dockerfile: Dockerfile
+    image: daivin/ai:${IMAGE_TAG:-dev}
+    working_dir: /app
+    volumes:
+      - chroma-data:/app/app/storage/chroma
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL}
+      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND}
+      - LOG_LEVEL=${LOG_LEVEL}
+      - ANALYZE_PRIMARY=${ANALYZE_PRIMARY}
+      - ANALYZE_SECCONDARY=${ANALYZE_SECCONDARY}
+      - API_KEY=${API_KEY}
+      - PYTHONUNBUFFERED=1
+    ports:
+      - "${FASTAPI_PORT}:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - app-net
+
+  celery:
+    container_name: daivin-celery
+    image: daivin/ai:${IMAGE_TAG:-dev}
+    working_dir: /app
+    # ★ PYTHONPATH를 명시해 모듈 탐색을 확실히
+    environment:
+      - PYTHONPATH=/app
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL}
+      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND}
+      - LOG_LEVEL=${LOG_LEVEL}
+      - ANALYZE_PRIMARY=${ANALYZE_PRIMARY}
+      - ANALYZE_SECCONDARY=${ANALYZE_SECCONDARY}
+      - API_KEY=${API_KEY}
+      - PYTHONUNBUFFERED=1
+      - CELERY_CONCURRENCY=${CELERY_CONCURRENCY:-4}
+      # (선택) 설정 모듈을 분리해 쓰고 싶다면:
+      # - CELERY_CONFIG_MODULE=app.config.celery_config
+    # ★ 설정 모듈이 아니라 'Celery 인스턴스' 경로를 넘겨야 함
+    command: >
+      sh -lc "celery -A app.config.celery_config worker
+      --loglevel=info -c ${CELERY_CONCURRENCY:-4}"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - app-net
+
 
   redis:
     container_name: daivin-redis
@@ -53,6 +126,7 @@ services:
 
 volumes:
   redis-data:
+  chroma-data:
 
 networks:
   app-net:

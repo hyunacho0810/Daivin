@@ -1,4 +1,5 @@
 import json
+import random
 import logging
 import re
 from typing import Any, Dict, List
@@ -115,6 +116,23 @@ class GeminiLLM(LLMProvider):
         # 면접 유형 문자열 매핑: 0=직무, 1=인성
         itype = "직무" if int(interview_type) == 0 else "인성"
 
+        # Few-Shot Prompting을 위한 예시 질문 리스트
+        # 이 예시들은 'samsungdx_questions_full.json'과 'samsungdx_questions_personality.json'에서 가져왔습니다.
+        # 실제 면접의 톤과 내용을 잘 나타내는 예시를 선택하는 것이 중요합니다.
+        job_examples = [
+            {"text": "대학 시절 했던 여러 프로젝트들 중에서 협업을 하면서 힘들었던 경험과 이를 극복한 경험에 대해 이야기해주세요?", "competency": "프로젝트 경험"},
+            {"text": "오버라이딩과 오버로딩은 무슨 차이가 있나요?", "competency": "객체지향 프로그래밍 개념"},
+            {"text": "프로젝트를 지금 와서 개선한다면, 자원 부담을 어떤 식으로 해결하고 싶은가요?", "competency": "프로젝트 경험"},
+        ]
+        personality_examples = [
+            {"text": "친구들이 이야기하는 본인의 장단점이 무엇인가요?", "competency": "자기 인식"},
+            {"text": "본인은 리더형인지 팔로워형인지 설명해 주세요.", "competency": "리더십"},
+            {"text": "협업 과정에서 다른 팀원과 의견 충돌이 발생했을 때, 어떻게 해결하는 편인가요?", "competency": "협업 능력"},
+        ]
+        
+        examples_to_use = job_examples if int(interview_type) == 0 else personality_examples
+        examples_json = json.dumps(examples_to_use, ensure_ascii=False)
+
         user = f"""
 다음 정보를 참고해 한국어 면접 질문 총 {n}개를 생성.
 구성: 자소서 기반 {n_resume}개 + 일반(직무 지식/경험/상황) {n_general}개.
@@ -133,13 +151,16 @@ JSON 배열만 출력.
 [지원자 자소서]
 {resume_text}
 
+---
+[참고 질문 예시]
+아래 예시들의 '톤/구체도/난이도'를 참고하여 질문을 생성.
+{examples_json}
+---
 
 요구사항:
-- 예시의 톤/구체도/난이도를 맞출 것.
 - 자소서 기반 문항과 일반 문항이 섞이도록 구성할 것.
 - 한 문장, 면접관 어투, 모호성 최소화.
 """.strip()
-
 
         txt = self._call(user, interview_type=interview_type)
 
@@ -166,8 +187,10 @@ JSON 배열만 출력.
 
     def polish_questions(
         self,
-        items: list[dict],   # [{ "uid": "q0", "draft": "...", "matched_exam": "...", "competency": "..." }, ...]
+        items: list[dict],  # [{ "uid": "q0", "draft": "...", "matched_exam": "...", "competency": "..." }, ...]
         target_n: int = 6,
+        *,
+        interview_type: int | None = None,
     ) -> list[dict]:
         """
         draft + matched_exam 원문을 함께 참고해서 polish.
@@ -190,7 +213,7 @@ JSON 배열만 출력.
 {seed_json}
 """.strip()
 
-        txt = self._call(prompt, interview_type=None)
+        txt = self._call(prompt, interview_type=interview_type)
         raw = _clean_json(txt)
         data = json.loads(raw)  # 실패 시 예외 → 라우터에서 502 처리
 
@@ -210,6 +233,8 @@ JSON 배열만 출력.
         final_so_far: List[str],
         candidates: List[str],
         target_n: int = 2,
+        *,
+        interview_type: int | None = None,
     ) -> List[int]:
         if not candidates:
             return []
@@ -227,7 +252,7 @@ JSON 배열만 출력.
 {cs}
 """.strip()
         try:
-            txt = self._call(prompt, interview_type=None)
+            txt = self._call(prompt, interview_type=interview_type)
             raw = _clean_json(txt)
             data = json.loads(raw)
             idxs: list[int] = []
@@ -239,4 +264,6 @@ JSON 배열만 출력.
             return idxs[: int(target_n)]
         except Exception as e:
             log.warning("pick_free_questions fallback due to parse error: %s", e)
-            return list(range(min(int(target_n), len(candidates))))
+            # 폴백: 후보에서 무작위로 고르기 (중복 없이)
+            n = min(int(target_n), len(candidates))
+            return random.sample(list(range(len(candidates))), k=n)

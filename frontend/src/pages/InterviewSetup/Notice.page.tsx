@@ -8,7 +8,7 @@ import notice3Icon from '@/components/atoms/Icon/InterviewSetup/notice3.png';
 import notice4Icon from '@/components/atoms/Icon/InterviewSetup/notice4.png';
 
 type NoticeItem = {
-  id: string;
+  id: number;
   title: string;
   description: string;
   iconSrc: string;
@@ -17,30 +17,30 @@ type NoticeItem = {
 // TODO: API 연결 전까지 임시 데이터 (features/api.ts에서 실제 API 붙일 예정)
 const NOTICE_ITEMS: readonly NoticeItem[] = [
   {
-    id: 'prepare-time',
+    id: 1,
     title: '답변 준비 시간',
     description: '면접 질문이 끝나면,\n 5초간 답변 준비 시간이 주어집니다.',
     iconSrc: notice1Icon,
   },
   {
-    id: 'answer-time',
+    id: 2,
     title: '답변 시간',
     description:
       '제한시간은 없습니다.\n 답변이 끝나면 우측 하단의 제출 버튼을 누르면 됩니다.',
     iconSrc: notice2Icon,
   },
   {
-    id: 'early-exit',
+    id: 3,
     title: '중도 나가기',
     description:
       '면접이 완료되기 전 나가면,\n 응답을 완료한 문항까지 분석하여 레포트를 제공합니다.',
     iconSrc: notice3Icon,
   },
   {
-    id: 'interview-attitude',
+    id: 4,
     title: '면접 태도',
     description:
-      '면접에 응하는 태도로 점수를 판정하므로, 최대한 바른 자세로 카메라를 응시하며 면접에 응해주세요',
+      '면접 태도 판정을 위해,\n바른 자세로 카메라를 응시하며 면접에 응해주세요',
     iconSrc: notice4Icon,
   },
 ] as const;
@@ -53,9 +53,10 @@ function NoticePage() {
   const setupData = location.state || {};
 
   const handleStartInterview = () => {
-    // 면접 시작 로직 (나중에 API 호출로 변경)
-    console.log('면접 시작:', setupData);
-    navigate('/interview/start', { state: setupData });
+    // UUID 생성하여 면접 세션 ID로 사용
+    const sessionId = crypto.randomUUID();
+    console.log('면접 시작:', setupData, 'Session ID:', sessionId);
+    navigate(`/interview/${sessionId}`, { state: setupData });
   };
 
   return (
@@ -75,11 +76,9 @@ function NoticePage() {
                 id={item.id}
                 title={item.title}
                 description={item.description}
-                logoSrc={item.iconSrc}
+                icon={item.iconSrc}
                 selected={false}
                 onSelect={() => {}}
-                size="auto"
-                layout="vertical"
               />
             ))}
           </div>
