@@ -1,4 +1,4 @@
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/atoms/ui';
 import { SelectionCard } from '@/components/molecules/Interview/SelectionCard';
 // 아이콘 이미지 import
@@ -47,16 +47,9 @@ const NOTICE_ITEMS: readonly NoticeItem[] = [
 
 function NoticePage() {
   const navigate = useNavigate();
-  const location = useLocation();
-
-  // 이전 단계에서 전달받은 설정 데이터
-  const setupData = location.state || {};
 
   const handleStartInterview = () => {
-    // UUID 생성하여 면접 세션 ID로 사용
-    const sessionId = crypto.randomUUID();
-    console.log('면접 시작:', setupData, 'Session ID:', sessionId);
-    navigate(`/interview/${sessionId}`, { state: setupData });
+    navigate('/interview/loading');
   };
 
   return (
@@ -76,7 +69,14 @@ function NoticePage() {
                 id={item.id}
                 title={item.title}
                 description={item.description}
-                icon={item.iconSrc}
+                icon={
+                  // ReactNode 로 전달
+                  <img
+                    src={item.iconSrc}
+                    alt={`${item.title} 아이콘`}
+                    className="max-w-full max-h-full object-contain"
+                  />
+                }
                 selected={false}
                 onSelect={() => {}}
               />

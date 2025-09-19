@@ -18,6 +18,7 @@ import EnvironmentCheckPage from '@/pages/InterviewSetup/EnvironmentCheck.page';
 import NoticePage from '@/pages/InterviewSetup/Notice.page';
 
 // 인터뷰 진행
+import InterviewLoadingPage from '@/pages/Interview/InterviewLoading.page';
 import InterviewPage from '@/pages/Interview/Interview.page';
 
 function RootRedirect() {
@@ -70,6 +71,8 @@ function AppRouter() {
               element={<Navigate to="/interview/setup/company" replace />}
             />
           </Route>
+          {/* 인터뷰 로딩 */}
+          <Route path="loading" element={<InterviewLoadingPage />} />
           <Route path=":sessionId" element={<InterviewPage />} />
         </Route>
       {/* </Route> */}
