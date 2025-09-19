@@ -1,0 +1,39 @@
+package com.daivin.interview.infrastructure.persistence.jpa;
+
+import com.daivin.interview.domain.Interview;
+import com.daivin.interview.domain.InterviewRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
+import java.util.UUID;
+
+@Repository
+@Transactional(readOnly = true)
+public class JpaInterviewRepositoryImpl implements InterviewRepository {
+
+    @PersistenceContext
+    private EntityManager em;
+
+    @Override
+    @Transactional
+    public Interview save(Interview interview) {
+        if (interview.getId() == null) {
+            em.persist(interview);
+            return interview;
+        }
+        return em.merge(interview);
+    }
+
+    @Override
+    public Optional<Interview> findBySessionId(UUID sessionId) {
+        var list = em.createQuery("select i from Interview i where i.sessionId = :sid", Interview.class)
+                .setParameter("sid", sessionId)
+                .getResultList();
+        return list.stream().findFirst();
+    }
+}
+
+

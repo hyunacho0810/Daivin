@@ -1,7 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { PrivateRoute } from '@/auth/RouteGuards';
-import StartInterviewRedirect from '@/pages/Interview/StartInterviewRedirect.page';
 
 import Onboarding from '@/pages/Onboarding.page';
 import AuthCallback from '@/pages/AuthCallback.page';
@@ -71,7 +70,6 @@ function AppRouter() {
               element={<Navigate to="/interview/setup/company" replace />}
             />
           </Route>
-          <Route path="start" element={<StartInterviewRedirect />} />
           <Route path=":sessionId" element={<InterviewPage />} />
         </Route>
       {/* </Route> */}
