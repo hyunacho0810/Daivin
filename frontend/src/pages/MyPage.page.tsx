@@ -284,23 +284,22 @@ function MyPage() {
               </span>
             </div>
 
-            {/* LG CNS 등록하기 */}
+            {/* LG CNS 등록하기 (비활성화) */}
             <div
-              className="flex flex-col items-center cursor-pointer px-8 py-4 rounded-lg transition-colors bg-gray-100 hover:bg-gray-200 flex-1 max-w-xs"
-              onClick={() => handleCompanyRegister('lg-cns')}
+              className="flex flex-col items-center px-8 py-4 rounded-lg transition-colors bg-gray-50 flex-1 max-w-xs opacity-50 cursor-not-allowed"
             >
-              <div className="w-12 h-12 mb-3 flex items-center justify-center relative bg-white rounded-full border-2 border-neutral-300">
+              <div className="w-12 h-12 mb-3 flex items-center justify-center relative bg-white rounded-full border-2 border-neutral-200">
                 <img
                   src={lgCnsLogo}
                   alt="LG CNS Logo"
-                  className="w-10 h-10 object-contain"
+                  className="w-10 h-10 object-contain opacity-50"
                 />
               </div>
-              <span className="text-sm font-medium text-gray-800 mb-1 text-center">
+              <span className="text-sm font-medium text-gray-400 mb-1 text-center">
                 LG CNS 등록하기
               </span>
-              <span className="text-xs text-gray-500 text-center">
-                새로운 이력서를 작성해보세요
+              <span className="text-xs text-gray-400 text-center">
+                준비 중입니다
               </span>
             </div>
           </div>
