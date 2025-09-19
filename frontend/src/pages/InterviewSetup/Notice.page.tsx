@@ -41,7 +41,7 @@ const NOTICE_ITEMS: readonly NoticeItem[] = [
     id: 'interview-attitude',
     title: '면접 태도',
     description:
-      '면접에 응하는 태도로 점수를 판정하므로, 최대한 바른 자세로 카메라를 응시하며 면접에 응해주세요',
+      '면접 태도 판정을 위해,\n바른 자세로 카메라를 응시하며 면접에 응해주세요',
     iconSrc: notice4Icon,
   },
 ] as const;
@@ -76,11 +76,10 @@ function NoticePage() {
                 id={item.id}
                 title={item.title}
                 description={item.description}
-                logoSrc={item.iconSrc}
+                icon={item.iconSrc}
                 selected={false}
                 onSelect={() => {}}
                 size="auto"
-                layout="vertical"
               />
             ))}
           </div>
