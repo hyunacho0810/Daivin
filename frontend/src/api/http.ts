@@ -11,7 +11,8 @@ http.interceptors.request.use((config) => {
   const token = sessionStorage.getItem('access_token');
   if (token) {
     config.headers = config.headers || {};
-    (config.headers as Record<string, string>)['Authorization'] = `Bearer ${token}`;
+    (config.headers as Record<string, string>)['Authorization'] =
+      `Bearer ${token}`;
   }
   return config;
 });
@@ -31,7 +32,7 @@ http.interceptors.response.use(
       } catch (_) {}
     }
     return Promise.reject(error);
-  }
+  },
 );
 
 export default http;

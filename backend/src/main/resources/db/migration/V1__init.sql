@@ -312,3 +312,7 @@ CREATE TABLE IF NOT EXISTS question_evaluations (
   CONSTRAINT fk_qeval_interview FOREIGN KEY (interview_id)          REFERENCES interviews(id)            ON DELETE CASCADE,
   CONSTRAINT fk_qeval_question  FOREIGN KEY (interview_question_id) REFERENCES interview_questions(id)   ON DELETE CASCADE
 );
+
+-- 사용자별 최신순 탐색에 최적화
+CREATE INDEX idx_submissions_user_updated_id
+ON form_submissions (user_id, updated_at DESC, id DESC);

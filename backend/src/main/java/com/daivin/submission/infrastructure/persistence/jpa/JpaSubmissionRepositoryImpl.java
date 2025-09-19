@@ -10,6 +10,7 @@ import org.springframework.data.domain.*;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -75,4 +76,31 @@ public class JpaSubmissionRepositoryImpl implements SubmissionRepository {
 
         return new PageImpl<>(content, pageable, total);
     }
+
+    public List<Submission> findByUserAfter(Long userId,
+                                            LocalDateTime cursorUpdatedAt,
+                                            Long cursorId,
+                                            int size) {
+        String jpqlFirst =
+                "select s from Submission s " +
+                        "where s.userId = :userId " +
+                        "order by s.updatedAt desc, s.id desc";
+
+        String jpqlAfter =
+                "select s from Submission s " +
+                        "where s.userId = :userId and " +
+                        " (s.updatedAt < :cursorUpdatedAt or (s.updatedAt = :cursorUpdatedAt and s.id < :cursorId)) " +
+                        "order by s.updatedAt desc, s.id desc";
+
+        var q = (cursorUpdatedAt == null || cursorId == null)
+                ? em.createQuery(jpqlFirst, Submission.class)
+                : em.createQuery(jpqlAfter, Submission.class)
+                .setParameter("cursorUpdatedAt", cursorUpdatedAt)
+                .setParameter("cursorId", cursorId);
+
+        q.setParameter("userId", userId);
+        q.setMaxResults(size + 1); // hasNext 판별용으로 1개 더
+        return q.getResultList();
+    }
+
 }
