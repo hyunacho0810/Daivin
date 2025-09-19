@@ -1,4 +1,4 @@
-import { Heart, Play } from "lucide-react";
+import { Heart } from "lucide-react";
 
 interface MainCardProps {
   id: string;

@@ -52,10 +52,6 @@ function MyPage() {
     setIsEditingName(false);
   };
 
-  const handleNameCancel = () => {
-    setEditedName(user?.name || '홍길동');
-    setIsEditingName(false);
-  };
 
   // 회사 등록 버튼 클릭 핸들러
   const handleCompanyRegister = (companySlug: string) => {
