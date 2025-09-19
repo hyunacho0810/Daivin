@@ -220,3 +220,62 @@
     line-height: 1.2;
   }
 }
+
+/* Onboarding video를 위함 */
+@keyframes bubble-orbit {
+  0%   { transform: translate(-10vw,  5vh)  scale(1.00) rotate(0deg); }
+  25%  { transform: translate( 15vw, -20vh) scale(1.08) rotate(45deg); }
+  50%  { transform: translate(-12vw, -35vh) scale(1.02) rotate(95deg); }
+  75%  { transform: translate( 18vw,  10vh) scale(1.10) rotate(160deg); }
+  100% { transform: translate(-10vw,  5vh)  scale(1.00) rotate(360deg); }
+}
+
+/* 중간 원: 대각선 드리프트 */
+@keyframes bubble-cross {
+  0%   { transform: translate(0, 0)          scale(1); }
+  20%  { transform: translate(20vw, -15vh)   scale(1.06); }
+  45%  { transform: translate(-8vw, -35vh)   scale(1.12); }
+  70%  { transform: translate(-25vw, 10vh)   scale(1.04); }
+  100% { transform: translate(0, 0)          scale(1); }
+}
+
+/* 작은 원: 스프린트(빠르게 이동 후 복귀) */
+@keyframes bubble-sprint {
+  0%   { transform: translate(0, 0) scale(1); }
+  35%  { transform: translate(18vw, -28vh) scale(1.15); }
+  60%  { transform: translate(-10vw, 12vh) scale(0.92); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+/* 은은한 크기 호흡 */
+@keyframes bubble-breathe {
+  0%,100% { transform: scale(1);    opacity: .55; }
+  50%     { transform: scale(1.08); opacity: .85; }
+}
+
+/* 접근성 */
+@media (prefers-reduced-motion: reduce) {
+  .motion-safe\:animate-orbit,
+  .motion-safe\:animate-cross,
+  .motion-safe\:animate-sprint,
+  .motion-safe\:animate-breathe {
+    animation: none !important;
+  }
+}
+
+@layer utilities {
+  .motion-safe\:animate-orbit   { animation: bubble-orbit var(--dur, 36s) linear infinite; }
+  .motion-safe\:animate-cross   { animation: bubble-cross var(--dur, 28s) ease-in-out infinite; }
+  .motion-safe\:animate-sprint  { animation: bubble-sprint var(--dur, 12s) cubic-bezier(.36,.01,.5,1) infinite; }
+  .motion-safe\:animate-breathe { animation: bubble-breathe var(--breathe, 9s) ease-in-out infinite; }
+
+  /* 공통 스타일: 부드러운 외곽/광택 */
+  .bubble {
+    filter: blur(2px);
+    backdrop-filter: blur(2px);
+    box-shadow:
+      0 14px 40px rgba(0,0,0,.08),
+      inset 0 -40px 80px rgba(255,255,255,.45);
+    mix-blend-mode: normal;
+  }
+}

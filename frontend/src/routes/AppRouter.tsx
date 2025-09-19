@@ -1,13 +1,13 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import { PrivateRoute } from '@/auth/RouteGuards';
-import StartInterviewRedirect from '@/pages/Interview/StartInterviewRedirect.page';
 
 import Onboarding from '@/pages/Onboarding.page';
 import AuthCallback from '@/pages/AuthCallback.page';
 import MyPage from '@/pages/MyPage.page';
 import Logout from '@/pages/Logout.page';
 import MainPage from '@/pages/MainPage.page';
+import FormPage from '@/pages/FormPage.page';
 
 // 인터뷰 사전설정 (레이아웃 + 스텝)
 import InterviewSetupLayout from '@/layouts/InterviewSetup.layout';
@@ -48,9 +48,11 @@ function AppRouter() {
         <Route path="/main" element={<MainPage />} />
         <Route path="/mypage" element={<MyPage />} />
         <Route path="/logout" element={<Logout />} />
+        <Route path="/form/:companySlug" element={<FormPage />} />
+        <Route path="/form/submission/:submissionId" element={<FormPage />} />
 
         {/* 인터뷰 관련 */}
-        < Route path="/interview">
+        <Route path="/interview">
           <Route index element={<Navigate to="/interview/setup" replace />} />
           {/* 인터뷰 셋업 */}
           <Route path="setup" element={<InterviewSetupLayout />}>
@@ -68,8 +70,7 @@ function AppRouter() {
               element={<Navigate to="/interview/setup/company" replace />}
             />
           </Route>
-          <Route path="start" element={<StartInterviewRedirect/>} />
-          <Route path=":sessionId" element={<InterviewPage/>}/>
+          <Route path=":sessionId" element={<InterviewPage />} />
         </Route>
       </Route>
 

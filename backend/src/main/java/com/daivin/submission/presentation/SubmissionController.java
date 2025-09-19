@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.*;
 import com.daivin.security.UserPrincipal;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
+import java.util.Map;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/v1")
@@ -81,14 +83,32 @@ public class SubmissionController {
         commandSvc.delete(submissionId);
     }
 
-    /** 리스트 GET /v1/submissions?page=&size= */
     @GetMapping("/submissions")
-    public ListSubmissionsResponse list(@RequestParam(defaultValue = "0") int page,
-                                        @RequestParam(defaultValue = "20") int size,
-                                        @AuthenticationPrincipal UserPrincipal principal) {
+    public Map<String, Object> listWithCursor(@RequestParam(required = false) Integer size,
+                                              @RequestParam(required = false, name = "after") String after,
+                                              @AuthenticationPrincipal UserPrincipal principal) {
         Long userId = currentUserId(principal);
-        var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "updatedAt"));
-        var result = querySvc.listByUser(userId, pageable);
-        return SubmissionMapper.toListResponse(result);
+        var page = querySvc.listByUserWithCursor(userId, size, after);
+
+        var items = page.items().stream()
+                .map(s -> new com.daivin.submission.presentation.dto.ListSubmissionsResponse.Item(
+                        s.getId(), s.getTitle(), s.getStatus().name(),
+                        s.getUpdatedAt() == null ? null : s.getUpdatedAt().toString()
+                )).toList();
+
+        // ⚠️ Map.of 금지: null 값 있을 수 있음
+        Map<String, Object> pageInfo = new java.util.LinkedHashMap<>();
+        pageInfo.put("size", (size == null ? 20 : size));
+        pageInfo.put("hasNext", page.hasNext());
+        if (page.nextCursor() != null) {        // nextCursor가 null이면 넣지 않음(또는 빈 문자열로 대체)
+            pageInfo.put("nextCursor", page.nextCursor());
+        }
+
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("items", items);
+        body.put("pageInfo", pageInfo);
+        return body;
     }
+
+
 }

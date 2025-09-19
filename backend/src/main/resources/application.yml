@@ -41,5 +41,29 @@ jwt:
 front:
   base-url: ${FRONT_BASE_URL:http://localhost:5173}
 
+ws:
+  url: ${WS_URL:ws://localhost:8080/ws}
+  token:
+    ttl-seconds: ${WS_TOKEN_TTL_SECONDS:900}
+  jwt:
+    private-key-base64: ${WS_JWT_PRIVATE_KEY_BASE64:}
+    public-key-base64: ${WS_JWT_PUBLIC_KEY_BASE64:}
+
+aws:
+  access-key-id: ${AWS_ACCESS_KEY_ID:}
+  secret-access-key: ${AWS_SECRET_ACCESS_KEY:}
+  region: ${AWS_REGION:}
+
+media:
+  bucket: ${MEDIA_BUCKET:}
+  prefix:
+    recordings: ${MEDIA_PREFIX_RECORDINGS:}
+    thumbnails: ${MEDIA_PREFIX_THUMBNAILS:}
+
+cloudfront:
+  key-pair-id: ${CF_KEY_PAIR_ID:}
+  distribution-domain: ${CF_DIST_DOMAIN:}
+  private-key-base64: ${CF_PRIVATE_KEY_B64:}
+
 
 

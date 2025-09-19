@@ -10,6 +10,10 @@ import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.time.LocalDateTime;
+
+
 @Service
 @RequiredArgsConstructor
 public class SubmissionQueryService {
@@ -33,5 +37,35 @@ public class SubmissionQueryService {
     @Transactional(readOnly = true)
     public FormQueryRepository.FormView getFormView(Long formVersionId) {
         return formQueryRepository.getFormView(formVersionId);
+    }
+
+    public record CursorPage<T>(List<T> items, boolean hasNext, String nextCursor) {}
+
+    @Transactional(readOnly = true)
+    public CursorPage<Submission> listByUserWithCursor(Long userId, Integer size, String after) {
+        int limit = (size == null || size <= 0) ? 20 : size;
+
+        LocalDateTime cursorUpdatedAt = null;
+        Long cursorId = null;
+        if (after != null && !after.isBlank()) {
+            String decoded = new String(java.util.Base64.getUrlDecoder().decode(after));
+            // 포맷: "yyyy-MM-dd'T'HH:mm:ss|id"
+            String[] parts = decoded.split("\\|");
+            cursorUpdatedAt = LocalDateTime.parse(parts[0]);
+            cursorId = Long.parseLong(parts[1]);
+        }
+
+        List<Submission> list = submissionRepository.findByUserAfter(userId, cursorUpdatedAt, cursorId, limit);
+        boolean hasNext = list.size() > limit;
+        if (hasNext) list = list.subList(0, limit);
+
+        String nextCursor = null;
+        if (hasNext) {
+            Submission last = list.get(list.size() - 1);
+            String raw = last.getUpdatedAt().toString() + "|" + last.getId();
+            nextCursor = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(raw.getBytes());
+        }
+
+        return new CursorPage<>(list, hasNext, nextCursor);
     }
 }
