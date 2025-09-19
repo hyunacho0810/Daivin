@@ -45,7 +45,7 @@ function AppRouter() {
       />
 
       {/* 보호 라우트: 로그인 필요 */}
-      <Route element={<PrivateRoute />}>
+      {/* <Route element={<PrivateRoute />}> */}
         <Route path="/main" element={<MainPage />} />
         <Route path="/mypage" element={<MyPage />} />
         <Route path="/logout" element={<Logout />} />
@@ -74,7 +74,7 @@ function AppRouter() {
           <Route path="start" element={<StartInterviewRedirect />} />
           <Route path=":sessionId" element={<InterviewPage />} />
         </Route>
-      </Route>
+      {/* </Route> */}
 
       {/* 전역 fallback: 알 수 없는 경로는 루트로 (→ RootRedirect가 처리) */}
       <Route path="*" element={<Navigate to="/" replace />} />
