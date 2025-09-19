@@ -11,7 +11,7 @@ const formatTime = (seconds: number): string => {
   return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
 };
 
-const TimerDisplay = ({ totalSeconds, className = "" }: TimerDisplayProps) => {
+const TimerDisplay = ({ totalSeconds, className = '' }: TimerDisplayProps) => {
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <span className="typo-body text-neutral-700">면접 시간</span>

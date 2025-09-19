@@ -1,14 +1,15 @@
-// components/organisms/InterviewHeader.tsx
-
-import { Button } from "@/components/atoms/ui";
-import { TimerDisplay } from "@/components/molecules/Interview/TimerDisplay";
+import { Button } from '@/components/atoms/ui';
+import { TimerDisplay } from '@/components/molecules/Interview/TimerDisplay';
 
 type InterviewHeaderProps = {
   totalSeconds: number;
   onExitInterview: () => void;
 };
 
-const InterviewHeader = ({ totalSeconds, onExitInterview }: InterviewHeaderProps) => {
+const InterviewHeader = ({
+  totalSeconds,
+  onExitInterview,
+}: InterviewHeaderProps) => {
   return (
     <div className="flex flex-col items-start pt-[2%] w-full h-16 bg-transparent">
       <div className="flex flex-row justify-end items-center w-full h-full">
@@ -20,7 +21,7 @@ const InterviewHeader = ({ totalSeconds, onExitInterview }: InterviewHeaderProps
           </div>
 
           {/* 면접 나가기 버튼 */}
-          <Button 
+          <Button
             onClick={onExitInterview}
             className="flex flex-row justify-center items-center px-4 py-2 bg-error text-white rounded-md typo-h4 font-semibold shadow-md hover:bg-error/90"
           >
