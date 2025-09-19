@@ -510,7 +510,7 @@ function FormPage() {
       </div>
 
       {/* 폼 컨텐츠 - 흰색 배경 (컨텐츠 영역만) */}
-      <div className="max-w-4xl mx-auto px-6">
+      <div className="max-w-5xl mx-auto px-6">
         <div className="bg-white px-8 py-8">
           <div className="space-y-8">
             {formData.sections.map((section, sectionIndex) => {
@@ -612,7 +612,7 @@ function FormPage() {
             className={`w-full py-4 rounded-lg font-semibold text-lg transition-colors cursor-pointer ${
               isAtBottom
                 ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg'
-                : 'bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-200'
+                : 'bg-gray-200 hover:bg-gray-300 text-gray-700 border border-gray-300'
             }`}
           >
             {isAtBottom ? '저장하기' : '임시저장'}
