@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pagination, PaginationInfo } from "@/components/molecules/Pagination";
+import { Pagination } from "@/components/molecules/Pagination";
 
 export default function MainPage() {
   // 페이지 상태
