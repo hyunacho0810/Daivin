@@ -37,7 +37,7 @@ CREATE TABLE companies (
   id          BIGINT AUTO_INCREMENT PRIMARY KEY,
   key_slug    VARCHAR(64)  NOT NULL,
   name        VARCHAR(128) NOT NULL,
-  companyValues VARCHAR(256) NOT NULL,
+  company_values VARCHAR(256) NOT NULL,
   description LONGTEXT     NOT NULL,
   created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -140,23 +140,29 @@ CREATE TABLE IF NOT EXISTS jobs (
 
 /* ========== Interviews ========== */
 CREATE TABLE IF NOT EXISTS interviews (
-  id                 BIGINT AUTO_INCREMENT PRIMARY KEY,
-  user_id            BIGINT NOT NULL,
-  company_id         BIGINT NOT NULL,
-  job_id             BIGINT NOT NULL,
-  form_submission_id BIGINT NOT NULL,
+  id                  BIGINT AUTO_INCREMENT PRIMARY KEY,
+  -- 외부 공유/라우팅용 불투명 식별자 (UUID v4/ULID 등 -> 바이너리 16바이트로 저장)
+  session_id          BINARY(16) NOT NULL,
+  user_id             BIGINT NOT NULL,
+  company_id          BIGINT NOT NULL,
+  job_id              BIGINT NOT NULL,
+  form_submission_id  BIGINT NOT NULL,
 
-  interview_type     TINYINT(1) NOT NULL DEFAULT 0,  -- 0=직무, 1=인성
-  title              VARCHAR(128) NOT NULL,
-  status             ENUM('UPLOADED','ANALYZING','COMPLETED','FAILED') NOT NULL DEFAULT 'UPLOADED',
+  interview_type      INT NOT NULL DEFAULT 0,  -- 0=직무, 1=인성
+  title               VARCHAR(128) NOT NULL,
 
-  created_at         TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at         TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  -- 면접 후 AI 분석 파이프라인 상태
+  status              ENUM('UPLOADED','ANALYZING','COMPLETED','FAILED') NOT NULL DEFAULT 'UPLOADED',
 
+  -- 초기 10문항(Seed) 준비 여부(폴링용) 0: 준비 안됨, 1: 준비됨
+  seed_ready          TINYINT(1) NOT NULL DEFAULT 0,
+  seed_count          INT NOT NULL DEFAULT 0,
+
+  created_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+  UNIQUE KEY uk_interviews_session_id (session_id),
   KEY idx_interviews_user_created (user_id, created_at),
-  KEY idx_interviews_company (company_id),
-  KEY idx_interviews_job (job_id),
-  KEY idx_interviews_submission (form_submission_id),
   KEY idx_interviews_status (status),
 
   CONSTRAINT fk_iv_user       FOREIGN KEY (user_id)            REFERENCES users(id)            ON DELETE CASCADE,
@@ -169,21 +175,28 @@ CREATE TABLE IF NOT EXISTS interviews (
 CREATE TABLE IF NOT EXISTS interview_questions (
   id                   BIGINT AUTO_INCREMENT PRIMARY KEY,
   interview_id         BIGINT NOT NULL,
+
   origin               ENUM('SEED','FOLLOWUP') NOT NULL,
   parent_question_id   BIGINT NULL,
-  position             INT NOT NULL,
+
+  position             INT NOT NULL,            -- SEED 정렬/순서
   question_text        TEXT NOT NULL,
   intent               VARCHAR(255),
   ai_metadata_json     JSON,
-  asked_at             TIMESTAMP NULL,
-  ended_at             TIMESTAMP NULL,
+
+  asked_at             TIMESTAMP NULL,          -- 화면에 질문 제시 시각(선택)
+  ended_at             TIMESTAMP NULL,          -- 질문 세션 종료 시각(선택)
   created_at           TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  -- 진행 상태(최소: 대기/답변완료)
+  state                ENUM('PENDING','ANSWERED') NOT NULL DEFAULT 'PENDING',
 
   UNIQUE KEY uk_interview_question_order (interview_id, position),
   KEY idx_followup_parent (interview_id, parent_question_id),
+  KEY idx_ivq_state_pos (interview_id, state, position),
 
-  CONSTRAINT fk_iq_interview FOREIGN KEY (interview_id)       REFERENCES interviews(id)           ON DELETE CASCADE,
-  CONSTRAINT fk_iq_parent    FOREIGN KEY (parent_question_id) REFERENCES interview_questions(id)  ON DELETE SET NULL
+  CONSTRAINT fk_iq_interview FOREIGN KEY (interview_id)       REFERENCES interviews(id)          ON DELETE CASCADE,
+  CONSTRAINT fk_iq_parent    FOREIGN KEY (parent_question_id) REFERENCES interview_questions(id) ON DELETE SET NULL
 );
 
 /* ========== Question Recordings (S3 메타) ========== */
