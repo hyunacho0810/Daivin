@@ -1,4 +1,3 @@
-// application/submission/SubmissionQueryService.java
 package com.daivin.submission.application;
 
 import com.daivin.catalog.query.FormQueryRepository;
@@ -12,7 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.time.LocalDateTime;
-
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -49,7 +49,6 @@ public class SubmissionQueryService {
         Long cursorId = null;
         if (after != null && !after.isBlank()) {
             String decoded = new String(java.util.Base64.getUrlDecoder().decode(after));
-            // 포맷: "yyyy-MM-dd'T'HH:mm:ss|id"
             String[] parts = decoded.split("\\|");
             cursorUpdatedAt = LocalDateTime.parse(parts[0]);
             cursorId = Long.parseLong(parts[1]);
@@ -67,5 +66,10 @@ public class SubmissionQueryService {
         }
 
         return new CursorPage<>(list, hasNext, nextCursor);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, Long> getCompanyIdMapByFormVersionIds(Set<Long> formVersionIds) {
+        return formQueryRepository.getCompanyIdsByFormVersionIds(formVersionIds);
     }
 }

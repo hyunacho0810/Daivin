@@ -203,19 +203,22 @@ CREATE TABLE IF NOT EXISTS interview_questions (
 CREATE TABLE IF NOT EXISTS question_recordings (
   id                    BIGINT AUTO_INCREMENT PRIMARY KEY,
   interview_question_id BIGINT NOT NULL,
-  file_key              VARCHAR(255) NOT NULL,
-  file_name             VARCHAR(255) NOT NULL,
-  file_size             BIGINT NOT NULL,
-  content_type          VARCHAR(128) NOT NULL,
-  duration_ms           BIGINT NULL,
+  file_key              VARCHAR(255) NULL,
+  file_size             BIGINT NULL,
+  content_type          VARCHAR(128) NULL,
+  duration_ms           BIGINT UNSIGNED NULL,
 
   thumbnail_key         VARCHAR(255) NULL,
-  poster_time_ms        BIGINT NULL,
+  poster_time_ms        BIGINT UNSIGNED NULL,
 
   created_at            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-  UNIQUE KEY uk_recordings_key (file_key),
-  KEY idx_recordings_thumb (thumbnail_key),
+  -- 질문별 1행 보장
+  CONSTRAINT uk_rec_question UNIQUE (interview_question_id),
+
+  -- S3 키 충돌 방지
+  CONSTRAINT uk_recordings_key UNIQUE (file_key),
+  CONSTRAINT uk_thumbnail_key  UNIQUE (thumbnail_key),
 
   CONSTRAINT fk_rec_question FOREIGN KEY (interview_question_id) REFERENCES interview_questions(id) ON DELETE CASCADE
 );
