@@ -106,14 +106,21 @@ public class SubmissionMapper {
     }
 
     // 리스트 응답
-    public static ListSubmissionsResponse toListResponse(Page<Submission> page) {
+    public static ListSubmissionsResponse toListResponse(
+            Page<Submission> page,
+            Map<Long, Long> fvToCompany
+    ) {
         var items = page.getContent().stream()
                 .map(s -> new ListSubmissionsResponse.Item(
-                        s.getId(), s.getTitle(), s.getStatus().name(), optStr(s.getUpdatedAt())
+                        s.getId(), s.getTitle(), s.getStatus().name(),
+                        optStr(s.getUpdatedAt()),
+                        fvToCompany.get(s.getFormVersionId())
                 )).toList();
 
         return new ListSubmissionsResponse(
-                page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages(), items
+                page.getNumber(), page.getSize(),
+                page.getTotalElements(), page.getTotalPages(),
+                items
         );
     }
 

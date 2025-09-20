@@ -22,6 +22,8 @@ public class UserPrincipal {
     public Role getRole() {
         return role;
     }
+
+
 }
 
 
