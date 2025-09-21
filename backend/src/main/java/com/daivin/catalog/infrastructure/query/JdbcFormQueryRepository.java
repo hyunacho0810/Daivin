@@ -3,6 +3,7 @@ package com.daivin.catalog.infrastructure.query;
 import com.daivin.catalog.query.FormQueryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.sql.ResultSet;
@@ -13,6 +14,7 @@ import java.util.*;
 public class JdbcFormQueryRepository implements FormQueryRepository {
 
     private final JdbcTemplate jdbc;
+    private final NamedParameterJdbcTemplate namedJdbc; // ✅ 추가
 
     @Override
     public Optional<PublishedFormSummary> getPublishedFormByCompanySlug(String companySlug) {
@@ -38,7 +40,6 @@ public class JdbcFormQueryRepository implements FormQueryRepository {
 
     @Override
     public FormView getFormView(Long formVersionId) {
-        // 1) 섹션
         String ssql = """
             select fs.id, fs.title, fs.position, fv.id as form_version_id, f.title as form_title
             from form_sections fs
@@ -55,7 +56,6 @@ public class JdbcFormQueryRepository implements FormQueryRepository {
                 )
         );
 
-        // 2) 문항
         String qsql = """
             select fq.id, fq.section_id, fq.key_slug, fq.label,
                    fq.input_type, fq.required, fq.position, fq.placeholder, fq.options_json
@@ -77,14 +77,12 @@ public class JdbcFormQueryRepository implements FormQueryRepository {
                 )
         );
 
-        // 3) form title
         String fsql = """
             select f.title
             from form_versions fv join forms f on fv.form_id = f.id
             where fv.id = ?
             """;
         String formTitle = jdbc.queryForObject(fsql, String.class, formVersionId);
-
 
         return new FormView(formVersionId, formTitle, sections, questions);
     }
@@ -98,5 +96,27 @@ public class JdbcFormQueryRepository implements FormQueryRepository {
             """;
         return new HashSet<>(jdbc.query(sql, ps -> ps.setLong(1, formVersionId),
                 (ResultSet rs, int i) -> rs.getLong(1)));
+    }
+
+    // ✅ 수정: NamedParameterJdbcTemplate로 IN (:ids) 처리
+    @Override
+    public Map<Long, Long> getCompanyIdsByFormVersionIds(Set<Long> formVersionIds) {
+        if (formVersionIds == null || formVersionIds.isEmpty()) return Collections.emptyMap();
+
+        String sql = """
+            SELECT fv.id AS form_version_id, f.company_id
+            FROM form_versions fv
+            JOIN forms f ON f.id = fv.form_id
+            WHERE fv.id IN (:ids)
+        """;
+
+        Map<String, Object> params = Map.of("ids", formVersionIds);
+        Map<Long, Long> map = new HashMap<>();
+
+        namedJdbc.query(sql, params, rs -> {
+            map.put(rs.getLong("form_version_id"), rs.getLong("company_id"));
+        });
+
+        return map;
     }
 }

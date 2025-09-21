@@ -52,10 +52,6 @@ function MyPage() {
     setIsEditingName(false);
   };
 
-  const handleNameCancel = () => {
-    setEditedName(user?.name || '홍길동');
-    setIsEditingName(false);
-  };
 
   // 회사 등록 버튼 클릭 핸들러
   const handleCompanyRegister = (companySlug: string) => {
@@ -212,7 +208,7 @@ function MyPage() {
       <div className="grid grid-cols-3 gap-6 max-w-6xl mx-auto">
         {/* 첫 번째 블록 - 프로필 */}
         <div className="bg-white rounded-xl p-8 shadow-md flex flex-col items-center text-center h-60">
-          <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mb-4 overflow-hidden">
+          <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mb-6 overflow-hidden">
             {user?.picture ? (
               <img
                 src={user.picture}
@@ -224,45 +220,37 @@ function MyPage() {
             )}
           </div>
 
-          <div className="flex items-center gap-2 mb-2">
-            {isEditingName ? (
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={editedName}
-                  onChange={(e) => setEditedName(e.target.value)}
-                  className="text-xl font-bold text-gray-800 bg-gray-50 border border-gray-300 rounded px-2 py-1 text-center"
-                  autoFocus
-                />
-                <div className="flex gap-1">
-                  <button
-                    onClick={handleNameSave}
-                    className="text-green-600 hover:text-green-700 p-1"
-                  >
-                    ✓
-                  </button>
-                  <button
-                    onClick={handleNameCancel}
-                    className="text-red-600 hover:text-red-700 p-1"
-                  >
-                    ✕
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <span className="text-xl font-bold text-gray-800">
-                  {user?.name || '홍길동'}
-                </span>
-                <button
-                  onClick={handleNameEdit}
-                  className="bg-transparent border-none cursor-pointer p-1 hover:bg-gray-100 rounded"
-                >
-                  <img src={editIcon} alt="편집" className="w-4 h-4" />
-                </button>
-              </>
-            )}
-          </div>
+          {isEditingName ? (
+            <div className="flex flex-col items-center gap-3 mb-2">
+              <input
+                type="text"
+                value={editedName}
+                onChange={(e) => setEditedName(e.target.value)}
+                className="text-xl font-bold text-gray-800 bg-gray-50 border border-gray-300 rounded px-2 py-1 text-center"
+                autoFocus
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleNameSave}
+                className="text-sm border-brand-primary text-brand-primary hover:bg-brand-primary hover:text-white"
+              >
+                저장
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-xl font-bold text-gray-800">
+                {user?.name || '홍길동'}
+              </span>
+              <button
+                onClick={handleNameEdit}
+                className="bg-transparent border-none cursor-pointer p-1 hover:bg-gray-100 rounded"
+              >
+                <img src={editIcon} alt="편집" className="w-4 h-4" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* 두 번째 블록 - 이력서 등록하기 */}
@@ -292,23 +280,22 @@ function MyPage() {
               </span>
             </div>
 
-            {/* LG CNS 등록하기 */}
+            {/* LG CNS 등록하기 (비활성화) */}
             <div
-              className="flex flex-col items-center cursor-pointer px-8 py-4 rounded-lg transition-colors bg-gray-100 hover:bg-gray-200 flex-1 max-w-xs"
-              onClick={() => handleCompanyRegister('lg-cns')}
+              className="flex flex-col items-center px-8 py-4 rounded-lg transition-colors bg-gray-50 flex-1 max-w-xs opacity-50 cursor-not-allowed"
             >
-              <div className="w-12 h-12 mb-3 flex items-center justify-center relative bg-white rounded-full border-2 border-neutral-300">
+              <div className="w-12 h-12 mb-3 flex items-center justify-center relative bg-white rounded-full border-2 border-neutral-200">
                 <img
                   src={lgCnsLogo}
                   alt="LG CNS Logo"
-                  className="w-10 h-10 object-contain"
+                  className="w-10 h-10 object-contain opacity-50"
                 />
               </div>
-              <span className="text-sm font-medium text-gray-800 mb-1 text-center">
+              <span className="text-sm font-medium text-gray-400 mb-1 text-center">
                 LG CNS 등록하기
               </span>
-              <span className="text-xs text-gray-500 text-center">
-                새로운 이력서를 작성해보세요
+              <span className="text-xs text-gray-400 text-center">
+                준비 중입니다
               </span>
             </div>
           </div>

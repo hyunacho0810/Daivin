@@ -45,7 +45,6 @@ public class JpaSubmissionRepositoryImpl implements SubmissionRepository {
                                 "where s.id = :id", Submission.class)
                 .setParameter("id", id)
                 .getResultList();
-        // 중복 제거 필요 없음: PK 단건
         return list.stream().findFirst();
     }
 
@@ -58,7 +57,6 @@ public class JpaSubmissionRepositoryImpl implements SubmissionRepository {
 
     @Override
     public Page<Submission> findPageByUser(Long userId, Pageable pageable) {
-        // content
         TypedQuery<Submission> cq = em.createQuery(
                 "select s from Submission s " +
                         "where s.userId = :userId " +
@@ -68,7 +66,6 @@ public class JpaSubmissionRepositoryImpl implements SubmissionRepository {
         cq.setMaxResults(pageable.getPageSize());
         List<Submission> content = cq.getResultList();
 
-        // count
         Long total = em.createQuery(
                         "select count(s) from Submission s where s.userId = :userId", Long.class)
                 .setParameter("userId", userId)
@@ -77,6 +74,7 @@ public class JpaSubmissionRepositoryImpl implements SubmissionRepository {
         return new PageImpl<>(content, pageable, total);
     }
 
+    @Override
     public List<Submission> findByUserAfter(Long userId,
                                             LocalDateTime cursorUpdatedAt,
                                             Long cursorId,
@@ -92,15 +90,14 @@ public class JpaSubmissionRepositoryImpl implements SubmissionRepository {
                         " (s.updatedAt < :cursorUpdatedAt or (s.updatedAt = :cursorUpdatedAt and s.id < :cursorId)) " +
                         "order by s.updatedAt desc, s.id desc";
 
-        var q = (cursorUpdatedAt == null || cursorId == null)
+        TypedQuery<Submission> q = (cursorUpdatedAt == null || cursorId == null)
                 ? em.createQuery(jpqlFirst, Submission.class)
                 : em.createQuery(jpqlAfter, Submission.class)
                 .setParameter("cursorUpdatedAt", cursorUpdatedAt)
                 .setParameter("cursorId", cursorId);
 
         q.setParameter("userId", userId);
-        q.setMaxResults(size + 1); // hasNext 판별용으로 1개 더
+        q.setMaxResults(size + 1); // hasNext 판별용
         return q.getResultList();
     }
-
 }
