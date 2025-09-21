@@ -76,7 +76,13 @@ function NoticePage() {
                 id={item.id}
                 title={item.title}
                 description={item.description}
-                icon={item.iconSrc}
+                icon={
+                  <img
+                    src={item.iconSrc}
+                    alt={`${item.title}`}
+                    className="max-w-full max-h-full object-contain"
+                  />
+                }
                 selected={false}
                 onSelect={() => {}}
               />
