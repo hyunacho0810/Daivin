@@ -1,6 +1,7 @@
 package com.daivin.catalog.query;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -11,6 +12,9 @@ public interface FormQueryRepository {
     FormView getFormView(Long formVersionId);
 
     Set<Long> getRequiredQuestionIds(Long formVersionId);
+
+    /** formVersionId -> companyId 매핑을 일괄 조회 */
+    Map<Long, Long> getCompanyIdsByFormVersionIds(Set<Long> formVersionIds);
 
     // ----- 뷰 모델들 -----
     record PublishedFormSummary(Long formId, Long formVersionId, String formTitle,

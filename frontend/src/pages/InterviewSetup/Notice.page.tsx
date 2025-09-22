@@ -70,10 +70,9 @@ function NoticePage() {
                 title={item.title}
                 description={item.description}
                 icon={
-                  // ReactNode 로 전달
                   <img
                     src={item.iconSrc}
-                    alt={`${item.title} 아이콘`}
+                    alt={`${item.title}`}
                     className="max-w-full max-h-full object-contain"
                   />
                 }

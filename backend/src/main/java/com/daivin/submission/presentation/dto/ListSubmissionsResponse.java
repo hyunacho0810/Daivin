@@ -7,5 +7,5 @@ public record ListSubmissionsResponse(
         int page, int size, long totalElements, int totalPages,
         List<Item> items
 ) {
-    public record Item(Long id, String title, String status, String updatedAt) {}
+    public record Item(Long id, String title, String status, String updatedAt, Long companyId) {}
 }

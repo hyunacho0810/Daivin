@@ -16,7 +16,7 @@ type InterviewSetupData = {
   details?: {
     title?: string; // 면접 제목
     jobId?: number; // 직무
-    formSubmissionId?: number; // 이력서
+    resumeId?: number; // 이력서
     showTimer?: boolean; // 타이머 표시여부
     showQuestionText?: boolean; // 질문텍스트 표시여부
   };
@@ -66,7 +66,7 @@ const initial: InterviewSetupData = {
   details: {
     title: undefined,
     jobId: undefined,
-    formSubmissionId: undefined,
+    resumeId: undefined,
     showTimer: true,
     showQuestionText: true,
   },
@@ -121,7 +121,7 @@ const useInterviewSetupStore = create<InterviewSetupStore>()(
             return (
               !!d.title && // 문자열 존재여부 체크
               d.jobId != null && // 0도 유효한 설계 (!!라면 0도 false)
-              d.formSubmissionId != null &&
+              d.resumeId != null &&
               typeof d.showTimer === 'boolean' &&
               typeof d.showQuestionText === 'boolean'
             );
@@ -145,7 +145,7 @@ const useInterviewSetupStore = create<InterviewSetupStore>()(
           !setupData?.details ||
           !setupData.details.title ||
           setupData.details.jobId == null ||
-          setupData.details.formSubmissionId == null ||
+          setupData.details.resumeId == null ||
           typeof setupData.details.showTimer !== 'boolean' ||
           typeof setupData.details.showQuestionText !== 'boolean'
         ) {
@@ -155,7 +155,7 @@ const useInterviewSetupStore = create<InterviewSetupStore>()(
         return {
           companyId: setupData.companyId,
           jobId: setupData.details.jobId,
-          formSubmissionId: setupData.details.formSubmissionId,
+          formSubmissionId: setupData.details.resumeId,
           title: setupData.details.title,
           interviewType: setupData.interviewType,
         };
