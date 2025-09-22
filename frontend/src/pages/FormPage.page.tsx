@@ -28,8 +28,6 @@ function FormPage() {
     const fetchFormData = async () => {
       try {
         setLoading(true);
-        let response;
-
         let responseData: FormDataAPI;
 
         if (submissionId) {
