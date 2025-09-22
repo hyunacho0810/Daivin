@@ -68,6 +68,9 @@ dependencies {
 	// AWS SDK v2 (S3)
 	implementation(platform("software.amazon.awssdk:bom:2.25.53"))
 	implementation("software.amazon.awssdk:s3")
+
+	// AWS CloudFront URL signer (SDK v1 utility)
+	implementation("com.amazonaws:aws-java-sdk-cloudfront:1.12.742")
 }
 
 tasks.withType<Test> {
