@@ -14,14 +14,12 @@ class Settings(BaseSettings):
     # Gemini
     gemini_base_url: str = "https://gms.ssafy.io/gmsapi/generativelanguage.googleapis.com"
     gemini_model: str = "gemini-2.5-pro"
-    gemini_embedding_model: str = "gemini-embedding-exp-03-07"
+    gemini_embedding_model: str = "text-embedding-004"
     gemini_api_key: str | None = None
     gemini_live_model: str = "gemini-live-2.5-flash-preview"
     gemini_live_ws_url: str = (
         "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
     )
-
-    # (OpenAI 관련 항목 제거)
 
     # .env 로딩 설정 (프로젝트 루트의 .env를 확실히 집어주고 싶다면 BASE_DIR 활용)
     model_config = SettingsConfigDict(
