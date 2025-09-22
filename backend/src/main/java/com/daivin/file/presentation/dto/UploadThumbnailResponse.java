@@ -11,6 +11,6 @@ public class UploadThumbnailResponse {
     private Long interviewId;
     private Long questionId;
     private String thumbnailKey; // 향후 S3 Key (현재는 저장만)
-    private Long posterTimeMs;
+//    private Long posterTimeMs;
 }
 
