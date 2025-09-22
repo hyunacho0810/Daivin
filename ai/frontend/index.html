@@ -262,7 +262,8 @@ window.addEventListener('DOMContentLoaded', () => {
   btnConnect.onclick = async () => {
     await ensurePlayer();
     if (ws && ws.readyState === WebSocket.OPEN) return;
-    const url = `${wsBase.value}/v1/ws/interview?token=${encodeURIComponent(tokenEl.value)}`;
+    const base = (wsBase.value || '').replace(/\/+$/, '');
+    const url = `${base}/v1/ws/interview?token=${encodeURIComponent(tokenEl.value)}`;
     ws = new WebSocket(url);
     setStatus('connecting'); btnConnect.disabled = true;
 

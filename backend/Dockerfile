@@ -16,6 +16,8 @@ WORKDIR /app
 
 ENV TZ=Asia/Seoul
 
+RUN apk add --no-cache ffmpeg
+
 COPY --from=builder /app/build/libs/*.jar app.jar
 
 EXPOSE 8080
