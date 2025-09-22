@@ -107,7 +107,7 @@ public class RecordingAppService {
                 .interviewId(interviewId)
                 .questionId(questionId)
                 .thumbnailKey(rec.getThumbnailKey())
-                .posterTimeMs(rec.getPosterTimeMs())
+//                .posterTimeMs(rec.getPosterTimeMs())
                 .build();
     }
 
