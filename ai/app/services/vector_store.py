@@ -3,7 +3,7 @@ import chromadb
 import random
 from chromadb.utils import embedding_functions
 from app.config import settings
-from app.services.llm_provider import get_embedding_function
+from app.services.embedding_gemini import GeminiEmbeddingFunction
 
 class ChromaVS:
     def __init__(self):
@@ -21,7 +21,7 @@ class ChromaVS:
         self.client = chromadb.PersistentClient(path=str(persist_dir))
 
         # 임베딩 - 설정에 따라 적절한 임베딩 함수 사용
-        self.embed = get_embedding_function()
+        self.embed = GeminiEmbeddingFunction()
 
         def _safe_create_collection():
             return self.client.create_collection(
@@ -142,10 +142,7 @@ class ChromaVS:
             return None
         clauses = []
         for k, v in filters.items():
-            # job_id는 특정 직무와 "common" 둘 다 허용
-            if k == "job_id" and isinstance(v, str):
-                clauses.append({k: {"$in": [v, "common"]}})
-            elif k == "interview_type":
+            if k == "interview_type":
                 # 메타데이터가 문자열("0"/"1") 또는 정수(0/1)로 저장된 경우 모두 매칭
                 try:
                     vi = int(v)

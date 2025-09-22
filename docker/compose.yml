@@ -45,6 +45,8 @@ services:
     # depends_on는 환경별 override에서 관리
     networks:
       - app-net
+    volumes:
+      - media-data:/shared/media
 
   fastapi:
     container_name: daivin-fastapi
@@ -55,6 +57,7 @@ services:
     working_dir: /app
     volumes:
       - chroma-data:/app/app/storage/chroma
+      - media-data:/shared/media
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     environment:
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
@@ -127,6 +130,7 @@ services:
 volumes:
   redis-data:
   chroma-data:
+  media-data:
 
 networks:
   app-net:

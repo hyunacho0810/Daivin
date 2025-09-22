@@ -5,10 +5,9 @@ import re
 from typing import Any, Dict, List
 
 import google.generativeai as genai
-from google.generativeai.types import HarmCategory, HarmBlockThreshold
 
 from app.config import settings
-from app.services.llm_provider import LLMProvider
+from typing import List, Dict, Any
 
 log = logging.getLogger(__name__)
 
@@ -42,7 +41,7 @@ def _summarize_feedback(resp) -> str:
     return f"finish_reason={finish}, prompt_feedback={pf}"
 
 
-class GeminiLLM(LLMProvider):
+class GeminiLLM:
     def __init__(self):
         api_key = settings.api_key
         if not api_key:
@@ -73,6 +72,7 @@ class GeminiLLM(LLMProvider):
         self.model_job = genai.GenerativeModel(
             self.model_name,
             system_instruction=self.system_job,
+            
         )
         self.model_personality = genai.GenerativeModel(
             self.model_name,
@@ -107,18 +107,18 @@ class GeminiLLM(LLMProvider):
         resume_text: str,
         cd: str,
         jd: str,
-        n: int = 6,
+        n: int,
         *,
-        n_resume: int = 4,
-        n_general: int = 2,
+        n_resume: int,
+        n_general: int,
     ) -> List[Dict[str, Any]]:
         # 입력 방어: 길이/PII 간단 정리
         # 면접 유형 문자열 매핑: 0=직무, 1=인성
-        itype = "직무" if int(interview_type) == 0 else "인성"
+        # 템플릿 분리: 직무/인성 별 프롬프트 사용
+        from app.prompts.qgen_job import JOB_QGEN_PROMPT
+        from app.prompts.qgen_personality import PERSONALITY_QGEN_PROMPT
 
-        # Few-Shot Prompting을 위한 예시 질문 리스트
-        # 이 예시들은 'samsungdx_questions_full.json'과 'samsungdx_questions_personality.json'에서 가져왔습니다.
-        # 실제 면접의 톤과 내용을 잘 나타내는 예시를 선택하는 것이 중요합니다.
+        # Few-shot 예시(톤/구체도 유도)
         job_examples = [
             {"text": "대학 시절 했던 여러 프로젝트들 중에서 협업을 하면서 힘들었던 경험과 이를 극복한 경험에 대해 이야기해주세요?", "competency": "프로젝트 경험"},
             {"text": "오버라이딩과 오버로딩은 무슨 차이가 있나요?", "competency": "객체지향 프로그래밍 개념"},
@@ -129,38 +129,16 @@ class GeminiLLM(LLMProvider):
             {"text": "본인은 리더형인지 팔로워형인지 설명해 주세요.", "competency": "리더십"},
             {"text": "협업 과정에서 다른 팀원과 의견 충돌이 발생했을 때, 어떻게 해결하는 편인가요?", "competency": "협업 능력"},
         ]
-        
+
         examples_to_use = job_examples if int(interview_type) == 0 else personality_examples
         examples_json = json.dumps(examples_to_use, ensure_ascii=False)
 
-        user = f"""
-다음 정보를 참고해 한국어 면접 질문 총 {n}개를 생성.
-구성: 자소서 기반 {n_resume}개 + 일반(직무 지식/경험/상황) {n_general}개.
-JSON 배열만 출력.
-각 항목: {{ "text": "...", "competency": "..."}}
-중복/의미중복 금지.
-
-면접유형: {itype}
-
-[회사 요약]
-{cd}
-
-[직무 요약]
-{jd}
-
-[지원자 자소서]
-{resume_text}
-
----
-[참고 질문 예시]
-아래 예시들의 '톤/구체도/난이도'를 참고하여 질문을 생성.
-{examples_json}
----
-
-요구사항:
-- 자소서 기반 문항과 일반 문항이 섞이도록 구성할 것.
-- 한 문장, 면접관 어투, 모호성 최소화.
-""".strip()
+        prompt_tpl = JOB_QGEN_PROMPT if int(interview_type) == 0 else PERSONALITY_QGEN_PROMPT
+        user = prompt_tpl.format(
+            n=int(n), n_resume=int(n_resume), n_general=int(n_general),
+            cd=str(cd or ""), jd=str(jd or ""), resume_text=str(resume_text or ""),
+            examples_json=examples_json,
+        ).strip()
 
         txt = self._call(user, interview_type=interview_type)
 
@@ -201,15 +179,17 @@ JSON 배열만 출력.
 
         seed_json = json.dumps(items, ensure_ascii=False)
         prompt = f"""
-다음은 초안 질문(draft)과 그와 가장 유사한 기출 질문 원문(matched_exam)입니다.
-- draft를 기반으로 문장을 다듬되, matched_exam의 뉘앙스를 참고하세요.
-- 의미중복/장황함을 피하고 면접관 어투로 정제하세요.
-- 출력 개수는 {target_n}개.
-- JSON 배열만 출력하세요.
-- 각 항목은 {{"uid":"...", "text":"...", "competency":"..."}} 형식으로 출력하세요.
-- 입력의 uid를 반드시 그대로 보존하세요(매핑용).
+다음은 질문 초안(draft) 리스트입니다. 각 항목에는 draft 문장, 유사 기출 원문(matched_exam), 역량(competency), 그리고 is_free 여부가 포함됩니다.
 
-입력:
+[과업]
+1) draft를 기반으로 한 문장으로 자연스럽게 정제(polish)하세요. matched_exam은 참고만 하세요.
+2) 의미 중복/주제 중복을 제거하고, 면접관 어투로 간결하게 표현하세요.
+3) 입력에 포함된 모든 free(is_free=true) 항목을 반드시 포함시키세요.
+4) 전체 {target_n}개가 되도록 정리하되, 논리적인 진행 순서로 배열하세요:
+   - free 질문들은 초중반에 배치(분위기 전환/다양성 확보)
+5) JSON 배열만 출력합니다. 각 항목은 {{"uid":"...", "text":"...", "competency":"..."}} 형식이며, uid는 반드시 입력 그대로 보존하세요.
+
+[입력]
 {seed_json}
 """.strip()
 
@@ -232,7 +212,7 @@ JSON 배열만 출력.
         self,
         final_so_far: List[str],
         candidates: List[str],
-        target_n: int = 2,
+        target_n: int,
         *,
         interview_type: int | None = None,
     ) -> List[int]:
@@ -243,6 +223,8 @@ JSON 배열만 출력.
         prompt = f"""
 다음은 이미 선정된 최종 질문 목록과 free 후보 질문들입니다.
 목표: 최종 질문들과 '성격/주제/톤'이 가장 다른 free 후보 {target_n}개를 고르세요.
+각 질문들을 면접 진행 순서에 맞게 순서를 정렬하여 
+
 반드시 JSON만 출력하고, 형식은 [i, j] 와 같이 후보 인덱스 정수 배열로만 출력하세요.
 
 [최종 질문]

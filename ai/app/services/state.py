@@ -8,7 +8,6 @@ class RuntimeState:
     seed_index: int = 0
     probe_count: int = 0
     started_at: float = field(default_factory=time.time)
-    time_budget_s: int = 180
     recording: bool = False   # PTT 버튼 ON/OFF
 
 @dataclass
