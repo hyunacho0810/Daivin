@@ -23,9 +23,45 @@ export default function MainPage() {
     page * pageSize
   );
 
+  // 더미 데이터 (개발용)
+  const dummyData: InterviewRecord[] = [
+    {
+      id: "1",
+      title: "삼성전자 소프트웨어 엔지니어 면접",
+      date: "2024.03.15",
+      thumbnailUrl: undefined,
+      companyName: "Samsung Electronics",
+      jobName: "소프트웨어 엔지니어",
+      interviewType: 0
+    },
+    {
+      id: "2",
+      title: "LG CNS 백엔드 개발자 면접",
+      date: "2024.03.12",
+      thumbnailUrl: undefined,
+      companyName: "LG CNS",
+      jobName: "백엔드 개발자",
+      interviewType: 1
+    },
+    {
+      id: "3",
+      title: "네이버 프론트엔드 개발자 면접",
+      date: "2024.03.10",
+      thumbnailUrl: undefined,
+      companyName: "Naver",
+      jobName: "프론트엔드 개발자",
+      interviewType: 0
+    }
+  ];
+
   // 컴포넌트 마운트 시 면접 데이터 로드
   useEffect(() => {
-    loadInterviews();
+    // 개발용: 더미 데이터 사용
+    setInterviews(dummyData);
+    setLoading(false);
+
+    // 실제 API 호출 (주석 처리)
+    // loadInterviews();
   }, []);
 
   const loadInterviews = async () => {
@@ -111,18 +147,20 @@ export default function MainPage() {
                       </div>
                     )}
                   </div>
-                  {/* 면접 타입 태그 */}
-                  <div className="absolute top-2 left-2">
-                    <Button
-                      variant={typeInfo.variant}
-                      size="sm"
-                      typography="small"
-                    >
-                      {typeInfo.label}
-                    </Button>
-                  </div>
+
                   {/* 카드 내용 */}
                   <div className="p-4">
+                    {/* 면접 타입 태그 */}
+                    <div className="mb-3">
+                      <Button
+                        variant={typeInfo.variant}
+                        size="sm"
+                        typography="small"
+                      >
+                        {typeInfo.label}
+                      </Button>
+                    </div>
+
                     <h3 className="font-semibold text-lg mb-2 line-clamp-2">
                       {record.title}
                     </h3>
