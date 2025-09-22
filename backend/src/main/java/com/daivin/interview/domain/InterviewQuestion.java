@@ -36,6 +36,29 @@ public class InterviewQuestion {
     @Column(name = "state", nullable = false, length = 16)
     private QuestionState state = QuestionState.PENDING;
 
+    protected InterviewQuestion() { /* JPA */ }
+
+    private InterviewQuestion(Long interviewId,
+                              QuestionOrigin origin,
+                              Long parentQuestionId,
+                              Integer position,
+                              String questionText) {
+        this.interviewId = interviewId;
+        this.origin = origin;
+        this.parentQuestionId = parentQuestionId;
+        this.position = position;
+        this.questionText = questionText;
+        this.state = QuestionState.PENDING;
+    }
+
+    public static InterviewQuestion create(Long interviewId,
+                                           QuestionOrigin origin,
+                                           Long parentQuestionId,
+                                           Integer position,
+                                           String questionText) {
+        return new InterviewQuestion(interviewId, origin, parentQuestionId, position, questionText);
+    }
+
     public Long getId() { return id; }
     public Long getInterviewId() { return interviewId; }
     public QuestionOrigin getOrigin() { return origin; }
