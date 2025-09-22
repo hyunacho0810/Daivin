@@ -172,7 +172,7 @@ function FormPage() {
        formData.company?.keySlug || 'unknown') :
       companySlug;
 
-    const isSection2 = formData.sections.find((s: Section) => s.id === question.sectionId)?.position === 2;
+    const isSection2 = (formData.sections.find((s: Section) => s.id === question.sectionId)?.position ?? 0) === 2;
     const isSamsung = currentCompanySlug?.toLowerCase().includes('samsung');
     const result = isSamsung && isSection2 && (question.position === 1 || question.position === 2);
 
