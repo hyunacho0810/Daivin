@@ -57,6 +57,7 @@ public class InterviewListService {
                     jobName,
                     i.getFormSubmissionId(),
                     i.getInterviewType(),
+                    i.getStatus(),
                     i.getTitle(),
                     i.getCreatedAt(),
                     thumbUrl
