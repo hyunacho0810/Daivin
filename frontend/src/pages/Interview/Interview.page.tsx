@@ -1,27 +1,73 @@
 // pages/Interview/Interview.page.tsx
 
+// 기본 React 및 React Native 라이브러리
 import { useState, useEffect } from "react";
-// import { useParams, useNavigate, useLocation } from "react-router-dom";
+
+// 서드파티 라이브러리
 import { useNavigate } from "react-router-dom";
-import { InterviewHeader } from "@/components/organisms/InterviewHeader";
-import { InterviewerVideo } from "@/components/molecules/Interview/InterviewerVideo";
-import { IntervieweeVideo } from "@/components/molecules/Interview/IntervieweeVideo";
-import { QuestionPanel } from "@/components/molecules/Interview/QuestionPanel";
+
+// 컴포넌트 임포트
 import { Button } from "@/components/atoms/ui";
+import { IntervieweeVideo } from "@/components/molecules/Interview/IntervieweeVideo";
+import { InterviewerVideo } from "@/components/molecules/Interview/InterviewerVideo";
+import { QuestionPanel } from "@/components/molecules/Interview/QuestionPanel";
+import { InterviewHeader } from "@/components/organisms/InterviewHeader";
+
+// Zustand 스토어 임포트
+import { useInterviewSessionStore } from "@/stores/interviewSession.store";
 
 function InterviewPage() {
-  // const { sessionId } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
-  // const location = useLocation();
+
+  // Zustand 스토어에서 세션 정보 가져오기
+  const { sid, sessionToken, wsUrl } = useInterviewSessionStore();
   
   // 상태 관리
   const [totalSeconds, setTotalSeconds] = useState(0);
   const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
-  const [currentQuestion] = useState("왜 해당 직무에 지원했나요?");
-  // const [currentQuestion, setCurrentQuestion] = useState("왜 해당 직무에 지원했나요?");
+  const [currentQuestion, setCurrentQuestion] = useState("면접관의 질문을 기다리고 있습니다...");
   
-  // 설정 데이터
-  // const setupData = location.state?.setupData || {};
+  // 웹소켓 연결
+  useEffect(() => {
+    if (!wsUrl || !sid || !sessionToken) {
+      console.error('웹소켓 연결 정보가 없습니다.');
+      // TODO: 에러 처리 페이지로 이동
+      // navigate('/error'); 
+      return;
+    }
+
+    const websocketUrl = `${import.meta.env.VITE_WS_URL}${wsUrl}`;
+    const ws = new WebSocket(websocketUrl);
+
+    ws.onopen = () => {
+      console.log('웹소켓 연결 성공');
+    };
+
+    ws.onmessage = (event) => {
+      console.log('메시지 수신:', event.data);
+      try {
+        const message = JSON.parse(event.data);
+        // 서버로부터 받은 메시지 처리 (예: 다음 질문)
+        if (message.type === 'question' && message.data?.content) {
+          setCurrentQuestion(message.data.content);
+        }
+      } catch (error) {
+        console.error("메시지 파싱 오류:", error)
+      }
+    };
+
+    ws.onerror = (error) => {
+      console.error('웹소켓 에러:', error);
+    };
+
+    ws.onclose = () => {
+      console.log('웹소켓 연결 종료');
+    };
+
+    return () => {
+      ws.close();
+    };
+  }, [sid, sessionToken, wsUrl, navigate]);
 
   // 타이머
   useEffect(() => {
@@ -33,9 +79,10 @@ function InterviewPage() {
 
   // 카메라 설정
   useEffect(() => {
+    let stream: MediaStream | null = null;
     const setupCamera = async () => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ 
+        stream = await navigator.mediaDevices.getUserMedia({ 
           video: true, 
           audio: true 
         });
@@ -48,8 +95,8 @@ function InterviewPage() {
     setupCamera();
 
     return () => {
-      if (mediaStream) {
-        mediaStream.getTracks().forEach(track => track.stop());
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
       }
     };
   }, []);
@@ -66,6 +113,7 @@ function InterviewPage() {
 
   const handleAnswerComplete = () => {
     console.log('답변 완료');
+    // TODO: 웹소켓으로 답변 완료 메시지 전송
   };
 
   return (
@@ -83,7 +131,7 @@ function InterviewPage() {
           {/* 메인 면접관 영상 */}
           <div className="w-full h-full bg-white rounded-2xl p-5 shadow-sm">
             <InterviewerVideo 
-              interviewerImage="/assets/interviewer.jpg"
+              interviewerImage="/assets/interviewer-default.png"
               interviewerName="면접관"
               className="w-full h-full"
             />
