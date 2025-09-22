@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { fetchJobOptions, fetchResumes } from '@/components/features/interview/api';
+import {
+  fetchJobOptions,
+  fetchResumes,
+} from '@/components/features/interview/api';
 import type { Job, Resume } from '@/components/features/interview/type';
 import { useInterviewSetupStore } from '@/stores/interviewSetup.store';
 import {
@@ -12,6 +15,7 @@ import {
   SelectContent,
   SelectItem,
   Switch,
+  Input,
 } from '@/components/atoms/ui';
 
 function DetailsPage() {
@@ -24,10 +28,20 @@ function DetailsPage() {
    * 전역상태(Zustand)에서 필요한 데이터 가져오기
    */
   const companyId = useInterviewSetupStore((s) => s.setupData.companyId);
-  const selectedJobId = useInterviewSetupStore((s) => s.setupData.details?.jobId);
-  const selectedResumeId = useInterviewSetupStore((s) => s.setupData.details?.resumeId);
-  const showTimer = useInterviewSetupStore((s) => s.setupData.details?.showTimer ?? true);
-  const showQuestionText = useInterviewSetupStore((s) => s.setupData.details?.showQuestionText ?? true);
+  const selectedJobId = useInterviewSetupStore(
+    (s) => s.setupData.details?.jobId,
+  );
+  const selectedResumeId = useInterviewSetupStore(
+    (s) => s.setupData.details?.resumeId,
+  );
+  const showTimer = useInterviewSetupStore(
+    (s) => s.setupData.details?.showTimer ?? true,
+  );
+  const showQuestionText = useInterviewSetupStore(
+    (s) => s.setupData.details?.showQuestionText ?? true,
+  );
+  const title = useInterviewSetupStore((s) => s.setupData.details?.title);
+
   // 상태 업데이트용 함수
   const setDetails = useInterviewSetupStore((s) => s.setDetails);
 
@@ -36,7 +50,7 @@ function DetailsPage() {
    */
   // 현재 직무 목록
   const [jobs, setJobs] = useState<Job[]>([]);
-  // 직무 목록 로딩 상태 
+  // 직무 목록 로딩 상태
   const [jobsLoading, setJobsLoading] = useState(false);
   // 직무 목록 에러 메시지 상태
   const [jobsError, setJobsError] = useState<string | null>(null);
@@ -49,15 +63,21 @@ function DetailsPage() {
   // 커서 기반 페이지네이션(이력서)
   // 다음 페이지 유무
   const [hasNextResumes, setHasNextResumes] = useState(false);
-  // 다음 페이지 요청용 커서 
-  const [nextResumesCursor, setNextResumesCursor] = useState<string | undefined>(undefined);
-  // 추가 로딩중인지 여부 
+  // 다음 페이지 요청용 커서
+  const [nextResumesCursor, setNextResumesCursor] = useState<
+    string | undefined
+  >(undefined);
+  // 추가 로딩중인지 여부
   const [loadingMoreResumes, setLoadingMoreResumes] = useState(false);
-
 
   /**
    * 이벤트 핸들러
    */
+  // 면접 제목 업데이트
+  const handleTitleChange = (value: string) => {
+    setDetails({ title: value });
+  };
+
   // 직무 선택시
   const handleJobChange = (value: string) => {
     setDetails({ jobId: Number(value) }); // 문자열 -> 숫자로 변환 후 업데이트
@@ -77,7 +97,6 @@ function DetailsPage() {
     setDetails({ showQuestionText: checked });
   };
 
-
   /**
    * 직무 목록 불러오기
    */
@@ -88,7 +107,7 @@ function DetailsPage() {
 
     (async () => {
       setJobsLoading(true); // 로딩 시작
-      setJobsError(null); // 이전 에러 초기화 
+      setJobsError(null); // 이전 에러 초기화
       try {
         const data = await fetchJobOptions(companyId); // 서버에서 직무 목록 가져옴
         if (mounted) setJobs(data); // 컴포넌트가 아직 화면에 있을때만 상태 업데이트
@@ -107,7 +126,6 @@ function DetailsPage() {
       mounted = false;
     };
   }, [companyId]);
-
 
   /**
    * 이력서 목록 불러오기 (초기)
@@ -167,20 +185,32 @@ function DetailsPage() {
 
   // 다음 버튼 활성화 조건: 직무/이력서 체크
   const isNextDisabled = useMemo(
-    () => !selectedJobId || !selectedResumeId,
-    [selectedJobId, selectedResumeId], // 직무/이력서가 변경될때만 재계산
+    () => !title || !selectedJobId || !selectedResumeId,
+    [title, selectedJobId, selectedResumeId], // 직무/이력서가 변경될때만 재계산
   );
 
   return (
     <section className="h-full rounded-2xl bg-white shadow-md">
       <div className="flex h-full flex-col gap-12 px-6 sm:px-8 py-12 md:py-16 lg:py-20">
         {/* 타이틀 */}
-        <h2 className="typo-h2 text-neutral-900 text-center">면접 조건을 설정해주세요</h2>
+        <h2 className="typo-h2 text-neutral-900 text-center">
+          면접 조건을 설정해주세요
+        </h2>
 
         {/* 메인 영역 */}
         <div className="flex flex-col md:flex-row justify-center items-start gap-10">
           {/* 좌측: 직무/이력서 */}
           <div className="flex flex-col gap-6 w-full md:w-1/2">
+            {/* 제목 입력 */}
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="job">제목</Label>
+              <Input
+                placeholder="면접 제목을 입력해주세요."
+                value={title ?? ''}
+                onChange={(e) => handleTitleChange(e.target.value)}
+              />
+            </div>
+
             {/* 직무 선택 */}
             <div className="flex flex-col gap-2">
               <Label htmlFor="job">직무</Label>
@@ -238,7 +268,10 @@ function DetailsPage() {
                 </SelectTrigger>
                 <SelectContent>
                   {resumes.map((resume) => (
-                    <SelectItem key={resume.resumeId} value={String(resume.resumeId)}>
+                    <SelectItem
+                      key={resume.resumeId}
+                      value={String(resume.resumeId)}
+                    >
                       <div className="flex flex-col items-start">
                         <span>{resume.title}</span>
                       </div>
@@ -272,7 +305,11 @@ function DetailsPage() {
                   면접 중 시간을 확인할 수 있습니다.
                 </span>
               </div>
-              <Switch id="time" checked={showTimer} onCheckedChange={handleToggleTimer} />
+              <Switch
+                id="time"
+                checked={showTimer}
+                onCheckedChange={handleToggleTimer}
+              />
             </div>
 
             <div className="flex items-center justify-between">
@@ -293,7 +330,11 @@ function DetailsPage() {
 
         {/* 액션 */}
         <div className="flex justify-end">
-          <Button variant="default" disabled={isNextDisabled} onClick={handleNext}>
+          <Button
+            variant="default"
+            disabled={isNextDisabled}
+            onClick={handleNext}
+          >
             다음
           </Button>
         </div>

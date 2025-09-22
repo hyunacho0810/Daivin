@@ -38,35 +38,37 @@ function MyPage() {
     setIsEditingName(false);
   };
 
-
   // 회사 등록 버튼 클릭 핸들러
   const handleCompanyRegister = (companySlug: string) => {
     navigate(`/form/${companySlug}`);
   };
 
   // 이력서 삭제 핸들러
-  const handleDeleteSubmission = async (submissionId: number, event: React.MouseEvent) => {
+  const handleDeleteSubmission = async (
+    submissionId: number,
+    event: React.MouseEvent,
+  ) => {
     event.stopPropagation(); // 클릭 이벤트 버블링 방지
-    
+
     if (!confirm('정말로 이 이력서를 삭제하시겠습니까?')) {
       return;
     }
 
-    setDeletingIds(prev => new Set([...prev, submissionId]));
+    setDeletingIds((prev) => new Set([...prev, submissionId]));
 
     try {
       await deleteSubmission(submissionId);
 
       // 성공적으로 삭제되면 목록에서 제거
-      setSubmissions(prev => prev.filter(item => item.id !== submissionId));
-      
+      setSubmissions((prev) => prev.filter((item) => item.id !== submissionId));
+
       // 삭제 후 목록이 비어있고 더 불러올 수 있는 항목이 있다면 자동으로 로드
       if (submissions.length === 1 && hasNext && cursor) {
         loadMoreSubmissions();
       }
     } catch (err: any) {
       console.error('Failed to delete submission:', err);
-      
+
       // 에러 메시지 처리
       let errorMessage = '이력서 삭제에 실패했습니다.';
       if (err.response?.status === 404) {
@@ -74,13 +76,13 @@ function MyPage() {
       } else if (err.response?.status === 401) {
         errorMessage = '권한이 없습니다. 다시 로그인해주세요.';
       }
-      
+
       setError(errorMessage);
-      
+
       // 3초 후 에러 메시지 제거
       setTimeout(() => setError(null), 3000);
     } finally {
-      setDeletingIds(prev => {
+      setDeletingIds((prev) => {
         const newSet = new Set(prev);
         newSet.delete(submissionId);
         return newSet;
@@ -91,10 +93,10 @@ function MyPage() {
   // 이력서 목록 첫 로드
   const loadSubmissions = useCallback(async () => {
     if (loading) return;
-    
+
     setLoading(true);
     setError(null);
-    
+
     try {
       const response = await fetchSubmissions({ size: 2 });
       console.log('더보기 API 응답:', response);
@@ -119,9 +121,9 @@ function MyPage() {
   // 더 많은 이력서 로드 (무한 스크롤)
   const loadMoreSubmissions = useCallback(async () => {
     if (loading || !hasNext || !cursor) return;
-    
+
     setLoading(true);
-    
+
     try {
       const response = await fetchSubmissions({
         size: 2,
@@ -141,7 +143,7 @@ function MyPage() {
 
   // 접기 기능
   const collapseSubmissions = () => {
-    setSubmissions(prev => prev.slice(0, 2));
+    setSubmissions((prev) => prev.slice(0, 2));
     setIsExpanded(false);
     // 원래 상태로 복원
     setCursor(originalCursor);
@@ -156,11 +158,14 @@ function MyPage() {
   // 날짜 포맷팅 함수
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('ko-KR', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit'
-    }).replace(/\./g, '.').slice(0, -1);
+    return date
+      .toLocaleDateString('ko-KR', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      })
+      .replace(/\./g, '.')
+      .slice(0, -1);
   };
 
   // 상태별 태그 스타일
@@ -178,7 +183,7 @@ function MyPage() {
     } else {
       return (
         <Button
-          variant="secondary" 
+          variant="secondary"
           size="sm"
           className="bg-green-100 text-green-800 text-xs px-2 py-1 h-6 pointer-events-none cursor-default"
         >
@@ -268,9 +273,7 @@ function MyPage() {
             </div>
 
             {/* LG CNS 등록하기 (비활성화) */}
-            <div
-              className="flex flex-col items-center px-8 py-4 rounded-lg transition-colors bg-gray-50 flex-1 max-w-xs opacity-50 cursor-not-allowed"
-            >
+            <div className="flex flex-col items-center px-8 py-4 rounded-lg transition-colors bg-gray-50 flex-1 max-w-xs opacity-50 cursor-not-allowed">
               <div className="w-12 h-12 mb-3 flex items-center justify-center relative bg-white rounded-full border-2 border-neutral-200">
                 <img
                   src={lgCnsLogo}
@@ -289,7 +292,10 @@ function MyPage() {
         </div>
 
         {/* 세 번째 블록 - 내 활동 (높이 344px로 변경) */}
-        <div className="bg-white rounded-xl p-8 shadow-md flex flex-col items-start justify-start" style={{ height: '344px' }}>
+        <div
+          className="bg-white rounded-xl p-8 shadow-md flex flex-col items-start justify-start"
+          style={{ height: '344px' }}
+        >
           <h2 className="text-lg font-bold text-gray-800 mb-4">내 활동</h2>
           <div className="flex flex-col items-center justify-center flex-1 w-full">
             <FileText size={40} className="text-gray-300 mb-4" />
@@ -298,18 +304,22 @@ function MyPage() {
         </div>
 
         {/* 네 번째 블록 - 등록된 이력서 */}
-        <div className={`col-span-2 bg-white rounded-xl p-8 shadow-md flex flex-col items-start justify-start ${
-          isExpanded ? 'min-h-96' : 'min-h-80'
-        }`}>
+        <div
+          className={`col-span-2 bg-white rounded-xl p-8 shadow-md flex flex-col items-start justify-start ${
+            isExpanded ? 'min-h-96' : 'min-h-80'
+          }`}
+        >
           <h2 className="text-lg font-bold text-gray-800 mb-4">
             등록된 이력서
           </h2>
-          
+
           <div className="w-full flex-1 overflow-auto">
             {error && (
-              <div className="text-red-500 text-sm mb-4 p-2 bg-red-50 rounded">{error}</div>
+              <div className="text-red-500 text-sm mb-4 p-2 bg-red-50 rounded">
+                {error}
+              </div>
             )}
-            
+
             {loading && submissions.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mb-4"></div>
@@ -318,7 +328,9 @@ function MyPage() {
             ) : submissions.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full">
                 <BarChart3 size={40} className="text-gray-300 mb-4" />
-                <span className="text-gray-400 text-sm">등록된 이력서가 없습니다</span>
+                <span className="text-gray-400 text-sm">
+                  등록된 이력서가 없습니다
+                </span>
               </div>
             ) : (
               <div className="space-y-3">
@@ -337,7 +349,9 @@ function MyPage() {
                         />
                       </div>
                       <div>
-                        <h3 className="font-medium text-gray-800">{item.title}</h3>
+                        <h3 className="font-medium text-gray-800">
+                          {item.title}
+                        </h3>
                         <p className="text-sm text-gray-500">
                           {formatDate(item.updatedAt)}
                         </p>
@@ -345,9 +359,11 @@ function MyPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       {getStatusButton(item.status)}
-                      <button 
+                      <button
                         className={`text-gray-400 hover:text-red-600 transition-colors p-1 rounded ${
-                          deletingIds.has(item.id) ? 'pointer-events-none opacity-50' : ''
+                          deletingIds.has(item.id)
+                            ? 'pointer-events-none opacity-50'
+                            : ''
                         }`}
                         onClick={(e) => handleDeleteSubmission(item.id, e)}
                         disabled={deletingIds.has(item.id)}
@@ -373,8 +389,8 @@ function MyPage() {
                     </div>
                   </div>
                 ))}
-                
-                {(hasNext && !isExpanded) && (
+
+                {hasNext && !isExpanded && (
                   <div className="flex justify-end pt-4">
                     <Button
                       onClick={loadMoreSubmissions}
