@@ -3,9 +3,11 @@ package com.daivin.interview.presentation;
 import com.daivin.interview.application.InterviewCommandService;
 import com.daivin.interview.application.InterviewSeedService;
 import com.daivin.interview.application.InterviewAnswerService;
+import com.daivin.interview.application.InterviewListService;
 import com.daivin.interview.domain.QuestionOrigin;
 import com.daivin.interview.presentation.dto.CreateInterviewRequest;
 import com.daivin.interview.presentation.dto.CreateInterviewResponse;
+import com.daivin.interview.presentation.dto.InterviewListItemResponse;
 import com.daivin.security.UserPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -20,11 +22,13 @@ public class InterviewController {
     private final InterviewCommandService commandService;
     private final InterviewSeedService seedService;
     private final InterviewAnswerService answerService;
+    private final InterviewListService listService;
 
-    public InterviewController(InterviewCommandService commandService, InterviewSeedService seedService, InterviewAnswerService answerService) {
+    public InterviewController(InterviewCommandService commandService, InterviewSeedService seedService, InterviewAnswerService answerService, InterviewListService listService) {
         this.commandService = commandService;
         this.seedService = seedService;
         this.answerService = answerService;
+        this.listService = listService;
     }
 
     /**
@@ -88,6 +92,15 @@ public class InterviewController {
         QuestionOrigin og = "SEED".equalsIgnoreCase(origin) ? QuestionOrigin.SEED : QuestionOrigin.FOLLOWUP;
         answerService.submitAnswer(sessionId, userId, questionText, video, position, og, parentQuestionId);
         return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED).build();
+    }
+
+    @GetMapping("/interviews")
+    public ResponseEntity<java.util.List<InterviewListItemResponse>> list(
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        Long userId = principal.getUserId();
+        var items = listService.listForUser(userId);
+        return ResponseEntity.ok(items);
     }
 }
 
