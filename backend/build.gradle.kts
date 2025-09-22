@@ -64,6 +64,10 @@ dependencies {
 	implementation("io.jsonwebtoken:jjwt-api:0.11.5")
 	runtimeOnly("io.jsonwebtoken:jjwt-impl:0.11.5")
 	runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.11.5")
+
+	// AWS SDK v2 (S3)
+	implementation(platform("software.amazon.awssdk:bom:2.25.53"))
+	implementation("software.amazon.awssdk:s3")
 }
 
 tasks.withType<Test> {

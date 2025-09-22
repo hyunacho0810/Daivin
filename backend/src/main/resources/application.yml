@@ -54,6 +54,10 @@ aws:
   secret-access-key: ${AWS_SECRET_ACCESS_KEY:}
   region: ${AWS_REGION:}
 
+storage:
+  s3:
+    enabled: ${STORAGE_S3_ENABLED:false}
+
 media:
   bucket: ${MEDIA_BUCKET:}
   prefix:
