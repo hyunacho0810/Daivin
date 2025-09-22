@@ -32,18 +32,22 @@ public class RecordingAppService {
     public RecordingDto uploadRecording(Long interviewId, Long questionId, MultipartFile video) {
         checker.ensureQuestionBelongsToInterview(interviewId, questionId);
 
-        if (video == null || video.isEmpty() || video.getContentType() == null || !video.getContentType().startsWith("video/")) {
+        String ct = (video == null) ? null : video.getContentType();
+        if (video == null || video.isEmpty() || ct == null || !ct.startsWith("video/")) {
             throw new IllegalArgumentException("video is required and must be video/*");
         }
 
-        // 임시 파일 저장 → duration 추출 → 곧바로 삭제
+        // 임시 파일 저장 → duration 추출 → 공유 볼륨 최종 경로로 이동
         Path temp = mediaInfo.saveToTemp(video);
         try {
             long durationMs = mediaInfo.extractDurationMs(temp);
-            long size = Files.size(temp);
-
-            // 향후 S3 업로드 시 사용할 키 (현재는 DB에만 저장)
+            // 최종 저장 경로: /shared/media/recordings/{interviewId}/{questionId}.mp4
             String key = String.format("recordings/%d/%d.mp4", interviewId, questionId);
+            String base = System.getenv().getOrDefault("MEDIA_SHARED_DIR", "/shared/media");
+            Path finalPath = Path.of(base).resolve(key);
+            Files.createDirectories(finalPath.getParent());
+            Files.move(temp, finalPath, StandardCopyOption.REPLACE_EXISTING);
+            long size = Files.size(finalPath);
 
             // upsert by interview_question_id
             QuestionRecordingEntity rec = repo.findByInterviewQuestionId(questionId)
@@ -79,7 +83,8 @@ public class RecordingAppService {
                                                    MultipartFile image, Long posterTimeMs) {
         checker.ensureQuestionBelongsToInterview(interviewId, questionId);
 
-        if (image == null || image.isEmpty() || image.getContentType() == null || !image.getContentType().startsWith("image/")) {
+        String ict = (image == null) ? null : image.getContentType();
+        if (image == null || image.isEmpty() || ict == null || !ict.startsWith("image/")) {
             throw new IllegalArgumentException("image is required and must be image/*");
         }
 

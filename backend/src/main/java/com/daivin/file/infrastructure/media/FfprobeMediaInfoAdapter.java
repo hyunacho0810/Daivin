@@ -20,7 +20,10 @@ public class FfprobeMediaInfoAdapter implements MediaInfoPort {
     @Override
     public Path saveToTemp(MultipartFile video) {
         try {
-            Path temp = Files.createTempFile("upload-", ".mp4");
+            // 공유 볼륨 내 임시 폴더에 저장 (/shared/media/tmp)
+            Path dir = Path.of(System.getenv().getOrDefault("MEDIA_SHARED_DIR", "/shared/media"), "tmp");
+            Files.createDirectories(dir);
+            Path temp = Files.createTempFile(dir, "upload-", ".mp4");
             video.transferTo(temp.toFile());
             return temp;
         } catch (IOException e) {
