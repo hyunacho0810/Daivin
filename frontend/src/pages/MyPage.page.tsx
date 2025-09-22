@@ -250,7 +250,7 @@ function MyPage() {
             {/* 삼성전자 DX 등록하기 */}
             <div
               className="flex flex-col items-center cursor-pointer px-8 py-4 rounded-lg transition-colors bg-gray-100 hover:bg-gray-200 flex-1 max-w-xs"
-              onClick={() => handleCompanyRegister('samsung')}
+              onClick={() => handleCompanyRegister('samsungdx')}
             >
               <div className="w-12 h-12 mb-3 flex items-center justify-center bg-white rounded-full border-2 border-neutral-300">
                 <img
