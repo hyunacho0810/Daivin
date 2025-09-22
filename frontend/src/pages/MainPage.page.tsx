@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Pagination } from "@/components/molecules/Pagination";
 import { Button } from "@/components/atoms/ui/Button";
-import { getInterviews, InterviewRecord, getInterviewTypeInfo } from "../components/features/main/api";
+import { getInterviews, getInterviewTypeInfo } from "../components/features/main/api";
+import type { InterviewRecord } from "../components/features/main/api";
 
 export default function MainPage() {
   // 페이지 상태
