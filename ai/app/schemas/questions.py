@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import List
+from typing import List, Union
 
 class GenerateReq(BaseModel):
     """
@@ -11,7 +11,6 @@ class GenerateReq(BaseModel):
     resume_text: str
     cd: str
     jd: str
-    n_drafts: int = 6       #생성할 문답 총 개수
 
 class Question(BaseModel):
 
@@ -20,7 +19,8 @@ class Question(BaseModel):
     """
     text: str                   #질문 텍스트
     competency: str             #역량 태그(문제해결, 커뮤니케이션 등)
-    source_refs: List[str] = [] #출처 문서 정보
+    # 문자열 태그("exam:ID") 또는 구조화된 참조(dict)를 모두 허용
+    source_refs: List[Union[str, dict]] = [] #출처 문서 정보
 
 
 class GenerateResp(BaseModel):
@@ -29,3 +29,12 @@ class GenerateResp(BaseModel):
     """
     stage1: List[Question]
     final: List[Question]
+
+
+class GenerateAndSessionResp(BaseModel):
+    """
+    응답: 질문 + 세션 정보(ws 접속용)
+    """
+    final: List[Question]
+    session_id: str
+    ws_url: str
