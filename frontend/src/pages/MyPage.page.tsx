@@ -3,28 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { User, FileText, BarChart3 } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/atoms/ui/Button';
-import { http } from '../api/http';
+import { fetchSubmissions, deleteSubmission } from '../components/features/form/api';
+import type { SubmissionItem } from '../components/features/form/type';
 
 // 회사 로고 이미지 import
 import samsungLogo from '../components/atoms/Icon/company_logo/Samsung.png';
 import lgCnsLogo from '../components/atoms/Icon/company_logo/LG_CNS.png';
 import editIcon from '../assets/MyPage/edit.png';
 
-interface SubmissionItem {
-  id: number;
-  title: string;
-  status: 'SUBMITTED' | 'DRAFT';
-  updatedAt: string;
-}
-
-interface SubmissionsResponse {
-  items: SubmissionItem[];
-  pageInfo: {
-    size: number;
-    hasNext: boolean;
-    nextCursor?: string;
-  };
-}
 
 function MyPage() {
   const { user } = useAuth();
@@ -69,8 +55,8 @@ function MyPage() {
     setDeletingIds(prev => new Set([...prev, submissionId]));
 
     try {
-      await http.delete(`/v1/submissions/${submissionId}`);
-      
+      await deleteSubmission(submissionId);
+
       // 성공적으로 삭제되면 목록에서 제거
       setSubmissions(prev => prev.filter(item => item.id !== submissionId));
       
@@ -110,15 +96,15 @@ function MyPage() {
     setError(null);
     
     try {
-      const response = await http.get<SubmissionsResponse>('/v1/submissions?size=2');
-      console.log('더보기 API 응답:', response.data);
-      setSubmissions(response.data.items);
-      const nextCursor = response.data.pageInfo.nextCursor || null;
-      const nextHasNext = response.data.pageInfo.hasNext;
-      
+      const response = await fetchSubmissions({ size: 2 });
+      console.log('더보기 API 응답:', response);
+      setSubmissions(response.items);
+      const nextCursor = response.pageInfo.nextCursor || null;
+      const nextHasNext = response.pageInfo.hasNext;
+
       setCursor(nextCursor);
       setHasNext(nextHasNext);
-      
+
       // 원래 상태 저장
       setOriginalCursor(nextCursor);
       setOriginalHasNext(nextHasNext);
@@ -137,12 +123,13 @@ function MyPage() {
     setLoading(true);
     
     try {
-      const response = await http.get<SubmissionsResponse>(
-        `/v1/submissions?size=2&after=${encodeURIComponent(cursor)}`
-      );
-      setSubmissions(prev => [...prev, ...response.data.items]);
-      setCursor(response.data.pageInfo.nextCursor || null);
-      setHasNext(response.data.pageInfo.hasNext);
+      const response = await fetchSubmissions({
+        size: 2,
+        after: cursor
+      });
+      setSubmissions(prev => [...prev, ...response.items]);
+      setCursor(response.pageInfo.nextCursor || null);
+      setHasNext(response.pageInfo.hasNext);
       setIsExpanded(true);
     } catch (err: any) {
       console.error('Failed to load more submissions:', err);
@@ -344,7 +331,7 @@ function MyPage() {
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-12 bg-white rounded flex items-center justify-center">
                         <img
-                          src={samsungLogo}
+                          src={item.companyId === 1 ? samsungLogo : lgCnsLogo}
                           alt="Company Logo"
                           className="w-8 h-8 object-contain"
                         />
