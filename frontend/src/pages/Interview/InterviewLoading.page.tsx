@@ -1,91 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/atoms/ui';
-// import { useInterviewSetupStore } from '@/stores/interviewSetup.store';
+import { useInterviewSetupStore } from '@/stores/interviewSetup.store';
 import { useInterviewSessionStore } from '@/stores/interviewSession.store';
 import http from '@/api/http';
-
-const useInterviewSetupStore = (() => {
-  // 스토어의 상태를 저장할 변수 (클로저를 이용해 상태 유지)
-  let state = {
-    setupData: {
-      companyId: 1, // 테스트용 데이터
-      interviewType: 0, // 테스트용 데이터
-      details: {
-        title: '프론트엔드 개발자 면접', // 테스트용 데이터
-        jobId: 1, // 테스트용 데이터
-        resumeId: 1, // 테스트용 데이터
-        showTimer: true,
-        showQuestionText: true,
-      },
-    },
-  };
-
-  // 실제 스토어와 동일한 인터페이스를 가진 객체를 반환
-  return {
-    // Zustand의 getState() 메서드를 모방
-    getState: () => ({
-      ...state,
-      setCompany: (companyId: number) => {
-        state.setupData = { ...state.setupData, companyId };
-      },
-      setInterviewType: (interviewType: number) => {
-        state.setupData = { ...state.setupData, interviewType };
-      },
-      setDetails: (patch: object) => {
-        state.setupData = {
-          ...state.setupData,
-          details: {
-            ...state.setupData.details,
-            ...patch,
-          },
-        };
-      },
-      resetSetup: () => {
-        state = {
-          setupData: {
-            companyId: 0,
-            interviewType: 0,
-            details: {
-              title: "",
-              jobId: 0,
-              resumeId: 0,
-              showTimer: false,
-              showQuestionText: false,
-            },
-          },
-        };
-      },
-      // 개발용 목업이므로, 세부 설정이 완료되었다고 가정하고 항상 true를 반환
-      isSetupCompleted: (step: 'company' | 'interviewType' | 'details') => {
-        if (step === 'details') {
-          const d = state.setupData.details;
-          return !!d.title && d.jobId != null && d.resumeId != null;
-        }
-        return true;
-      },
-      getPayload: () => {
-        const { setupData } = state;
-        if (
-          !setupData.companyId ||
-          !setupData.details.jobId ||
-          !setupData.details.resumeId ||
-          !setupData.details.title ||
-          setupData.interviewType == null
-        ) {
-          throw new Error('[Mock] Payload creation failed: Incomplete data');
-        }
-        return {
-          companyId: setupData.companyId,
-          jobId: setupData.details.jobId,
-          formSubmissionId: setupData.details.resumeId,
-          title: setupData.details.title,
-          interviewType: setupData.interviewType,
-        };
-      },
-    }),
-  };
-})();
 
 function InterviewLoadingPage() {
   const navigate = useNavigate();
@@ -100,8 +18,11 @@ function InterviewLoadingPage() {
   useEffect(() => {
     const createInterviewSession = async () => {
       // 스토어에서 직접 상태 및 함수 가져오기
-      const { getPayload, isSetupCompleted } =
+      const { getPayload, isSetupCompleted, setupData } =
         useInterviewSetupStore.getState();
+
+      // 디버깅을 위해 현재 스토어 상태를 콘솔에 출력합니다.
+      console.log('현재 interviewSetup.store 상태:', setupData);
 
       // 방어 로직: 설정이 완료되지 않았다면 API 호출 중단
       if (!isSetupCompleted('details')) {
@@ -119,10 +40,10 @@ function InterviewLoadingPage() {
         const response = await http.post('/v1/interviews', payload);
 
         if (response.status === 200 || response.status === 201) {
-          const { sid, session_token, ws_url } = response.data;
+          const { sid, session_id, ws_url } = response.data;
           setInterviewSession({
             sid,
-            sessionToken: session_token,
+            sessionID: session_id,
             wsUrl: ws_url,
           });
           setIsReady(true);

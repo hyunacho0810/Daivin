@@ -4,14 +4,14 @@ import { persist } from 'zustand/middleware';
 
 type InterviewSessionState = {
   sid?: string;
-  sessionToken?: string;
+  sessionID?: string;
   wsUrl?: string;
 };
 
 type InterviewSessionActions = {
   setInterviewSession: (session: {
     sid: string;
-    sessionToken: string;
+    sessionID: string;
     wsUrl: string;
   }) => void;
   resetInterviewSession: () => void;
@@ -19,7 +19,7 @@ type InterviewSessionActions = {
 
 const initialState: InterviewSessionState = {
   sid: undefined,
-  sessionToken: undefined,
+  sessionID: undefined,
   wsUrl: undefined,
 };
 
@@ -32,7 +32,7 @@ const useInterviewSessionStore = create<
       setInterviewSession: (session) =>
         set({
           sid: session.sid,
-          sessionToken: session.sessionToken,
+          sessionID: session.sessionID,
           wsUrl: session.wsUrl,
         }),
       resetInterviewSession: () => set(initialState),

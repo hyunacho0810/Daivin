@@ -1,7 +1,7 @@
 // pages/Interview/Interview.page.tsx
 
 // 기본 React 및 React Native 라이브러리
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 // 서드파티 라이브러리
 import { useNavigate } from "react-router-dom";
@@ -20,54 +20,122 @@ function InterviewPage() {
   const navigate = useNavigate();
 
   // Zustand 스토어에서 세션 정보 가져오기
-  const { sid, sessionToken, wsUrl } = useInterviewSessionStore();
+  const { sid, sessionID, wsUrl } = useInterviewSessionStore();
   
   // 상태 관리
   const [totalSeconds, setTotalSeconds] = useState(0);
   const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
   const [currentQuestion, setCurrentQuestion] = useState("면접관의 질문을 기다리고 있습니다...");
-  
-  // 웹소켓 연결
+
+  // 오디오 스트리밍 재생을 위한 Ref
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const audioQueueRef = useRef<AudioBuffer[]>([]);
+  const isPlayingRef = useRef(false);
+  const nextPlayTimeRef = useRef(0);
+
+  // 웹소켓 및 오디오 스트리밍 처리
   useEffect(() => {
-    if (!wsUrl || !sid || !sessionToken) {
+    if (!wsUrl || !sid || !sessionID) {
       console.error('웹소켓 연결 정보가 없습니다.');
-      // TODO: 에러 처리 페이지로 이동
-      // navigate('/error'); 
+      // navigate('/error');
       return;
     }
 
-    const websocketUrl = `${import.meta.env.VITE_WS_URL}${wsUrl}`;
-    const ws = new WebSocket(websocketUrl);
-
-    ws.onopen = () => {
-      console.log('웹소켓 연결 성공');
-    };
-
-    ws.onmessage = (event) => {
-      console.log('메시지 수신:', event.data);
-      try {
-        const message = JSON.parse(event.data);
-        // 서버로부터 받은 메시지 처리 (예: 다음 질문)
-        if (message.type === 'question' && message.data?.content) {
-          setCurrentQuestion(message.data.content);
-        }
-      } catch (error) {
-        console.error("메시지 파싱 오류:", error)
+    // 오디오 컨텍스트 초기화 함수
+    const initializeAudioContext = () => {
+      if (!audioContextRef.current) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const context = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
+        audioContextRef.current = context;
+        nextPlayTimeRef.current = context.currentTime;
       }
     };
 
-    ws.onerror = (error) => {
-      console.error('웹소켓 에러:', error);
+    // 오디오 큐를 처리하여 버퍼를 순차적으로 재생하는 함수
+    const schedulePlayback = () => {
+      if (isPlayingRef.current || audioQueueRef.current.length === 0 || !audioContextRef.current) {
+        return;
+      }
+
+      isPlayingRef.current = true;
+      const audioContext = audioContextRef.current;
+      const now = audioContext.currentTime;
+
+      if (nextPlayTimeRef.current < now) {
+        nextPlayTimeRef.current = now;
+      }
+
+      const source = audioContext.createBufferSource();
+      const buffer = audioQueueRef.current.shift()!;
+      source.buffer = buffer;
+      source.connect(audioContext.destination);
+      source.start(nextPlayTimeRef.current);
+      nextPlayTimeRef.current += buffer.duration;
+
+      source.onended = () => {
+        isPlayingRef.current = false;
+        schedulePlayback();
+      };
     };
 
-    ws.onclose = () => {
-      console.log('웹소켓 연결 종료');
+    // Base64 오디오 청크를 디코딩하고 큐에 추가하는 함수
+    const processAudioChunk = (base64: string) => {
+      initializeAudioContext();
+      const audioContext = audioContextRef.current!;
+
+      const binaryString = window.atob(base64);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+
+      const pcmData = new Int16Array(bytes.buffer);
+      const frameCount = pcmData.length;
+      const audioBuffer = audioContext.createBuffer(1, frameCount, 24000);
+      const channelData = audioBuffer.getChannelData(0);
+
+      for (let i = 0; i < frameCount; i++) {
+        channelData[i] = pcmData[i] / 32768.0;
+      }
+
+      audioQueueRef.current.push(audioBuffer);
+      schedulePlayback();
     };
 
+    // 웹소켓 연결 설정
+    const websocketUrl = `ws://localhost:8000${wsUrl}`;
+    const ws = new WebSocket(websocketUrl);
+
+    ws.onopen = () => console.log('웹소켓 연결 성공');
+    ws.onerror = (error) => console.error('웹소켓 에러:', error);
+    ws.onclose = () => console.log('웹소켓 연결 종료');
+
+    ws.onmessage = (event) => {
+      try {
+        const message = JSON.parse(event.data);
+        if (message.type === 'question' && message.data?.content) {
+          setCurrentQuestion(message.data.content);
+        } else if (message.type === 'audio_chunk' && message.base64) {
+          processAudioChunk(message.base64);
+        }
+      } catch (error) {
+        console.error("메시지 처리 중 오류 발생:", error);
+      }
+    };
+
+    // 클린업
     return () => {
       ws.close();
+      if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+        audioContextRef.current.close();
+      }
+      audioContextRef.current = null;
+      audioQueueRef.current = [];
+      isPlayingRef.current = false;
+      nextPlayTimeRef.current = 0;
     };
-  }, [sid, sessionToken, wsUrl, navigate]);
+  }, [sid, sessionID, wsUrl, navigate]);
 
   // 타이머
   useEffect(() => {
