@@ -1,62 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import http from '../api/http';
+import { createForm, fetchSubmission, saveDraft, submitForm } from '../components/features/form/api';
+import type {
+  FormDataAPI,
+  FormValues,
+  DynamicFields,
+  Section,
+  Question
+} from '../components/features/form/type';
 
-interface Section {
-  id: number;
-  title: string;
-  position: number;
-}
-
-interface Question {
-  id: number;
-  sectionId: number;
-  keySlug: string;
-  label: string;
-  inputType: 'SHORT_TEXT' | 'LONG_TEXT' | 'SELECT';
-  required: boolean;
-  position: number;
-  placeholder: string | null;
-  options: string[] | null;
-  answer?: {
-    isBlank: boolean;
-    text: string | null;
-    number: number | null;
-    date: string | null;
-    json: string | null;
-  };
-}
-
-interface FormData {
-  company?: {
-    keySlug: string;
-    name: string | null;
-  };
-  form: {
-    formVersionId?: number;
-    formTitle?: string;
-    id?: number;
-    title?: string;
-  };
-  submission: {
-    id: number;
-    status?: string;
-    createdAt: string;
-    updatedAt?: string;
-    submittedAt?: string;
-  };
-  sections: Section[];
-  questions: Question[];
-}
-
-interface FormValues {
-  [key: string]: string | string[];
-}
-
-// 동적 필드 관리를 위한 인터페이스
-interface DynamicFields {
-  [key: string]: string[];
-}
 
 function FormPage() {
   const { companySlug, submissionId } = useParams<{ 
@@ -64,7 +16,7 @@ function FormPage() {
     submissionId?: string; 
   }>();
   const navigate = useNavigate();
-  const [formData, setFormData] = useState<FormData | null>(null);
+  const [formData, setFormData] = useState<FormDataAPI | null>(null);
   const [formValues, setFormValues] = useState<FormValues>({});
   const [dynamicFields, setDynamicFields] = useState<DynamicFields>({});
   const [loading, setLoading] = useState(true);
@@ -76,35 +28,35 @@ function FormPage() {
     const fetchFormData = async () => {
       try {
         setLoading(true);
-        let response;
+        let responseData: FormDataAPI;
 
         if (submissionId) {
           // 기존 이력서 조회 모드
           setIsViewMode(true);
-          response = await http.get(`/v1/submissions/${submissionId}`);
+          responseData = await fetchSubmission(submissionId);
         } else if (companySlug) {
           // 새 이력서 작성 모드
           setIsViewMode(false);
-          response = await http.post(`/v1/forms/${companySlug}`);
+          responseData = await createForm(companySlug);
         } else {
           setError('잘못된 접근입니다.');
           return;
         }
 
-        setFormData(response.data);
+        setFormData(responseData);
 
         // 초기 폼 값 설정
         const initialValues: FormValues = {};
         const initialDynamicFields: DynamicFields = {};
         
-        response.data.questions.forEach((question: Question) => {
+        responseData.questions.forEach((question: Question) => {
           // 회사 키슬러그 가져오기 (조회 모드에서는 companySlug가 없으므로)
-          const currentCompanySlug = submissionId ? 
-            response.data.form?.formTitle?.toLowerCase().includes('삼성') ? 'samsung' : 'lg-cns' :
+          const currentCompanySlug = submissionId ?
+            responseData.form?.formTitle?.toLowerCase().includes('삼성') ? 'samsung' : 'lg-cns' :
             companySlug;
 
           // 삼성의 section 2에서 처음 두 질문인지 확인
-          const isSection2 = response.data.sections.find((s: Section) => s.id === question.sectionId)?.position === 2;
+          const isSection2 = responseData.sections.find((s: Section) => s.id === question.sectionId)?.position === 2;
           const isSamsung = currentCompanySlug?.toLowerCase() === 'samsung';
           const questionPosition = question.position;
           
@@ -258,17 +210,9 @@ function FormPage() {
 
       console.log('임시저장 요청 데이터:', { answers });
 
-      const response = await http.put(
-        `/v1/submissions/${formData.submission.id}/draft`,
-        { answers }
-      );
-
-      if (response.status === 200) {
-        alert('임시저장되었습니다.');
-        navigate('/mypage');
-      } else {
-        alert('임시저장에 실패했습니다.');
-      }
+      await saveDraft(formData.submission.id, { answers });
+      alert('임시저장되었습니다.');
+      navigate('/mypage');
     } catch (err: any) {
       console.error('임시저장 실패:', err);
       const errorMessage =
@@ -324,17 +268,9 @@ function FormPage() {
 
       console.log('저장 요청 데이터:', { answers });
 
-      const response = await http.put(
-        `/v1/submissions/${formData.submission.id}/submit`,
-        { answers }
-      );
-
-      if (response.status === 200) {
-        alert('저장되었습니다.');
-        navigate('/mypage');
-      } else {
-        alert('저장에 실패했습니다.');
-      }
+      await submitForm(formData.submission.id, { answers });
+      alert('저장되었습니다.');
+      navigate('/mypage');
     } catch (err: any) {
       console.error('저장 실패:', err);
       let errorMessage = '저장에 실패했습니다.';
@@ -605,14 +541,14 @@ function FormPage() {
       </div>
 
       {/* 고정 하단 버튼 */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-6 py-4">
-        <div className="max-w-4xl mx-auto">
+      <div className="fixed bottom-0 left-0 right-0 bg-transparent px-6 py-4">
+        <div className="max-w-4xl mx-auto flex justify-center">
           <button
             onClick={isAtBottom ? handleSave : handleTempSave}
-            className={`w-full py-4 rounded-lg font-semibold text-lg transition-colors cursor-pointer ${
+            className={`w-1/3 py-4 rounded-lg font-semibold text-lg transition-colors cursor-pointer ${
               isAtBottom
                 ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg'
-                : 'bg-gray-200 hover:bg-gray-300 text-gray-700 border border-gray-300'
+                : 'bg-gray-700 hover:bg-gray-300 text-white border border-gray-700'
             }`}
           >
             {isAtBottom ? '저장하기' : '임시저장'}
