@@ -1,14 +1,15 @@
 package com.daivin.file.application;
 
-// application/RecordingAppService.java
-
 import com.daivin.file.domain.InterviewQuestionChecker;
+import com.daivin.file.domain.port.ObjectStoragePort;
 import com.daivin.file.domain.port.MediaInfoPort;
+import com.daivin.file.domain.port.ThumbnailExtractorPort;
 import com.daivin.file.domain.port.QuestionRecordingRepository;
 import com.daivin.file.infrastructure.persistence.entity.QuestionRecordingEntity;
 import com.daivin.file.presentation.dto.RecordingDto;
 import com.daivin.file.presentation.dto.UploadThumbnailResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -24,6 +25,17 @@ public class RecordingAppService {
     private final InterviewQuestionChecker checker;
     private final MediaInfoPort mediaInfo;
     private final QuestionRecordingRepository repo;
+    private final ObjectStoragePort objectStorage;
+    private final ThumbnailExtractorPort thumbnailExtractor;
+
+    @Value("${media.bucket}")
+    private String mediaBucket;
+
+    @Value("${media.prefix.recordings:recordings}")
+    private String recordingsPrefix;
+
+    @Value("${media.prefix.thumbnails:thumbnails}")
+    private String thumbnailsPrefix;
 
     private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
@@ -39,15 +51,28 @@ public class RecordingAppService {
 
         // 임시 파일 저장 → duration 추출 → 공유 볼륨 최종 경로로 이동
         Path temp = mediaInfo.saveToTemp(video);
+        Path thumbTemp = null;
         try {
             long durationMs = mediaInfo.extractDurationMs(temp);
-            // 최종 저장 경로: /shared/media/recordings/{interviewId}/{questionId}.mp4
-            String key = String.format("recordings/%d/%d.mp4", interviewId, questionId);
+            // 최종 저장 경로: /shared/media/{recordingsPrefix}/{interviewId}/{questionId}.mp4
+            String key = String.format("%s/%d/%d.mp4", recordingsPrefix, interviewId, questionId);
             String base = System.getenv().getOrDefault("MEDIA_SHARED_DIR", "/shared/media");
             Path finalPath = Path.of(base).resolve(key);
             Files.createDirectories(finalPath.getParent());
             Files.move(temp, finalPath, StandardCopyOption.REPLACE_EXISTING);
             long size = Files.size(finalPath);
+
+            // S3 업로드 (동기)
+            if (mediaBucket == null || mediaBucket.isBlank()) {
+                throw new IllegalStateException("media.bucket is not configured");
+            }
+            objectStorage.putObject(mediaBucket, key, finalPath, "video/mp4", size);
+
+            // 썸네일 추출 → 업로드 → 로컬 썸네일 삭제
+            thumbTemp = thumbnailExtractor.extractFirstFrameToTemp(finalPath);
+            String thumbKey = String.format("%s/%d/%d.jpg", thumbnailsPrefix, interviewId, questionId);
+            long thumbSize = Files.size(thumbTemp);
+            objectStorage.putObject(mediaBucket, thumbKey, thumbTemp, "image/jpeg", thumbSize);
 
             // upsert by interview_question_id
             QuestionRecordingEntity rec = repo.findByInterviewQuestionId(questionId)
@@ -57,6 +82,7 @@ public class RecordingAppService {
             rec.setFileSize(size);
             rec.setContentType("video/mp4");
             rec.setDurationMs(durationMs);
+            rec.setThumbnailKey(thumbKey);
 
             rec = repo.save(rec);
 
@@ -74,6 +100,9 @@ public class RecordingAppService {
             throw new RuntimeException("failed to process video", e);
         } finally {
             mediaInfo.cleanupTemp(temp);
+            if (thumbTemp != null) {
+                try { Files.deleteIfExists(thumbTemp); } catch (Exception ignore) {}
+            }
         }
     }
 

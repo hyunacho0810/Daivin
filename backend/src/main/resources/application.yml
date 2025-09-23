@@ -54,6 +54,10 @@ aws:
   secret-access-key: ${AWS_SECRET_ACCESS_KEY:}
   region: ${AWS_REGION:}
 
+storage:
+  s3:
+    enabled: ${STORAGE_S3_ENABLED:false}
+
 media:
   bucket: ${MEDIA_BUCKET:}
   prefix:
@@ -64,6 +68,9 @@ cloudfront:
   key-pair-id: ${CF_KEY_PAIR_ID:}
   distribution-domain: ${CF_DIST_DOMAIN:}
   private-key-base64: ${CF_PRIVATE_KEY_B64:}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
 
 
 

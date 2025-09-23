@@ -56,7 +56,7 @@ function FormPage() {
             companySlug;
 
           // 삼성의 section 2에서 처음 두 질문인지 확인
-          const isSection2 = responseData.sections.find((s: Section) => s.id === question.sectionId)?.position === 2;
+          const isSection2 = (responseData.sections.find((s: Section) => s.id === question.sectionId)?.position ?? 0) === 2;
           const isSamsung = currentCompanySlug?.toLowerCase().includes('samsung');
           const questionPosition = question.position;
           
@@ -165,17 +165,17 @@ function FormPage() {
   // 동적 필드인지 확인하는 함수
   const isDynamicField = (question: Question): boolean => {
     if (!formData) return false;
-
+    
     // 회사 키슬러그 가져오기
-    const currentCompanySlug = submissionId ?
-      (formData.form?.formTitle?.toLowerCase().includes('삼성') ? 'samsung' :
+    const currentCompanySlug = submissionId ? 
+      (formData.form?.formTitle?.toLowerCase().includes('삼성') ? 'samsung' : 
        formData.company?.keySlug || 'unknown') :
       companySlug;
 
     const isSection2 = (formData.sections.find((s: Section) => s.id === question.sectionId)?.position ?? 0) === 2;
-    const isSamsung = currentCompanySlug?.toLowerCase().includes('samsung');
+    const isSamsung = currentCompanySlug?.toLowerCase().includes('samsung') ?? false;
     const result = isSamsung && isSection2 && (question.position === 1 || question.position === 2);
-
+    
     return result;
   };
 
@@ -428,7 +428,7 @@ function FormPage() {
       if (!formData?.company?.keySlug) return formData?.form?.title || '';
       
       const currentCompanySlug = formData.company.keySlug.toLowerCase();
-      if (currentCompanySlug === 'samsung') return '삼성전자 DX 이력서 등록';
+      if (currentCompanySlug.includes('samsung')) return '삼성전자-DX부문 이력서 등록';
       if (currentCompanySlug === 'lg-cns') return 'LG CNS 이력서 등록';
       return `${formData.company.name || formData.company.keySlug} 이력서 등록`;
     }

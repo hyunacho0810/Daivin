@@ -3,9 +3,12 @@ package com.daivin.interview.presentation;
 import com.daivin.interview.application.InterviewCommandService;
 import com.daivin.interview.application.InterviewSeedService;
 import com.daivin.interview.application.InterviewAnswerService;
+import com.daivin.interview.application.InterviewListService;
+import com.daivin.interview.application.InterviewAnalysisService;
 import com.daivin.interview.domain.QuestionOrigin;
 import com.daivin.interview.presentation.dto.CreateInterviewRequest;
 import com.daivin.interview.presentation.dto.CreateInterviewResponse;
+import com.daivin.interview.presentation.dto.InterviewListItemResponse;
 import com.daivin.security.UserPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -20,11 +23,15 @@ public class InterviewController {
     private final InterviewCommandService commandService;
     private final InterviewSeedService seedService;
     private final InterviewAnswerService answerService;
+    private final InterviewListService listService;
+    private final InterviewAnalysisService analysisService;
 
-    public InterviewController(InterviewCommandService commandService, InterviewSeedService seedService, InterviewAnswerService answerService) {
+    public InterviewController(InterviewCommandService commandService, InterviewSeedService seedService, InterviewAnswerService answerService, InterviewListService listService, InterviewAnalysisService analysisService) {
         this.commandService = commandService;
         this.seedService = seedService;
         this.answerService = answerService;
+        this.listService = listService;
+        this.analysisService = analysisService;
     }
 
     /**
@@ -88,6 +95,31 @@ public class InterviewController {
         QuestionOrigin og = "SEED".equalsIgnoreCase(origin) ? QuestionOrigin.SEED : QuestionOrigin.FOLLOWUP;
         answerService.submitAnswer(sessionId, userId, questionText, video, position, og, parentQuestionId);
         return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED).build();
+    }
+
+    @GetMapping("/interviews")
+    public ResponseEntity<java.util.List<InterviewListItemResponse>> list(
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        Long userId = principal.getUserId();
+        var items = listService.listForUser(userId);
+        return ResponseEntity.ok(items);
+    }
+
+    /**
+     * ④ 면접 종료 → FastAPI 종합 분석 트리거
+     * POST /v1/interviews/{sid}/analyze
+     * 반환: { task_id: "..." }
+     */
+    @PostMapping("/interviews/{sid}/analyze")
+    public ResponseEntity<java.util.Map<String, Object>> analyze(
+            @PathVariable("sid") String sid,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        java.util.UUID sessionId = java.util.UUID.fromString(sid);
+        Long userId = principal.getUserId();
+        var result = analysisService.triggerAnalyze(sessionId, userId);
+        return ResponseEntity.ok(result);
     }
 }
 

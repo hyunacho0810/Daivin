@@ -94,8 +94,8 @@ def analyze_interview(self, interview_data: dict):
         logger.info(f"분석 태스크 완료: task_id={self.request.id}")
 
         # --- 테스트용 파일 저장 ---
-        if interview_id != "N/A":
-            save_result_to_file(interview_id, result)
+        # if interview_id != "N/A":
+        #     save_result_to_file(interview_id, result)
         # -------------------------
 
         # --- Redis 큐에 결과 발행 ---

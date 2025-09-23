@@ -25,6 +25,17 @@ public class JdbcCompanyQueryRepository implements CompanyQueryRepository {
             throw new IllegalArgumentException("Company not found: " + companyId);
         });
     }
+
+    @Override
+    public String getCompanyValues(Long companyId) {
+        String sql = "select company_values from companies where id = ?";
+        return jdbc.query(sql, ps -> ps.setLong(1, companyId), rs -> {
+            if (rs.next()) {
+                return rs.getString("company_values");
+            }
+            throw new IllegalArgumentException("Company not found: " + companyId);
+        });
+    }
 }
 
 

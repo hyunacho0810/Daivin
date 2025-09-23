@@ -34,6 +34,11 @@ public class JpaInterviewRepositoryImpl implements InterviewRepository {
                 .getResultList();
         return list.stream().findFirst();
     }
+
+    public Optional<Interview> findById(Long id) {
+        Interview e = em.find(Interview.class, id);
+        return Optional.ofNullable(e);
+    }
 }
 
 
