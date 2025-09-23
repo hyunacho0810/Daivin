@@ -1,7 +1,6 @@
 package com.daivin.interview.application;
 
 import com.daivin.catalog.query.CompanyQueryRepository;
-import com.daivin.catalog.query.FormQueryRepository;
 import com.daivin.interview.domain.Job;
 import com.daivin.interview.domain.JobRepository;
 import com.daivin.submission.application.SubmissionQueryService;
@@ -19,7 +18,6 @@ import java.util.stream.Collectors;
 public class InterviewSeedService {
 
     private final SubmissionQueryService submissionQueryService;
-    private final FormQueryRepository formQueryRepository;
     private final CompanyQueryRepository companyQueryRepository;
     private final JobRepository jobRepository;
     private final ExternalQuestionClient externalQuestionClient;
