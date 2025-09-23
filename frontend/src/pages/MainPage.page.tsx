@@ -343,7 +343,7 @@ export default function MainPage() {
                   className="border rounded-lg overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow cursor-pointer"
                   onClick={() => {
                     if (record.status === 'COMPLETED') {
-                      navigate(`/report/${record.id}/overall-report`);
+                      navigate(`/report/${record.id}`);
                     } else {
                       setShowModal(true);
                     }
