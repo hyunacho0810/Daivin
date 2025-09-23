@@ -217,30 +217,43 @@ class ChromaVS:
     # ✅ free=1 기출을 간편히 가져오기
     def get_free_questions(self, company_id: str, interview_type: int, k: int = 2) -> list[dict]:
         base_filters = {"company_id": company_id, "interview_type": int(interview_type), "free": 1}
-        # 점진적 완화: 회사+직무+유형 → 회사+유형 → 회사만 → free만
-
- 
-        queries = ["질문", "상황", "경험", "가치관"]
-        pool: dict[str, dict] = {}
-        for q in queries:
+        
+        # 단순하게 free=1인 모든 질문을 가져오기
+        try:
+            # ChromaDB의 get 메서드를 사용해서 필터만으로 모든 문서 가져오기
+            where = self._build_where(base_filters)
+            res = self.exams.get(
+                where=where,
+                include=["documents", "metadatas"],
+                limit=max(k * 10, 50)  # 충분한 수의 질문을 가져오기
+            )
+            
+            if not res or not res.get("ids"):
+                return []
+            
+            # 결과를 hits 형식으로 변환
+            hits = []
+            for i in range(len(res["ids"])):
+                hits.append({
+                    "id": res["ids"][i],
+                    "text": res["documents"][i] if res.get("documents") else "",
+                    "meta": res["metadatas"][i] if res.get("metadatas") else {},
+                    "distance": 0.0  # get 메서드는 거리 정보를 제공하지 않음
+                })
+                
+        except Exception as e:
+            # fallback: 기존 검색 방식 사용
             try:
-                hits = self.search_exam_bank(query=q, filters=base_filters, k=max(k * 3, 6))
+                hits = self.search_exam_bank(query="질문", filters=base_filters, k=max(k * 10, 50))
             except Exception:
                 hits = []
-            for h in hits:
-                if h["id"] not in pool:
-                    pool[h["id"]] = h
-            if len(pool) >= k:
-                break
-        uniq = list(pool.values())
-        # 유사도 기준으로 정렬하되, 상위 풀에서 무작위 샘플링하여 다양성 확보
-        uniq.sort(key=lambda x: x.get("distance", 1.0))
-        if not uniq:
+        
+        if not hits:
             return []
-        top_pool_size = max(k * 4, 12)
-        top_pool = uniq[:top_pool_size]
-        sample_n = min(k, len(top_pool))
-        return random.sample(top_pool, k=sample_n)
+        
+        # 무작위로 k개 선택하여 다양성 확보
+        sample_n = min(k, len(hits))
+        return random.sample(hits, k=sample_n)
 
     def get_exam_by_id(self, exam_id: str):
         res = self.exams.get(ids=[exam_id])
