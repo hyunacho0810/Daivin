@@ -1,24 +1,33 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { Pagination } from "@/components/molecules/Pagination";
-import { Button } from "@/components/atoms/ui/Button";
-import { getInterviews, getInterviewTypeInfo } from "../components/features/main/api";
-import type { InterviewRecord } from "../components/features/main/api";
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Pagination } from '@/components/molecules/Pagination';
+import { Button } from '@/components/atoms/ui/Button';
+import {
+  getInterviews,
+  getInterviewTypeInfo,
+} from '../components/features/main/api';
+import type { InterviewRecord } from '../components/features/main/api';
+import { useInterviewSetupStore } from '@/stores/interviewSetup.store';
 
 export default function MainPage() {
+  // store 상태
+  const resetSetup = useInterviewSetupStore((s) => s.resetSetup);
+
   // 페이지 상태
   const [page, setPage] = useState(1);
   const [interviews, setInterviews] = useState<InterviewRecord[]>([]);
-  const [filteredInterviews, setFilteredInterviews] = useState<InterviewRecord[]>([]);
+  const [filteredInterviews, setFilteredInterviews] = useState<
+    InterviewRecord[]
+  >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
-  
+
   // 필터 및 정렬 상태
   const [sortBy, setSortBy] = useState<'date' | 'name' | 'score'>('date');
   const [selectedCompany, setSelectedCompany] = useState<string>('전체');
   const [showCompanyDropdown, setShowCompanyDropdown] = useState(false);
-  
+
   const navigate = useNavigate();
 
   // 페이지 크기
@@ -28,110 +37,110 @@ export default function MainPage() {
   // 현재 페이지에 표시할 데이터
   const currentPageData = filteredInterviews.slice(
     (page - 1) * pageSize,
-    page * pageSize
+    page * pageSize,
   );
 
   // 더미 데이터 (개발용)
   const dummyData: InterviewRecord[] = [
     {
-      id: "1",
-      title: "삼성전자 소프트웨어 엔지니어 면접",
-      date: "2024.03.15",
+      id: '1',
+      title: '삼성전자 소프트웨어 엔지니어 면접',
+      date: '2024.03.15',
       thumbnailUrl: undefined,
-      companyName: "Samsung Electronics",
-      jobName: "소프트웨어 엔지니어",
+      companyName: 'Samsung Electronics',
+      jobName: '소프트웨어 엔지니어',
       interviewType: 0,
       formSubmissionId: 456,
-      status: "COMPLETED"
+      status: 'COMPLETED',
     },
     {
-      id: "2",
-      title: "LG CNS 백엔드 개발자 면접",
-      date: "2024.03.12",
+      id: '2',
+      title: 'LG CNS 백엔드 개발자 면접',
+      date: '2024.03.12',
       thumbnailUrl: undefined,
-      companyName: "LG CNS",
-      jobName: "백엔드 개발자",
+      companyName: 'LG CNS',
+      jobName: '백엔드 개발자',
       interviewType: 1,
       formSubmissionId: 455,
-      status: "UPLOADED"
+      status: 'UPLOADED',
     },
     {
-      id: "3",
-      title: "네이버 프론트엔드 개발자 면접",
-      date: "2024.03.10",
+      id: '3',
+      title: '네이버 프론트엔드 개발자 면접',
+      date: '2024.03.10',
       thumbnailUrl: undefined,
-      companyName: "Naver",
-      jobName: "프론트엔드 개발자",
+      companyName: 'Naver',
+      jobName: '프론트엔드 개발자',
       interviewType: 0,
       formSubmissionId: 454,
-      status: "COMPLETED"
+      status: 'COMPLETED',
     },
     {
-      id: "4",
-      title: "삼성전자 소프트웨어 엔지니어 면접",
-      date: "2024.03.15",
+      id: '4',
+      title: '삼성전자 소프트웨어 엔지니어 면접',
+      date: '2024.03.15',
       thumbnailUrl: undefined,
-      companyName: "Samsung Electronics",
-      jobName: "소프트웨어 엔지니어",
+      companyName: 'Samsung Electronics',
+      jobName: '소프트웨어 엔지니어',
       interviewType: 0,
       formSubmissionId: 453,
-      status: "UPLOADED"
+      status: 'UPLOADED',
     },
     {
-      id: "5",
-      title: "LG CNS 백엔드 개발자 면접",
-      date: "2024.03.12",
+      id: '5',
+      title: 'LG CNS 백엔드 개발자 면접',
+      date: '2024.03.12',
       thumbnailUrl: undefined,
-      companyName: "LG CNS",
-      jobName: "백엔드 개발자",
+      companyName: 'LG CNS',
+      jobName: '백엔드 개발자',
       interviewType: 1,
       formSubmissionId: 452,
-      status: "COMPLETED"
+      status: 'COMPLETED',
     },
     {
-      id: "6",
-      title: "네이버 프론트엔드 개발자 면접",
-      date: "2024.03.10",
+      id: '6',
+      title: '네이버 프론트엔드 개발자 면접',
+      date: '2024.03.10',
       thumbnailUrl: undefined,
-      companyName: "Naver",
-      jobName: "프론트엔드 개발자",
+      companyName: 'Naver',
+      jobName: '프론트엔드 개발자',
       interviewType: 0,
       formSubmissionId: 451,
-      status: "UPLOADED"
+      status: 'UPLOADED',
     },
     {
-      id: "7",
-      title: "삼성전자 소프트웨어 엔지니어 면접",
-      date: "2024.03.15",
+      id: '7',
+      title: '삼성전자 소프트웨어 엔지니어 면접',
+      date: '2024.03.15',
       thumbnailUrl: undefined,
-      companyName: "Samsung Electronics",
-      jobName: "소프트웨어 엔지니어",
+      companyName: 'Samsung Electronics',
+      jobName: '소프트웨어 엔지니어',
       interviewType: 0,
       formSubmissionId: 450,
-      status: "COMPLETED"
+      status: 'COMPLETED',
     },
     {
-      id: "8",
-      title: "LG CNS 백엔드 개발자 면접",
-      date: "2024.03.12",
+      id: '8',
+      title: 'LG CNS 백엔드 개발자 면접',
+      date: '2024.03.12',
       thumbnailUrl: undefined,
-      companyName: "LG CNS",
-      jobName: "백엔드 개발자",
+      companyName: 'LG CNS',
+      jobName: '백엔드 개발자',
       interviewType: 1,
       formSubmissionId: 449,
-      status: "UPLOADED"
+      status: 'UPLOADED',
     },
     {
-      id: "9",
-      title: "네이버 프론트엔드 개발자 면접",
-      date: "2024.03.10",
+      id: '9',
+      title: '네이버 프론트엔드 개발자 면접',
+      date: '2024.03.10',
       thumbnailUrl: undefined,
-      companyName: "Naver",
-      jobName: "프론트엔드 개발자",
+      companyName: 'Naver',
+      jobName: '프론트엔드 개발자',
       interviewType: 0,
       formSubmissionId: 448,
-      status: "COMPLETED"
-    }
+      status: 'COMPLETED',
+    },
   ];
 
   // 컴포넌트 마운트 시 면접 데이터 로드
@@ -150,7 +159,7 @@ export default function MainPage() {
 
     // 회사 필터링
     if (selectedCompany !== '전체') {
-      filtered = filtered.filter(interview => {
+      filtered = filtered.filter((interview) => {
         const typeInfo = getInterviewTypeInfo(interview.companyName);
         return typeInfo.label === selectedCompany;
       });
@@ -160,13 +169,19 @@ export default function MainPage() {
     filtered.sort((a, b) => {
       if (sortBy === 'date') {
         // 날짜 기준 내림차순 (최신순)
-        return new Date(b.date.replace(/\./g, '-')).getTime() - new Date(a.date.replace(/\./g, '-')).getTime();
+        return (
+          new Date(b.date.replace(/\./g, '-')).getTime() -
+          new Date(a.date.replace(/\./g, '-')).getTime()
+        );
       } else if (sortBy === 'name') {
         // 이름 기준 오름차순
         return a.title.localeCompare(b.title, 'ko');
       } else {
         // 점수순 (아직 미구현이므로 날짜순으로 대체)
-        return new Date(b.date.replace(/\./g, '-')).getTime() - new Date(a.date.replace(/\./g, '-')).getTime();
+        return (
+          new Date(b.date.replace(/\./g, '-')).getTime() -
+          new Date(a.date.replace(/\./g, '-')).getTime()
+        );
       }
     });
 
@@ -191,7 +206,8 @@ export default function MainPage() {
   };
 
   const handleStartInterview = () => {
-    navigate("/interview/setup/company");
+    resetSetup();
+    navigate('/interview/setup/company');
   };
 
   const handleRefresh = () => {
@@ -285,13 +301,18 @@ export default function MainPage() {
               className="rounded-4xl flex items-center gap-2"
             >
               기업
-              <svg 
+              <svg
                 className={`w-4 h-4 transition-transform ${showCompanyDropdown ? 'rotate-180' : ''}`}
-                fill="none" 
-                stroke="currentColor" 
+                fill="none"
+                stroke="currentColor"
                 viewBox="0 0 24 24"
               >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M19 9l-7 7-7-7"
+                />
               </svg>
             </Button>
 
@@ -302,7 +323,9 @@ export default function MainPage() {
                     <button
                       key={company}
                       className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 ${
-                        selectedCompany === company ? 'bg-gray-100 font-medium' : ''
+                        selectedCompany === company
+                          ? 'bg-gray-100 font-medium'
+                          : ''
                       }`}
                       onClick={() => {
                         setSelectedCompany(company);
@@ -324,8 +347,19 @@ export default function MainPage() {
             onClick={handleRefresh}
             className="flex items-center gap-2 text-gray-600"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="w-4 h-4">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              strokeWidth="1.5"
+              stroke="currentColor"
+              className="w-4 h-4"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"
+              />
             </svg>
             필터 초기화
           </Button>
@@ -335,7 +369,7 @@ export default function MainPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
           {currentPageData.map((record) => {
             const typeInfo = getInterviewTypeInfo(record.companyName);
-            
+
             return (
               <div key={record.id} className="relative">
                 {/* 면접 카드 */}
@@ -352,8 +386,8 @@ export default function MainPage() {
                   {/* 썸네일 영역 */}
                   <div className="aspect-video bg-gray-100 relative">
                     {record.thumbnailUrl ? (
-                      <img 
-                        src={record.thumbnailUrl} 
+                      <img
+                        src={record.thumbnailUrl}
                         alt={record.title}
                         className="w-full h-full object-cover"
                       />
@@ -394,9 +428,11 @@ export default function MainPage() {
         {/* 빈 상태 */}
         {filteredInterviews.length === 0 && interviews.length > 0 && (
           <div className="text-center py-12">
-            <p className="text-gray-500 mb-4">선택한 조건에 맞는 면접 기록이 없습니다</p>
-            <Button 
-              variant="outline" 
+            <p className="text-gray-500 mb-4">
+              선택한 조건에 맞는 면접 기록이 없습니다
+            </p>
+            <Button
+              variant="outline"
               onClick={() => {
                 setSelectedCompany('전체');
                 setSortBy('date');
@@ -411,9 +447,7 @@ export default function MainPage() {
         {interviews.length === 0 && (
           <div className="text-center py-12">
             <p className="text-gray-500 mb-4">아직 면접 기록이 없습니다</p>
-            <Button onClick={handleStartInterview}>
-              첫 면접 시작하기
-            </Button>
+            <Button onClick={handleStartInterview}>첫 면접 시작하기</Button>
           </div>
         )}
 
@@ -429,7 +463,7 @@ export default function MainPage() {
                 showFirstLast={false}
               />
             </div>
-            
+
             <Button
               variant="default"
               onClick={handleStartInterview}
@@ -449,17 +483,13 @@ export default function MainPage() {
                 아직 해당 면접의 레포트가 생성되지 않았습니다.
               </p>
               <div className="flex justify-end">
-                <Button
-                  variant="default"
-                  onClick={() => setShowModal(false)}
-                >
+                <Button variant="default" onClick={() => setShowModal(false)}>
                   확인
                 </Button>
               </div>
             </div>
           </div>
         )}
-
       </div>
     </main>
   );
