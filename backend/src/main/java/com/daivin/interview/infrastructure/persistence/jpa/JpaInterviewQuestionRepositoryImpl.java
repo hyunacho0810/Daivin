@@ -58,5 +58,15 @@ public class JpaInterviewQuestionRepositoryImpl implements InterviewQuestionRepo
                 .setParameter("iid", interviewId)
                 .getResultList();
     }
+
+    @Override
+    public Integer findMaxPositionByInterviewId(Long interviewId) {
+        Integer max = em.createQuery(
+                        "select max(q.position) from InterviewQuestion q where q.interviewId = :iid",
+                        Integer.class)
+                .setParameter("iid", interviewId)
+                .getSingleResult();
+        return max;
+    }
 }
 
