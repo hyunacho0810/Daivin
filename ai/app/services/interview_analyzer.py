@@ -111,7 +111,7 @@ def run_analysis(interview_data: Dict[str, Any]):
         base_prompt_text = prompt_template.format(
             interviewId=interview_data.get("interviewId", "N/A"),
             companyName=company_info.get("companyName", "N/A"),
-            companyValues=", ".join(company_info.get("companyValues", [])),
+            companyValues=company_info.get("companyValues", "N/A"),
             jobTitle=job_info.get("jobTitle", "N/A"),
             jobDescription=company_info.get("jobDescription", "N/A"),
             coverLetter=interview_data.get("coverLetter", "N/A"),
