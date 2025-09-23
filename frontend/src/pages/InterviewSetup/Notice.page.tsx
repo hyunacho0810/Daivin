@@ -1,7 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/atoms/ui';
 import { SelectionCard } from '@/components/molecules/Interview/SelectionCard';
-import { useInterviewSetupStore } from '@/stores/interviewSetup.store';
 // 아이콘 이미지 import
 import notice1Icon from '@/components/atoms/Icon/InterviewSetup/notice1.png';
 import notice2Icon from '@/components/atoms/Icon/InterviewSetup/notice2.png';
@@ -48,15 +47,10 @@ const NOTICE_ITEMS: readonly NoticeItem[] = [
 
 function NoticePage() {
   const navigate = useNavigate();
-  // 상태 reset
-  const resetSetup = useInterviewSetupStore((s) => s.resetSetup);
 
   const handleStartInterview = () => {
     // UUID 생성하여 면접 세션 ID로 사용
     const sessionId = crypto.randomUUID();
-    // 상태 reset
-    resetSetup();
-    console.log('Reset State', useInterviewSetupStore.getState().setupData);
     console.log('면접 시작:', 'Session ID:', sessionId);
     navigate(`/interview/${sessionId}`);
   };

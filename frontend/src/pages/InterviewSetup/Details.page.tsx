@@ -198,7 +198,7 @@ function DetailsPage() {
         </h2>
 
         {/* 메인 영역 */}
-        <div className="flex flex-col md:flex-row justify-center items-start gap-10">
+        <div className="flex flex-col md:flex-row justify-center items-start gap-10 h-full">
           {/* 좌측: 직무/이력서 */}
           <div className="flex flex-col gap-6 w-full md:w-1/2">
             {/* 제목 입력 */}
@@ -235,7 +235,12 @@ function DetailsPage() {
                     }
                   />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent
+                  className="max-h-[200px] overflow-y-auto"
+                  position="popper"
+                  side="bottom"
+                  align="start"
+                >
                   {jobs.map((job) => (
                     <SelectItem key={job.jobId} value={String(job.jobId)}>
                       {job.name}
@@ -266,7 +271,12 @@ function DetailsPage() {
                     }
                   />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent
+                  className="max-h-[250px] overflow-y-auto"
+                  position="popper"
+                  side="bottom"
+                  align="start"
+                >
                   {resumes.map((resume) => (
                     <SelectItem
                       key={resume.resumeId}
