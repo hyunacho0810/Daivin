@@ -1,31 +1,39 @@
 // pages/Interview/Interview.page.tsx
 
 // 기본 React 및 React Native 라이브러리
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from 'react';
 
 // 서드파티 라이브러리
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from 'react-router-dom';
 
 // 컴포넌트 임포트
-import { Button } from "@/components/atoms/ui";
-import { IntervieweeVideo } from "@/components/molecules/Interview/IntervieweeVideo";
-import { InterviewerVideo } from "@/components/molecules/Interview/InterviewerVideo";
-import { QuestionPanel } from "@/components/molecules/Interview/QuestionPanel";
-import { InterviewHeader } from "@/components/organisms/InterviewHeader";
+import { Button } from '@/components/atoms/ui';
+import { IntervieweeVideo } from '@/components/molecules/Interview/IntervieweeVideo';
+import { InterviewerVideo } from '@/components/molecules/Interview/InterviewerVideo';
+import { QuestionPanel } from '@/components/molecules/Interview/QuestionPanel';
+import { InterviewHeader } from '@/components/organisms/InterviewHeader';
 
 // Zustand 스토어 임포트
-import { useInterviewSessionStore } from "@/stores/interviewSession.store";
+import { useInterviewSessionStore } from '@/stores/interviewSession.store';
 
 function InterviewPage() {
   const navigate = useNavigate();
 
   // Zustand 스토어에서 세션 정보 가져오기
   const { sid, sessionID, wsUrl } = useInterviewSessionStore();
-  
+
   // 상태 관리
   const [totalSeconds, setTotalSeconds] = useState(0);
   const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
-  const [currentQuestion, setCurrentQuestion] = useState("면접관의 질문을 기다리고 있습니다...");
+  const [currentQuestion, setCurrentQuestion] = useState(
+    '면접관의 질문을 기다리고 있습니다...',
+  );
+
+  // 답변 녹화 상태 관리
+  const [isRecordingAnswer, setIsRecordingAnswer] = useState(false);
+
+  // 웹소켓 인스턴스를 저장할 Ref
+  const wsRef = useRef<WebSocket | null>(null);
 
   // 오디오 스트리밍 재생을 위한 Ref
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -45,7 +53,8 @@ function InterviewPage() {
     const initializeAudioContext = () => {
       if (!audioContextRef.current) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const context = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
+        const context = new (window.AudioContext ||
+          (window as any).webkitAudioContext)({ sampleRate: 24000 });
         audioContextRef.current = context;
         nextPlayTimeRef.current = context.currentTime;
       }
@@ -53,7 +62,11 @@ function InterviewPage() {
 
     // 오디오 큐를 처리하여 버퍼를 순차적으로 재생하는 함수
     const schedulePlayback = () => {
-      if (isPlayingRef.current || audioQueueRef.current.length === 0 || !audioContextRef.current) {
+      if (
+        isPlayingRef.current ||
+        audioQueueRef.current.length === 0 ||
+        !audioContextRef.current
+      ) {
         return;
       }
 
@@ -104,7 +117,7 @@ function InterviewPage() {
     };
 
     // 웹소켓 연결 설정
-    const websocketUrl = `ws://localhost:8000${wsUrl}`;
+    const websocketUrl = `${import.meta.env.VITE_WS_URL}${wsUrl}`;
     const ws = new WebSocket(websocketUrl);
 
     ws.onopen = () => console.log('웹소켓 연결 성공');
@@ -114,20 +127,44 @@ function InterviewPage() {
     ws.onmessage = (event) => {
       try {
         const message = JSON.parse(event.data);
+        console.log('메시지 수신:', message);
+
         if (message.type === 'question' && message.data?.content) {
-          setCurrentQuestion(message.data.content);
+          setCurrentQuestion(prevQuestion => {
+            const initialPlaceholder = '면접관의 질문을 기다리고 있습니다...';
+            if (prevQuestion.startsWith(initialPlaceholder) || prevQuestion === '') {
+              return message.data.content;
+            } else {
+              // If a question comes in after some transcript, it should replace everything
+              return message.data.content;
+            }
+          });
+        } else if (message.type === 'transcript' && message.text) {
+          setCurrentQuestion(prevQuestion => {
+            const initialPlaceholder = '면접관의 질문을 기다리고 있습니다...';
+            if (prevQuestion.startsWith(initialPlaceholder) || prevQuestion === '') {
+              return message.text;
+            } else {
+              return prevQuestion + ' ' + message.text;
+            }
+          });
         } else if (message.type === 'audio_chunk' && message.base64) {
           processAudioChunk(message.base64);
+        } else if (message.type === 'output_text' && message.text) {
+          setCurrentQuestion(message.text);
         }
       } catch (error) {
-        console.error("메시지 처리 중 오류 발생:", error);
+        console.error('메시지 처리 중 오류 발생:', error);
       }
     };
 
     // 클린업
     return () => {
       ws.close();
-      if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+      if (
+        audioContextRef.current &&
+        audioContextRef.current.state !== 'closed'
+      ) {
         audioContextRef.current.close();
       }
       audioContextRef.current = null;
@@ -140,7 +177,7 @@ function InterviewPage() {
   // 타이머
   useEffect(() => {
     const timer = setInterval(() => {
-      setTotalSeconds(prev => prev + 1);
+      setTotalSeconds((prev) => prev + 1);
     }, 1000);
     return () => clearInterval(timer);
   }, []);
@@ -150,9 +187,9 @@ function InterviewPage() {
     let stream: MediaStream | null = null;
     const setupCamera = async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ 
-          video: true, 
-          audio: true 
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: true,
         });
         setMediaStream(stream);
       } catch (error) {
@@ -164,7 +201,7 @@ function InterviewPage() {
 
     return () => {
       if (stream) {
-        stream.getTracks().forEach(track => track.stop());
+        stream.getTracks().forEach((track) => track.stop());
       }
     };
   }, []);
@@ -173,7 +210,7 @@ function InterviewPage() {
     const confirmExit = window.confirm('면접을 종료하시겠습니까?');
     if (confirmExit) {
       if (mediaStream) {
-        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream.getTracks().forEach((track) => track.stop());
       }
       navigate('/main');
     }
@@ -187,46 +224,46 @@ function InterviewPage() {
   return (
     <div className="min-h-screen bg-neutral-100 flex flex-col gap-5">
       {/* 헤더 */}
-      <InterviewHeader 
+      <InterviewHeader
         totalSeconds={totalSeconds}
         onExitInterview={handleExitInterview}
       />
-      
+
       {/* 메인 콘텐츠 */}
       <main className="flex flex-col px-6 pb-6 flex-1">
         {/* 비디오 영역 */}
         <div className="relative h-[70vh] mb-5">
           {/* 메인 면접관 영상 */}
           <div className="w-full h-full bg-white rounded-2xl p-5 shadow-sm">
-            <InterviewerVideo 
+            <InterviewerVideo
               interviewerImage="/assets/interviewer-default.png"
               interviewerName="면접관"
               className="w-full h-full"
             />
           </div>
-          
+
           {/* 내 카메라 (우상단 오버레이) */}
           <div className="absolute top-8 right-8 w-80 h-48 bg-white rounded-2xl p-3 shadow-lg">
-            <IntervieweeVideo 
+            <IntervieweeVideo
               mediaStream={mediaStream}
               className="w-full h-full"
             />
           </div>
         </div>
-        
+
         {/* 하단: 질문 패널 */}
         <div className="h-32">
           <QuestionPanel question={currentQuestion} />
         </div>
         {/* 답변 완료 버튼 (우하단 오버레이) */}
-          <div className="absolute bottom-2 right-8">
-            <Button 
-              onClick={handleAnswerComplete}
-              className="bg-brand-primary hover:bg-brand-primary/90 px-8 py-3 rounded-xl typo-h4 font-semibold shadow-lg"
-            >
-              답변 완료
-            </Button>
-          </div>
+        <div className="absolute bottom-2 right-8">
+          <Button
+            onClick={handleAnswerComplete}
+            className="bg-brand-primary hover:bg-brand-primary/90 px-8 py-3 rounded-xl typo-h4 font-semibold shadow-lg"
+          >
+            답변 시작
+          </Button>
+        </div>
       </main>
     </div>
   );
