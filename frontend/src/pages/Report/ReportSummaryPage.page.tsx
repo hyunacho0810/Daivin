@@ -5,7 +5,7 @@ export default function OverallReportPage() {
 
   return (
     <div>
-      <p>{interviewId}의 overall report 페이지입니다.</p>
+      <p>{interviewId}의 report 페이지입니다.</p>
     </div>
   );
 }
