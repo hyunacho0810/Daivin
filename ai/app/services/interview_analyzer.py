@@ -109,10 +109,10 @@ def run_analysis(interview_data: Dict[str, Any]):
         output_schema_json = json.dumps(AnalysisResult.model_json_schema(), indent=2, ensure_ascii=False)
 
         base_prompt_text = prompt_template.format(
+            interviewId=interview_data.get("interviewId", "N/A"),
             companyName=company_info.get("companyName", "N/A"),
-            companyValues=", ".join(company_info.get("companyValues", [])),
+            companyValues=company_info.get("companyValues", "N/A"),
             jobTitle=job_info.get("jobTitle", "N/A"),
-            requiredSkills=", ".join(job_info.get("requiredSkills", [])),
             jobDescription=company_info.get("jobDescription", "N/A"),
             coverLetter=interview_data.get("coverLetter", "N/A"),
             output_schema_json=output_schema_json
@@ -121,7 +121,7 @@ def run_analysis(interview_data: Dict[str, Any]):
         final_contents = [base_prompt_text]
         questions = interview_data.get("questions", [])
         for question, gemini_file in zip(questions, gemini_video_files):
-            question_text = f"\n--- 다음 질문과 영상을 분석하세요 ---\n질문: {question['questionText']}"
+            question_text = f"\n--- 다음 질문과 영상을 분석하세요 ---\n질문 ID: {question['questionId']}\n질문: {question['questionText']}"
             final_contents.append(question_text)
             final_contents.append(gemini_file)
 

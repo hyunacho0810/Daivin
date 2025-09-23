@@ -5,13 +5,14 @@ PERSONALITY_PROMPT = """
 [1. 분석 기본 정보]
 당신이 분석해야 할 면접의 기본 정보는 다음과 같습니다. 이 컨텍스트를 완벽하게 숙지하고 모든 분석에 반영해 주세요.
 
+0. 면접 ID: {interviewId}
+
 1.1. 지원 회사 정보:
 - 회사명: {companyName}
 - 회사의 인재상: {companyValues}
 
 1.2. 지원 직무 정보:
 - 직무명: {jobTitle}
-- 핵심 요구 역량: {requiredSkills}
 - 상세 직무 기술서:
 '''
 {jobDescription}

@@ -3,14 +3,16 @@ import { useNavigate } from 'react-router-dom';
 import { User, FileText, BarChart3 } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { Button } from '../components/atoms/ui/Button';
-import { fetchSubmissions, deleteSubmission } from '../components/features/form/api';
+import {
+  fetchSubmissions,
+  deleteSubmission,
+} from '../components/features/form/api';
 import type { SubmissionItem } from '../components/features/form/type';
 
 // 회사 로고 이미지 import
 import samsungLogo from '../components/atoms/Icon/company_logo/Samsung.png';
 import lgCnsLogo from '../components/atoms/Icon/company_logo/LG_CNS.png';
 import editIcon from '../assets/MyPage/edit.png';
-
 
 function MyPage() {
   const { user } = useAuth();
@@ -127,9 +129,9 @@ function MyPage() {
     try {
       const response = await fetchSubmissions({
         size: 2,
-        after: cursor
+        after: cursor,
       });
-      setSubmissions(prev => [...prev, ...response.items]);
+      setSubmissions((prev) => [...prev, ...response.items]);
       setCursor(response.pageInfo.nextCursor || null);
       setHasNext(response.pageInfo.hasNext);
       setIsExpanded(true);

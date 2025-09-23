@@ -1,8 +1,5 @@
-from fastapi import FastAPI, BackgroundTasks
+from fastapi import FastAPI
 from contextlib import asynccontextmanager
-from pydantic import BaseModel
-from app.celery import analyze_task 
-import app.config.logger_config # Import logger config early
 
 from app.routers.v1 import questions as v1_questions
 from app.routers.v1 import session as v1_session
@@ -11,6 +8,17 @@ from app.routers.v1 import vector as v1_vector
 from app.routers.v1 import interview_analyzer_router
 
 from app.services.vector_store import ChromaVS
+
+import uvicorn
+
+if __name__ == "__main__":
+    uvicorn.run(
+        "app.main:app",
+        host="127.0.0.1",
+        port=8000,
+        reload=True,           # 개발 환경
+        reload_dirs=["app"],   # 필요시
+    )
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

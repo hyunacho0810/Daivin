@@ -30,12 +30,22 @@ public class InterviewAnswerService {
             throw new NotFoundException("Interview not found");
         }
 
+        // 면접이 종료되었거나 분석 중/완료 상태면 업로드/질문 저장을 무시
+        if (interview.getStatus() != InterviewStatus.UPLOADED) {
+            return;
+        }
+
         // 1) 질문 저장 (스냅샷)
+        Integer pos = position;
+        if (pos == null) {
+            Integer maxPos = questionRepository.findMaxPositionByInterviewId(interview.getId());
+            pos = (maxPos == null) ? 1 : maxPos + 1;
+        }
         InterviewQuestion q = InterviewQuestion.create(
                 interview.getId(),
                 origin == null ? QuestionOrigin.FOLLOWUP : origin,
                 parentQuestionId,
-                position == null ? 0 : position,
+                pos,
                 questionText
         );
         q = questionRepository.save(q);

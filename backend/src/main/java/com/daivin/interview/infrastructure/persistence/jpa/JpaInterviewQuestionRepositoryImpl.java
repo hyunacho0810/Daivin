@@ -49,5 +49,24 @@ public class JpaInterviewQuestionRepositoryImpl implements InterviewQuestionRepo
         }
         return em.merge(question);
     }
+
+    @Override
+    public java.util.List<InterviewQuestion> findAllByInterviewIdOrderByPositionAsc(Long interviewId) {
+        return em.createQuery(
+                        "select q from InterviewQuestion q where q.interviewId = :iid order by q.position asc",
+                        InterviewQuestion.class)
+                .setParameter("iid", interviewId)
+                .getResultList();
+    }
+
+    @Override
+    public Integer findMaxPositionByInterviewId(Long interviewId) {
+        Integer max = em.createQuery(
+                        "select max(q.position) from InterviewQuestion q where q.interviewId = :iid",
+                        Integer.class)
+                .setParameter("iid", interviewId)
+                .getSingleResult();
+        return max;
+    }
 }
 

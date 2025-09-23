@@ -1,7 +1,5 @@
 package com.daivin.file.application;
 
-// application/RecordingAppService.java
-
 import com.daivin.file.domain.InterviewQuestionChecker;
 import com.daivin.file.domain.port.ObjectStoragePort;
 import com.daivin.file.domain.port.MediaInfoPort;
