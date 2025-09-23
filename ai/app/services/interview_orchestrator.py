@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 import time
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 
 from app.services.state import SessionState
 
@@ -15,7 +15,7 @@ class InterviewOrchestrator:
     """
 
     CONTROL_RE = re.compile(r"\[\[\s*CONTROL\s*:\s*(ADVANCE|FOLLOWUP)\s*\]\]", re.IGNORECASE)
-
+    RUNTIME_RE = re.compile(r"^\s*\[RUNTIME\][^\n]*\n?", re.MULTILINE)
     LIMIT_S = 1800
     CUTOVER_S = 1680
 
@@ -38,36 +38,78 @@ class InterviewOrchestrator:
         - 클라이언트 노출용 텍스트는 CONTROL 토큰 제거 후 반환
         """
         cleaned_text, action = self._extract_action(full_text)
+        cleaned_text = self.strip_runtime_meta(cleaned_text)
 
+        # 결정 요청 중일 때만 CONTROL을 세션에 반영
+        if getattr(self.session.runtime, "decision_pending", False):
+            self.session.runtime.last_control_action = action
+
+        # 질문 생성 후에는 바로 다음 질문으로 넘어가지 않고 클라이언트 응답을 기다림
+        # ADVANCE는 클라이언트가 실제로 응답한 후에만 실행됨
+        return {
+            "cleaned_text": cleaned_text,
+            "control_action": action,
+            "did_advance": False,
+        }
+
+    async def handle_client_response(self, glive: Any) -> None:
+        """클라이언트 응답 종료(PTT stop) 후 CONTROL/규칙에 따라 분기."""
         total = len(self.session.seed_questions)
         current_idx = self.session.runtime.seed_index
         last_idx = max(0, total - 1)
 
-        # 첫/마지막 seed에서는 FOLLOWUP 불허 → ADVANCE 강제
-        if current_idx in (0, last_idx):
-            action = "ADVANCE"
+        # 첫/마지막 시드는 규칙상 무조건 ADVANCE
+        force_advance = (current_idx == 0) or (current_idx == last_idx)
 
-        did_advance = False
-        next_idx: Optional[int] = None
+        # FOLLOWUP은 최대 2회까지만 허용
+        too_many_followups = (self.session.runtime.followup_count >= 2)
 
-        if action == "ADVANCE":
-            elapsed_s = int(time.time() - self.session.runtime.started_at)
-            # 28분 초과 시 마지막 질문으로 점프
-            if elapsed_s > self.CUTOVER_S and current_idx < last_idx:
-                next_idx = last_idx
-            else:
-                next_idx = min(current_idx + 1, last_idx)
+        action = (self.session.runtime.last_control_action or "FOLLOWUP").upper()
 
-            if next_idx != current_idx:
-                self.session.runtime.seed_index = next_idx
-                await self.send_question(glive, next_idx)
-                did_advance = True
+        if force_advance or too_many_followups or action == "ADVANCE":
+            await self._advance_to_next_seed(glive)
+        else:
+            await self.send_followup(glive)
 
-        return {
-            "cleaned_text": cleaned_text,
-            "control_action": action,
-            "did_advance": did_advance,
-        }
+    async def request_control_decision(self, glive: Any) -> None:
+        """모델에게 텍스트 전사에만 [[CONTROL: ...]] 한 줄을 출력하도록 요청."""
+        idx = self.session.runtime.seed_index
+        total = len(self.session.seed_questions)
+        elapsed_s = int(time.time() - self.session.runtime.started_at)
+        meta = self._build_runtime_meta(idx, total, elapsed_s)
+
+        prompt = (
+            f"{meta}\n방금 사용자의 답변을 평가하여 다음 중 하나만 텍스트로 한 줄 출력하세요: "
+            f"[[CONTROL: ADVANCE]] 또는 [[CONTROL: FOLLOWUP]]. 음성 출력 금지."
+        )
+        await glive.send_client_question(prompt)
+
+    async def send_followup(self, glive: Any) -> None:
+        """현재 seed에 대해 1문장 꼬리질문을 유도."""
+        idx = self.session.runtime.seed_index
+        total = len(self.session.seed_questions)
+        elapsed_s = int(time.time() - self.session.runtime.started_at)
+        meta = self._build_runtime_meta(idx, total, elapsed_s)
+
+        # followup 카운트 증가
+        self.session.runtime.followup_count += 1
+
+        prompt = (
+            f"{meta}\n바로 직전 답변을 바탕으로 현재 주제에서 1문장 꼬리질문만 해줘."
+        )
+        await glive.send_client_question(prompt)
+
+    async def _advance_to_next_seed(self, glive: Any) -> None:
+        total = len(self.session.seed_questions)
+        current_idx = self.session.runtime.seed_index
+        last_idx = max(0, total - 1)
+        next_idx = min(current_idx + 1, last_idx)
+        if next_idx != current_idx:
+            # 새 시드로 이동 시 꼬리질문 카운터 리셋
+            self.session.runtime.seed_index = next_idx
+            self.session.runtime.followup_count = 0
+            await self.send_question(glive, next_idx)
+            print(f"다음 seed 질문 전송: {current_idx} -> {next_idx}")
 
     # ====== Helpers ======
     def _build_runtime_meta(self, idx: int, total: int, elapsed_s: int) -> str:
@@ -83,4 +125,19 @@ class InterviewOrchestrator:
         action = (m.group(1).upper() if m else "FOLLOWUP")
         return cleaned, action
 
+    def extract_control_only(self, full_text: str) -> str:
+        """CONTROL 토큰에서 액션만 추출하여 반환."""
+        m = self.CONTROL_RE.search(full_text or "")
+        return m.group(1).upper() if m else "FOLLOWUP"
 
+    def strip_control(self, full_text: str) -> str:
+        """CONTROL 토큰을 제거한 텍스트만 반환."""
+        return self.CONTROL_RE.sub("", full_text or "").strip()
+
+    def strip_runtime_meta(self, full_text: str) -> str:
+        """[RUNTIME] 메타 라인을 제거."""
+        return self.RUNTIME_RE.sub("", full_text or "").strip()
+
+    def sanitize_for_client(self, full_text: str) -> str:
+        """클라이언트로 보낼 텍스트에서 CONTROL과 RUNTIME을 제거."""
+        return self.strip_runtime_meta(self.strip_control(full_text or ""))
