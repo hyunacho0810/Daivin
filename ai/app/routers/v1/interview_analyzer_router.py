@@ -36,7 +36,7 @@ async def start_holistic_analysis(data: InterviewData):
     )
 
     # 태스크 ID를 클라이언트에게 반환
-    return JSONResponse(content={"task_id": task.id})
+    return JSONResponse(content={"message": "작업이 성공적으로 시작되었습니다."})
 
 
 @router.get("/result/{task_id}")
