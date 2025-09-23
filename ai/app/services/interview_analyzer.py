@@ -159,8 +159,26 @@ def run_analysis(interview_data: Dict[str, Any]):
 
                 raw_result = json.loads(response.text)
 
+                # 모델 출력과 상관없이 interviewId를 원본 payload와 강제 일치시킴
+                raw_result["interviewId"] = interview_data.get("interviewId")
+
                 validated_result = AnalysisResult.model_validate(raw_result)
                 analysis_result = validated_result.model_dump()
+
+                # 백엔드에서 전달한 질문 ID 순서로 detailedAnalysis.questionId를 강제 일치시킴
+                try:
+                    input_question_ids = [q.get("questionId") for q in interview_data.get("questions", [])]
+                    if isinstance(analysis_result, dict):
+                        detailed = analysis_result.get("detailedAnalysis")
+                    else:
+                        detailed = None
+                    if detailed and isinstance(detailed, list):
+                        for idx, item in enumerate(detailed):
+                            if idx < len(input_question_ids):
+                                item["questionId"] = int(input_question_ids[idx]) if input_question_ids[idx] is not None else item.get("questionId")
+                except Exception as _:
+                    # 강제 정렬 실패해도 전체 분석은 계속 진행
+                    pass
 
                 last_exception = None
                 break
