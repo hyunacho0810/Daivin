@@ -4,6 +4,7 @@ import com.daivin.interview.application.InterviewCommandService;
 import com.daivin.interview.application.InterviewSeedService;
 import com.daivin.interview.application.InterviewAnswerService;
 import com.daivin.interview.application.InterviewListService;
+import com.daivin.interview.application.InterviewAnalysisService;
 import com.daivin.interview.domain.QuestionOrigin;
 import com.daivin.interview.presentation.dto.CreateInterviewRequest;
 import com.daivin.interview.presentation.dto.CreateInterviewResponse;
@@ -23,12 +24,14 @@ public class InterviewController {
     private final InterviewSeedService seedService;
     private final InterviewAnswerService answerService;
     private final InterviewListService listService;
+    private final InterviewAnalysisService analysisService;
 
-    public InterviewController(InterviewCommandService commandService, InterviewSeedService seedService, InterviewAnswerService answerService, InterviewListService listService) {
+    public InterviewController(InterviewCommandService commandService, InterviewSeedService seedService, InterviewAnswerService answerService, InterviewListService listService, InterviewAnalysisService analysisService) {
         this.commandService = commandService;
         this.seedService = seedService;
         this.answerService = answerService;
         this.listService = listService;
+        this.analysisService = analysisService;
     }
 
     /**
@@ -101,6 +104,22 @@ public class InterviewController {
         Long userId = principal.getUserId();
         var items = listService.listForUser(userId);
         return ResponseEntity.ok(items);
+    }
+
+    /**
+     * ④ 면접 종료 → FastAPI 종합 분석 트리거
+     * POST /v1/interviews/{sid}/analyze
+     * 반환: { task_id: "..." }
+     */
+    @PostMapping("/interviews/{sid}/analyze")
+    public ResponseEntity<java.util.Map<String, Object>> analyze(
+            @PathVariable("sid") String sid,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        java.util.UUID sessionId = java.util.UUID.fromString(sid);
+        Long userId = principal.getUserId();
+        var result = analysisService.triggerAnalyze(sessionId, userId);
+        return ResponseEntity.ok(result);
     }
 }
 
