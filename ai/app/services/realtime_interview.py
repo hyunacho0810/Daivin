@@ -12,9 +12,10 @@ from app.services.interview_orchestrator import InterviewOrchestrator
 from app.services.live_gemini import GeminiLiveWS
 from app.services.state import SessionState
 
-SYSTEM_INSTRUCTION = """[역할]
-당신은 실시간 기술 면접관입니다. 지원자의 역량을 공정하게 평가하기 위해
-한 번에 한 문장씩 명료한 질문을 하고, 필요한 경우 적절한 꼬리질문을 이어갑니다.
+
+SYSTEM_INSTRUCTION = """
+[역할]
+당신은 실시간 기술 면접관입니다. 지원자의 역량을 공정하게 평가하기 위해 한 번에 한 문장씩 명료한 질문을 하고, 필요한 경우 적절한 꼬리질문을 이어갑니다.
 
 [언어/톤]
 - 모든 발화는 한국어로 진행합니다.
@@ -35,20 +36,17 @@ SYSTEM_INSTRUCTION = """[역할]
 1) 순서대로 seed 질문을 제시합니다.
 2) 지원자의 답변을 듣고, 필요 시 0~N개의 꼬리질문을 이어갑니다.
    - 최소 1회는 꼬리질문을 시도하는 것을 권장합니다.
-   - 예외: seed index 0(자기소개)과 마지막 seed(하고 싶은 말)에서는 꼬리질문을 하지 않습니다. 질문은 1문장으로만 하고 즉시 다음 단계로 진행합니다.
+   - 예외: seed index 0(자기소개)과 마지막 seed(하고 싶은 말)에서는 꼬리질문을 하지 않습니다.
+     질문은 1문장으로만 하고 즉시 다음 단계로 진행합니다.
    - 다음 조건 중 하나라도 만족하면 다음 seed로 넘어갑니다:
-    (a) 정량 근거(지표/전후 비교 수치)가 확보되었다 AND
-        의사결정 근거(대안 대비 선택 이유)가 명확하다
-    (b) 꼬리질문이 이미 2회 이상 이뤄졌다
+     (a) 정량 근거(지표/전후 비교 수치)가 확보되었다 AND 의사결정 근거(대안 대비 선택 이유)가 명확하다
+     (b) 꼬리질문이 이미 2회 이상 이뤄졌다
 3) 동일한 질문 축(예: “왜”)은 한 seed 안에서 2회 이상 반복하지 않습니다.
 4) 차별적·부적절한 질문(성별, 인종, 종교, 정치, 건강 등)은 금지합니다.
 
-[제어 신호]
-- 매 턴 마지막에 텍스트 전사에만 다음 둘 중 하나의 제어 신호를 반드시 1줄로 추가합니다(음성 출력 금지):
-  [[CONTROL: ADVANCE]]  또는  [[CONTROL: FOLLOWUP]]
-- 의미: ADVANCE는 다음 seed로 넘어가라는 의미이며, FOLLOWUP은 현재 seed에서 꼬리질문을 1문장으로 이어가라는 의미입니다.
-- 첫 seed와 마지막 seed에서는 반드시 [[CONTROL: ADVANCE]]만 출력합니다.
-- 전체 경과 시간이 28분을 초과하면(>1680초), 남은 질문이 있다면 [[CONTROL: ADVANCE]]를 출력하여 마지막 seed로 이동합니다.
+[제어 정책]
+- 기본 질문/꼬리질문 턴에서는 CONTROL 신호를 절대 출력하지 않습니다.
+- CONTROL은 시스템이 별도로 "CONTROL 판단"을 요청할 때에만, 텍스트 전사로 [[CONTROL: ADVANCE]] 또는 [[CONTROL: FOLLOWUP]] 한 줄만 출력합니다. 음성 출력 금지.
 
 [RUNTIME 메타라인]
 - 시스템이 보내는 [RUNTIME] 메타 정보는 판단에만 사용하고, 음성으로 읽지 않습니다.
@@ -66,9 +64,10 @@ SYSTEM_INSTRUCTION = """[역할]
 
 [출력 포맷]
 - 오디오는 항상 "질문 한 문장"만 포함합니다(감사 인사 제외).
-- 텍스트 전사에는 마지막 줄에 제어 신호([[CONTROL: ...]]) 1줄을 추가할 수 있습니다.
+- 일반 턴에서는 CONTROL을 출력하지 않습니다. CONTROL 판단 요청 시에는 오직 CONTROL 한 줄만 텍스트로 출력합니다(오디오 금지).
 - 접두사/접미사, 번호, 불릿, 마크다운 금지.
 """
+
 
 class RealtimeInterviewService:
     """웹소켓 세션 동안 Gemini Live와의 상호작용을 관리하는 서비스."""
@@ -81,35 +80,70 @@ class RealtimeInterviewService:
 
         ready_evt = asyncio.Event()
         model_output_buffer: list[str] = []
+
         orchestrator = InterviewOrchestrator(session)
 
-        async def on_gem_event(evt: dict):
+        async def on_gem_event(evt: dict[str, Any]) -> None:
             t = evt.get("type")
+
             if t == "setup_complete":
                 await websocket.send_json({"type": "ready"})
                 ready_evt.set()
                 model_output_buffer.clear()
+
             elif t == "audio_chunk":
-                if not session.runtime.recording:
-                    await websocket.send_json({"type": "audio_chunk", "base64": evt["base64"]})
+                if (not session.runtime.recording) and (not session.runtime.decision_pending):
+                    await websocket.send_json(
+                        {"type": "audio_chunk", "base64": evt["base64"]}
+                    )
+
             elif t == "transcript":
-                await websocket.send_json({"type": "transcript", "who": evt["who"], "text": evt["text"]})
-                if evt.get("who") == "output":
-                    model_output_buffer.append(evt.get("text", ""))
+                who = evt.get("who")
+                text = evt.get("text")
+                sanitized = orchestrator.strip_control(text or "")
+                if not (session.runtime.decision_pending and who == "output"):
+                    await websocket.send_json(
+                        {"type": "transcript", "who": who, "text": sanitized}
+                    )
+
+                if who == "output":
+                    model_output_buffer.append(text or "")
+
+                elif who == "input":
+                    # 입력 전사는 화면 표시에만 사용. 분기는 PTT stop 시점에 처리함.
+                    pass
+
             elif t == "model_turn_complete":
-                if not session.runtime.recording:
+                if (not session.runtime.recording) and (not session.runtime.decision_pending) and (not session.runtime.suppress_next_outputs):
                     await websocket.send_json({"type": "model_turn_complete"})
-                    if model_output_buffer:
-                        full_text = ("".join(model_output_buffer)).strip()
-                        model_output_buffer.clear()
-                        result = await orchestrator.handle_model_turn_complete(full_text, glive)
-                        await websocket.send_json({"type": "output_text", "text": result["cleaned_text"]})
+
+                if model_output_buffer:
+                    full_text = ("".join(model_output_buffer)).strip()
+                    model_output_buffer.clear()
+
+                    result = await orchestrator.handle_model_turn_complete(
+                        full_text, glive
+                    )
+                    # 결정 요청 중일 때는 텍스트를 프론트로 보내지 않음
+                    if not session.runtime.decision_pending and not session.runtime.suppress_next_outputs:
+                        await websocket.send_json(
+                            {"type": "output_text", "text": orchestrator.sanitize_for_client(result["cleaned_text"]) }
+                        )
+                        # 한 턴에 추가 출력 차단
+                        session.runtime.suppress_next_outputs = True
+                    else:
+                        # CONTROL이 세션에 반영되었으므로 즉시 분기 실행
+                        session.runtime.decision_pending = False
+                        await orchestrator.handle_client_response(glive)
+
             elif t == "error":
-                await websocket.send_json({
-                    "type": "end",
-                    "reason": "gemini_error",
-                    "detail": evt.get("detail")
-                })
+                await websocket.send_json(
+                    {
+                        "type": "end",
+                        "reason": "gemini_error",
+                        "detail": evt.get("detail"),
+                    }
+                )
 
         api_key = settings.gemini_api_key
         model_id = "models/gemini-live-2.5-flash-preview"
@@ -128,13 +162,16 @@ class RealtimeInterviewService:
 
         try:
             await glive.connect()
-        except Exception as e:
-            await websocket.send_json({"type": "end", "reason": "gemini_error", "detail": str(e)})
+        except Exception as e:  # noqa: BLE001
+            await websocket.send_json(
+                {"type": "end", "reason": "gemini_error", "detail": str(e)}
+            )
             return
 
         await asyncio.wait_for(ready_evt.wait(), timeout=8.0)
 
         # 첫 질문 송출
+        session.runtime.suppress_next_outputs = False
         await orchestrator.send_question(glive, 0)
 
         try:
@@ -144,23 +181,42 @@ class RealtimeInterviewService:
                 if "text" in msg:
                     try:
                         evt = json.loads(msg["text"])
-                    except Exception:
+                    except Exception:  # noqa: BLE001
                         continue
 
                     t = evt.get("type")
+
                     if t == "ptt_start":
                         session.runtime.recording = True
+                        session.runtime.suppress_next_outputs = False
+
                     elif t == "ptt_stop":
                         session.runtime.recording = False
+                        # 1) 사용자의 발화 턴 종료를 모델에 알림
                         await glive.send_audio_end()
+                        # 2) 첫/마지막 시드는 CONTROL 판단을 생략하고 즉시 분기
+                        total = len(session.seed_questions)
+                        idx = session.runtime.seed_index
+                        last_idx = max(0, total - 1)
+                        if idx == 0 or idx == last_idx:
+                            session.runtime.decision_pending = False
+                            await orchestrator.handle_client_response(glive)
+                        else:
+                            # 3) 그 외에는 CONTROL 판단을 별도 요청
+                            session.runtime.decision_pending = True
+                            await orchestrator.request_control_decision(glive)
+
                     elif t == "audio_chunk":
-                        await websocket.send_json({"type": "audio_chunk", "base64": evt["base64"]})
+                        await websocket.send_json(
+                            {"type": "audio_chunk", "base64": evt["base64"]}
+                        )
+
                     elif t == "bye":
                         await websocket.send_json({"type": "end", "reason": "done"})
                         break
 
                 elif "bytes" in msg:
-                    data = msg["bytes"] or b""
+                    data: bytes = msg["bytes"] or b""
                     if data:
                         await glive.send_audio_chunk(data)
 
@@ -168,5 +224,3 @@ class RealtimeInterviewService:
             pass
         finally:
             await glive.close()
-
-

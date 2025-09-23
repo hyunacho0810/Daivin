@@ -1,16 +1,7 @@
 # app/services/gemini_live.py
 import os, json, base64, asyncio, websockets
 from typing import Callable, Optional, Dict, Any
-
-LIVE_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
-# 설정에서 WS URL을 오버라이드할 수 있게 함
-try:
-    from app.config import settings  # type: ignore
-    CONFIG_LIVE_URL = getattr(settings, "gemini_live_ws_url", LIVE_URL) or LIVE_URL
-except Exception:
-    CONFIG_LIVE_URL = LIVE_URL
-# WS 엔드포인트는 v1beta 기준. (공식)  ⟶ ai.google.dev Live WS ref
-# 참고: https://ai.google.dev/api/live
+from app.config import settings
 
 class GeminiLiveWS:
     """
@@ -49,7 +40,7 @@ class GeminiLiveWS:
             raise RuntimeError("GEMINI_API_KEY is empty")
 
         # ✅ 인증은 쿼리 파라미터로 (환경에 따라 헤더가 막히는 경우가 있음)
-        url = CONFIG_LIVE_URL + f"?key={api_key}"
+        url = getattr(settings, "gemini_live_ws_url") + f"?key={api_key}"
         self.ws = await websockets.connect(
             url, ping_interval=20, ping_timeout=20, max_size=10 * 1024 * 1024
         )
@@ -86,9 +77,6 @@ class GeminiLiveWS:
     async def _recv_loop(self):
         try:
             async for raw in self.ws:
-                # 디버깅용: 원문을 잠깐 찍어보면 원인 파악 빨라짐
-                print(raw)
-                print("GEM <-", raw[:300] if isinstance(raw, str) else f"<{type(raw)}>")
 
                 # 일부 환경에서 JSON 프레임이 bytes로 전달되는 경우가 있어 UTF-8로 디코딩 시도
                 if isinstance(raw, (bytes, bytearray)):
