@@ -43,7 +43,7 @@ public class InterviewAnswerService {
         }
         InterviewQuestion q = InterviewQuestion.create(
                 interview.getId(),
-                origin == null ? QuestionOrigin.FOLLOWUP : origin,
+                origin == null ? QuestionOrigin.SEED : origin,
                 parentQuestionId,
                 pos,
                 questionText
