@@ -9,6 +9,7 @@ import java.util.UUID;
 public interface InterviewRepository {
     Interview save(Interview interview);
     Optional<Interview> findBySessionId(UUID sessionId);
+    Optional<Interview> findById(Long id);
 }
 
 

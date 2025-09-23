@@ -81,6 +81,7 @@ class AnswerEvaluation(BaseModel):
 
 class DetailedAnalysisItem(BaseModel):
     """개별 질문에 대한 상세 분석 항목"""
+    questionId: int
     question: str
     intent: str
     videoAnalysis: VideoAnalysis
@@ -124,6 +125,7 @@ class ProgressAnalysis(BaseModel):
 
 class AnalysisResult(BaseModel):
     """모든 분석 결과를 통합하는 최종 루트 스키마"""
+    interviewId: int
     overallAnalysis: OverallAnalysis
     detailedAnalysis: List[DetailedAnalysisItem]
     progressAnalysis: ProgressAnalysis
