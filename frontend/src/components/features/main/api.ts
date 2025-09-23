@@ -7,6 +7,7 @@ export interface InterviewResponse {
   jobName: string;
   formSubmissionId: number;
   interviewType: number;
+  status: 'UPLOADED' | 'COMPLETED';
   title: string;
   createdAt: string;
   firstThumbnailUrl: string | null;
@@ -22,6 +23,8 @@ export interface InterviewRecord {
   companyName: string;
   jobName: string;
   interviewType: number;
+  formSubmissionId: number;
+  status: 'UPLOADED' | 'COMPLETED';
 }
 
 // API 응답을 프론트엔드 타입으로 변환하는 함수
@@ -43,6 +46,8 @@ export const transformInterviewResponse = (apiData: InterviewResponse): Intervie
     companyName: apiData.companyName,
     jobName: apiData.jobName,
     interviewType: apiData.interviewType,
+    formSubmissionId: apiData.formSubmissionId,
+    status: apiData.status,
   };
 };
 
