@@ -31,4 +31,4 @@ class InterviewData(BaseModel):
     coverLetter: str
     companyInfo: CompanyInfo
     interviewType: int
-    userId: str
+    userId: int
