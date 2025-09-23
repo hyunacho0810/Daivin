@@ -56,8 +56,8 @@ function FormPage() {
             companySlug;
 
           // 삼성의 section 2에서 처음 두 질문인지 확인
-          const isSection2 = responseData.sections.find((s: Section) => s.id === question.sectionId)?.position === 2;
-          const isSamsung = currentCompanySlug?.toLowerCase() === 'samsung';
+          const isSection2 = (responseData.sections.find((s: Section) => s.id === question.sectionId)?.position ?? 0) === 2;
+          const isSamsung = currentCompanySlug?.toLowerCase().includes('samsung');
           const questionPosition = question.position;
           
           if (isSamsung && isSection2 && (questionPosition === 1 || questionPosition === 2)) {
@@ -172,8 +172,8 @@ function FormPage() {
        formData.company?.keySlug || 'unknown') :
       companySlug;
 
-    const isSection2 = formData.sections.find((s: Section) => s.id === question.sectionId)?.position === 2;
-    const isSamsung = currentCompanySlug?.toLowerCase() === 'samsung';
+    const isSection2 = (formData.sections.find((s: Section) => s.id === question.sectionId)?.position ?? 0) === 2;
+    const isSamsung = currentCompanySlug?.toLowerCase().includes('samsung') ?? false;
     const result = isSamsung && isSection2 && (question.position === 1 || question.position === 2);
     
     return result;
@@ -428,7 +428,7 @@ function FormPage() {
       if (!formData?.company?.keySlug) return formData?.form?.title || '';
       
       const currentCompanySlug = formData.company.keySlug.toLowerCase();
-      if (currentCompanySlug === 'samsung') return '삼성전자 DX 이력서 등록';
+      if (currentCompanySlug.includes('samsung')) return '삼성전자-DX부문 이력서 등록';
       if (currentCompanySlug === 'lg-cns') return 'LG CNS 이력서 등록';
       return `${formData.company.name || formData.company.keySlug} 이력서 등록`;
     }
@@ -480,7 +480,7 @@ function FormPage() {
                          formData.company?.keySlug || 'unknown') :
                         formData.company?.keySlug;
 
-                      if (currentCompanySlug?.toLowerCase() === 'samsung' && sectionIndex === 2) {
+                      if (currentCompanySlug?.toLowerCase().includes('samsung') && sectionIndex === 2) {
                         // samsung이고 section3인 경우, 4번째부터 회색 박스 (0-based이므로 index 3부터)
                         isWhiteBg = questionIndex < 3;
                       } else if (currentCompanySlug?.toLowerCase() === 'lg-cns') {
