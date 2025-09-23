@@ -1,11 +1,9 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
 import { Button } from '@/components/atoms/ui/Button';
 import ReportSummaryPage from './ReportSummaryPage.page';
 import ReportDetailPage from './ReportDetailPage.page';
 
 export default function ReportLayout() {
-  const { interviewId } = useParams<{ interviewId: string }>();
   const [activeTab, setActiveTab] = useState<'summary' | 'detail'>('summary');
 
   return (
