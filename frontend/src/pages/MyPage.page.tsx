@@ -196,12 +196,13 @@ function MyPage() {
   };
 
   return (
-    <div className="p-10 bg-gray-50 min-h-screen">
-      <h1 className="text-2xl font-bold mb-8 text-gray-800">마이페이지</h1>
+    <div className="pt-4 pb-6 bg-gray-50">
+      <div className="max-w-6xl mx-auto px-10">
+        <h1 className="text-2xl font-bold mb-4 text-gray-800">마이페이지</h1>
 
-      <div className="grid grid-cols-3 gap-6 max-w-6xl mx-auto">
+        <div className="grid grid-cols-3 gap-6">
         {/* 첫 번째 블록 - 프로필 */}
-        <div className="bg-white rounded-xl p-8 shadow-md flex flex-col items-center text-center h-60">
+        <div className="bg-white rounded-xl p-6 shadow-md flex flex-col items-center text-center h-52">
           <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mb-6 overflow-hidden">
             {user?.picture ? (
               <img
@@ -248,15 +249,15 @@ function MyPage() {
         </div>
 
         {/* 두 번째 블록 - 이력서 등록하기 */}
-        <div className="col-span-2 bg-white rounded-xl p-6 shadow-md h-60">
-          <h2 className="text-lg font-bold mb-6 text-gray-800 text-left">
+        <div className="col-span-2 bg-white rounded-xl p-5 shadow-md h-52">
+          <h2 className="text-lg font-bold mb-4 text-gray-800 text-left">
             이력서 등록하기
           </h2>
 
           <div className="flex gap-4 justify-center mt-2">
             {/* 삼성전자 DX 등록하기 */}
             <div
-              className="flex flex-col items-center cursor-pointer px-8 py-4 rounded-lg transition-colors bg-gray-100 hover:bg-gray-200 flex-1 max-w-xs"
+              className="flex flex-col items-center cursor-pointer px-6 py-3 rounded-lg transition-colors bg-gray-100 hover:bg-gray-200 flex-1 max-w-xs"
               onClick={() => handleCompanyRegister('samsungdx')}
             >
               <div className="w-12 h-12 mb-3 flex items-center justify-center bg-white rounded-full border-2 border-neutral-300">
@@ -275,7 +276,7 @@ function MyPage() {
             </div>
 
             {/* LG CNS 등록하기 (비활성화) */}
-            <div className="flex flex-col items-center px-8 py-4 rounded-lg transition-colors bg-gray-50 flex-1 max-w-xs opacity-50 cursor-not-allowed">
+            <div className="flex flex-col items-center px-6 py-3 rounded-lg transition-colors bg-gray-50 flex-1 max-w-xs opacity-50 cursor-not-allowed">
               <div className="w-12 h-12 mb-3 flex items-center justify-center relative bg-white rounded-full border-2 border-neutral-200">
                 <img
                   src={lgCnsLogo}
@@ -458,6 +459,7 @@ function MyPage() {
           </div>
         </div>
       </div>
+    </div>
     </div>
   );
 }
