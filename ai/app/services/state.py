@@ -12,6 +12,7 @@ class RuntimeState:
     last_control_action: str = "FOLLOWUP"  # 모델 출력에서 파싱한 최근 CONTROL
     decision_pending: bool = False          # PTT stop 이후 CONTROL 판단 대기 상태
     suppress_next_outputs: bool = False     # 다중 응답 가드 (한 턴 1개만 통과)
+    closing_pending: bool = False           # 종료 멘트 대기 상태(침묵 모드)
 
 @dataclass
 class SessionState:

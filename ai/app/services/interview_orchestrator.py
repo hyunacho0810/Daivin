@@ -106,6 +106,18 @@ class InterviewOrchestrator:
         )
         await glive.send_client_question(prompt)
 
+    async def send_closing(self, glive: Any) -> None:
+        """마지막 시드 종료 멘트(아주 짧게 감사 인사 1문장)를 유도."""
+        idx = self.session.runtime.seed_index
+        total = len(self.session.seed_questions)
+        elapsed_s = int(time.time() - self.session.runtime.started_at)
+        meta = self._build_runtime_meta(idx, total, elapsed_s)
+
+        prompt = (
+            f"{meta}\n면접을 마무리하는 아주 짧은 감사 인사 한 문장만 한국어로 말해줘."
+        )
+        await glive.send_client_question(prompt)
+
     async def _advance_to_next_seed(self, glive: Any) -> None:
         total = len(self.session.seed_questions)
         current_idx = self.session.runtime.seed_index
