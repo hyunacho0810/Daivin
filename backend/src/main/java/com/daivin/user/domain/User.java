@@ -1,13 +1,7 @@
 package com.daivin.user.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -61,6 +55,31 @@ public class User {
     public void setRole(Role role) { this.role = role; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+
+    // 도메인 규칙: 이름 변경 (공백/길이 검증 포함)
+    public void changeName(String newName) {
+        if (newName == null || newName.isBlank()) {
+            throw new IllegalArgumentException("name must not be blank");
+        }
+        String trimmed = newName.trim();
+        if (trimmed.length() > 255) {
+            throw new IllegalArgumentException("name length must be <= 255");
+        }
+        this.name = trimmed;
+        this.updatedAt = LocalDateTime.now(); // 엔티티가 시간 관리한다면 여기서 갱신
+    }
+
+    @PrePersist
+    public void onCreate() {
+        LocalDateTime now = LocalDateTime.now();
+        this.createdAt = (this.createdAt == null) ? now : this.createdAt;
+        this.updatedAt = (this.updatedAt == null) ? now : this.updatedAt;
+    }
+
+    @PreUpdate
+    public void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
 }
 
 
