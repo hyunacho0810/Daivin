@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
-// import { PrivateRoute } from '@/auth/RouteGuards';
+import { PrivateRoute } from '@/auth/RouteGuards';
 
 import Onboarding from '@/pages/Onboarding.page';
 import AuthCallback from '@/pages/AuthCallback.page';

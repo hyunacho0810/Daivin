@@ -1,14 +1,24 @@
 import { useParams } from 'react-router-dom';
-function OverallReportPage() {
+import type {
+  Report,
+  ScaleLabel,
+  HumanLabel,
+} from '@/components/features/report/type';
+import ScoreChart from '@/components/molecules/Report/ScoreChart';
+
+type Props = {
+  report: Report;
+  toHumanLabel: (s: ScaleLabel) => HumanLabel;
+};
+
+function OverallReportPage({ report, toHumanLabel }: Props) {
   const { interviewId } = useParams<{ interviewId: string }>();
 
   function ScoreHeader() {
     return (
       <section className="bg-blue-800 rounded-t-2xl p-6 text-white flex items-center gap-12 px-20 py-12">
         {/* 왼쪽에 원형 차트 */}
-        <div className="w-60 h-60 bg-white rounded-full flex items-center justify-center flex-shrink-0">
-          <span className="text-4xl font-bold text-black">80점</span>
-        </div>
+        <ScoreChart score={80} />
         {/* 오른쪽에 텍스트 */}
         <h2 className="text-3xl font-bold flex-1">
           " 직무와 인재상에 대한 깊은 이해와 열정을 갖춘 지원자 "
@@ -16,6 +26,7 @@ function OverallReportPage() {
       </section>
     );
   }
+
   return (
     <div className="flex flex-col">
       <ScoreHeader />

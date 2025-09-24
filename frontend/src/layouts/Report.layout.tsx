@@ -29,18 +29,22 @@ function ReportLayout() {
     return SCALE_TO_LABEL[scale];
   }, []);
 
-  // API 요청해서 데이터 로드
+  // API 요청해서 Report 데이터 로드
   useEffect(() => {
+    if (!interviewId) return;
+    const id = Number(interviewId);
+    if (Number.isNaN(id)) return;
+
     (async () => {
       try {
-        const data = await fetchReport(Number(interviewId));
+        const data = await fetchReport(id);
         setReport(data);
       } catch (e) {
         setReport(null);
         console.error('[fetchReport] 실패:', e); // 에러로그 출력
       }
     })();
-  }, []);
+  }, [interviewId]);
 
   console.log(report);
 
@@ -86,7 +90,10 @@ function ReportLayout() {
 
           {/* 탭 콘텐츠 */}
           <div className="flex flex-col w-full mx-auto bg-report-bg rounded-2xl">
-            {activeTab === 'summary' && <ReportSummaryPage />}
+            {/* {activeTab === 'summary' && report && ( */}
+            {activeTab === 'summary' && (
+              <ReportSummaryPage report={report} toHumanLabel={toHumanLabel} />
+            )}
             {activeTab === 'detail' && <ReportDetailPage />}
           </div>
         </div>

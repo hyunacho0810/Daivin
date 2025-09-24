@@ -57,15 +57,19 @@ export async function fetchResumes(
     return { resumes: [], hasNext: false }; // 빈 결과 리턴
   }
 
-  // DTO -> ViewModel 매핑
-  return {
-    resumes: data.items.map((item) => ({
+  const resumes = data.items
+    .filter((item) => item.status === 'SUBMITTED') // 필터링
+    .map((item) => ({
       resumeId: item.id,
       title: item.title,
       status: item.status,
       updatedAt: item.updatedAt,
       companyId: item.companyId,
-    })),
+    }));
+
+  // DTO -> ViewModel 매핑
+  return {
+    resumes,
     hasNext: data.pageInfo.hasNext,
     nextCursor: data.pageInfo.nextCursor,
   };
