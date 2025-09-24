@@ -109,6 +109,8 @@ public class InterviewEvaluationIngestService {
                   credibility_scale, consistency_score, relevance_score, credibility_feedback,
                   soft_skills_score, soft_skills_feedback,
                   hard_skills_score, hard_skills_feedback,
+                  soft_skills_my_keywords_json, soft_skills_required_keywords_json,
+                  hard_skills_my_keywords_json, hard_skills_required_keywords_json,
                   experience_keywords_json, recommended_exps_json, other_candidates_exps
                 ) VALUES (
                   :iid,
@@ -124,6 +126,8 @@ public class InterviewEvaluationIngestService {
                   :credibility_scale, :consistency_score, :relevance_score, :credibility_feedback,
                   :soft_skills_score, :soft_skills_feedback,
                   :hard_skills_score, :hard_skills_feedback,
+                  :soft_skills_my_keywords_json, :soft_skills_required_keywords_json,
+                  :hard_skills_my_keywords_json, :hard_skills_required_keywords_json,
                   :experience_keywords_json, :recommended_exps_json, :other_candidates_exps
                 )
                 ON DUPLICATE KEY UPDATE
@@ -154,6 +158,10 @@ public class InterviewEvaluationIngestService {
                   soft_skills_feedback = VALUES(soft_skills_feedback),
                   hard_skills_score = VALUES(hard_skills_score),
                   hard_skills_feedback = VALUES(hard_skills_feedback),
+                  soft_skills_my_keywords_json = VALUES(soft_skills_my_keywords_json),
+                  soft_skills_required_keywords_json = VALUES(soft_skills_required_keywords_json),
+                  hard_skills_my_keywords_json = VALUES(hard_skills_my_keywords_json),
+                  hard_skills_required_keywords_json = VALUES(hard_skills_required_keywords_json),
                   experience_keywords_json = VALUES(experience_keywords_json),
                   recommended_exps_json = VALUES(recommended_exps_json),
                   other_candidates_exps = VALUES(other_candidates_exps)
@@ -201,6 +209,13 @@ public class InterviewEvaluationIngestService {
         p.addValue("hard_skills_score", exp.path("hardSkills").path("score").isNumber() ? exp.path("hardSkills").path("score").asInt() : null);
         p.addValue("hard_skills_feedback", exp.path("hardSkills").path("feedback").asText(null));
 
+        // 키워드
+        p.addValue("soft_skills_my_keywords_json", toJsonString(exp.path("softSkills").path("myKeywords")));
+        p.addValue("soft_skills_required_keywords_json", toJsonString(exp.path("softSkills").path("requiredKeywords")));
+        p.addValue("hard_skills_my_keywords_json", toJsonString(exp.path("hardSkills").path("myKeywords")));
+        p.addValue("hard_skills_required_keywords_json", toJsonString(exp.path("hardSkills").path("requiredKeywords")));
+
+        // 하위 호환: 상위 레벨 myKeywords도 유지 저장
         p.addValue("experience_keywords_json", toJsonString(exp.path("myKeywords")));
         p.addValue("recommended_exps_json", toJsonString(progress.path("recommendedExperiences")));
         p.addValue("other_candidates_exps", toJsonString(progress.path("otherCandidatesExperiences")));

@@ -5,6 +5,8 @@ import com.daivin.interview.application.InterviewSeedService;
 import com.daivin.interview.application.InterviewAnswerService;
 import com.daivin.interview.application.InterviewListService;
 import com.daivin.interview.application.InterviewAnalysisService;
+import com.daivin.interview.application.InterviewEvaluationQueryService;
+import com.daivin.interview.presentation.dto.InterviewEvaluationResponse;
 import com.daivin.interview.domain.QuestionOrigin;
 import com.daivin.interview.presentation.dto.CreateInterviewRequest;
 import com.daivin.interview.presentation.dto.CreateInterviewResponse;
@@ -25,13 +27,15 @@ public class InterviewController {
     private final InterviewAnswerService answerService;
     private final InterviewListService listService;
     private final InterviewAnalysisService analysisService;
+    private final InterviewEvaluationQueryService evaluationQueryService;
 
-    public InterviewController(InterviewCommandService commandService, InterviewSeedService seedService, InterviewAnswerService answerService, InterviewListService listService, InterviewAnalysisService analysisService) {
+    public InterviewController(InterviewCommandService commandService, InterviewSeedService seedService, InterviewAnswerService answerService, InterviewListService listService, InterviewAnalysisService analysisService, InterviewEvaluationQueryService evaluationQueryService) {
         this.commandService = commandService;
         this.seedService = seedService;
         this.answerService = answerService;
         this.listService = listService;
         this.analysisService = analysisService;
+        this.evaluationQueryService = evaluationQueryService;
     }
 
     /**
@@ -120,6 +124,16 @@ public class InterviewController {
         Long userId = principal.getUserId();
         var result = analysisService.triggerAnalyze(sessionId, userId);
         return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/interviews/{id}/analysis")
+    public ResponseEntity<InterviewEvaluationResponse> getAnalysis(
+            @PathVariable("id") Long interviewId,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        Long userId = principal.getUserId();
+        var body = evaluationQueryService.getEvaluation(interviewId, userId);
+        return ResponseEntity.ok(body);
     }
 }
 
