@@ -49,6 +49,7 @@ function InterviewLoadingPage() {
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [currentTipIndex, setCurrentTipIndex] = useState(0);
+  const [autoPlayPaused, setAutoPlayPaused] = useState(false);
 
   const setInterviewSession = useInterviewSessionStore(
     (state) => state.setInterviewSession,
@@ -56,14 +57,28 @@ function InterviewLoadingPage() {
   const sid = useInterviewSessionStore((state) => state.sid);
 
   useEffect(() => {
-    if (!isReady) {
+    if (!isReady && !autoPlayPaused) {
       const interval = setInterval(() => {
         setCurrentTipIndex((prev) => (prev + 1) % interviewTips.length);
       }, 10000);
 
       return () => clearInterval(interval);
     }
-  }, [isReady]);
+  }, [isReady, autoPlayPaused]);
+
+  const handleNextTip = () => {
+    setAutoPlayPaused(true);
+    setCurrentTipIndex((prev) => (prev + 1) % interviewTips.length);
+    // 5초 후 자동 재생 재개
+    setTimeout(() => setAutoPlayPaused(false), 5000);
+  };
+
+  const handlePrevTip = () => {
+    setAutoPlayPaused(true);
+    setCurrentTipIndex((prev) => (prev - 1 + interviewTips.length) % interviewTips.length);
+    // 5초 후 자동 재생 재개
+    setTimeout(() => setAutoPlayPaused(false), 5000);
+  };
 
   useEffect(() => {
     const createInterviewSession = async () => {
@@ -123,7 +138,7 @@ function InterviewLoadingPage() {
   }; 
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
+    <div className="min-h-[calc(100svh-56px)] bg-gray-50 flex items-center justify-center p-6 overflow-hidden">
       <div className="w-full max-w-4xl">
         {error ? (
           <div className="text-center bg-white rounded-2xl shadow-lg p-16 min-h-96">
@@ -165,7 +180,47 @@ function InterviewLoadingPage() {
 
               {/* 오른쪽: 꿀팁 박스 */}
               <div className="flex-1 flex flex-col justify-center items-center">
-                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-6 shadow-sm w-full h-full flex flex-col justify-center">
+                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-6 shadow-sm w-full h-full flex flex-col justify-center relative">
+                  {/* 왼쪽 화살표 */}
+                  <button
+                    onClick={handlePrevTip}
+                    className="absolute left-2 top-1/2 transform -translate-y-1/2 w-8 h-8 rounded-full bg-white/80 hover:bg-white shadow-md flex items-center justify-center text-blue-600 hover:text-blue-800 transition-all duration-200 cursor-pointer"
+                  >
+                    <svg
+                      className="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M15 19l-7-7 7-7"
+                      />
+                    </svg>
+                  </button>
+
+                  {/* 오른쪽 화살표 */}
+                  <button
+                    onClick={handleNextTip}
+                    className="absolute right-2 top-1/2 transform -translate-y-1/2 w-8 h-8 rounded-full bg-white/80 hover:bg-white shadow-md flex items-center justify-center text-blue-600 hover:text-blue-800 transition-all duration-200 cursor-pointer"
+                  >
+                    <svg
+                      className="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M9 5l7 7-7 7"
+                      />
+                    </svg>
+                  </button>
+
                   {/* 꿀팁 제목 */}
                   <div className="flex justify-center items-center mb-1">
                     <div className="w-8 h-8 rounded-full flex items-center justify-center">
@@ -175,7 +230,7 @@ function InterviewLoadingPage() {
                   </div>
 
                   {/* 꿀팁 내용 - 고정 높이 */}
-                  <div className="flex-1 flex flex-col justify-center min-h-[120px]">
+                  <div className="flex-1 flex flex-col justify-center min-h-[120px] px-8">
                     <h4 className="font-bold text-gray-900 mb-4 text-lg leading-snug text-center">
                       {interviewTips[currentTipIndex].title}
                     </h4>

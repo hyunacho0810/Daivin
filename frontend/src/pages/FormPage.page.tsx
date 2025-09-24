@@ -303,7 +303,7 @@ function FormPage() {
                   value={value}
                   onChange={(e) => handleDynamicFieldChange(question.keySlug, index, e.target.value)}
                   placeholder={question.placeholder || ''}
-                  className="w-full px-3 py-2 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors cursor-text"
+                  className="w-full px-6 py-3 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors cursor-text"
                   required={question.required}
                 />
               ) : question.inputType === 'LONG_TEXT' ? (
@@ -312,7 +312,7 @@ function FormPage() {
                   onChange={(e) => handleDynamicFieldChange(question.keySlug, index, e.target.value)}
                   placeholder={question.placeholder || ''}
                   rows={6}
-                  className="w-full px-3 py-2 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors cursor-text resize-none"
+                  className="w-full px-6 py-3 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors cursor-text resize-none"
                   required={question.required}
                 />
               ) : null}
@@ -322,7 +322,7 @@ function FormPage() {
                 <button
                   type="button"
                   onClick={() => removeDynamicField(question.keySlug, index)}
-                  className="absolute top-2 right-2 w-6 h-6 bg-gray-200 hover:bg-red-200 rounded-full flex items-center justify-center text-gray-600 hover:text-red-600 transition-colors cursor-pointer"
+                  className="absolute top-2 right-2 w-6 h-6 bg-gray-200 hover:bg-red-200 rounded-full flex items-center justify-center text-gray-600 hover:text-red-600 transition-colors cursor-default"
                 >
                   <span className="text-sm font-bold">−</span>
                 </button>
@@ -334,7 +334,7 @@ function FormPage() {
           <button
             type="button"
             onClick={() => addDynamicField(question.keySlug)}
-            className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-gray-600 hover:text-gray-800 transition-colors border border-gray-300 cursor-pointer"
+            className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-gray-600 hover:text-gray-800 transition-colors border border-gray-300 cursor-default"
           >
             <span className="text-lg font-bold">+</span>
           </button>
@@ -352,7 +352,7 @@ function FormPage() {
           value={value}
           onChange={(e) => handleInputChange(question.keySlug, e.target.value)}
           placeholder={question.placeholder || ''}
-          className="w-full px-3 py-2 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors cursor-text"
+          className="w-full px-6 py-3 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors cursor-text"
           required={question.required}
         />
       );
@@ -365,7 +365,7 @@ function FormPage() {
           onChange={(e) => handleInputChange(question.keySlug, e.target.value)}
           placeholder={question.placeholder || ''}
           rows={6}
-          className="w-full px-3 py-2 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors cursor-text resize-none"
+          className="w-full px-6 py-3 border border-gray-300 rounded bg-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors cursor-text resize-none"
           required={question.required}
         />
       );
@@ -376,7 +376,7 @@ function FormPage() {
         <select
           value={value}
           onChange={(e) => handleInputChange(question.keySlug, e.target.value)}
-          className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors appearance-none cursor-pointer"
+          className="w-full px-6 py-3 border border-gray-300 rounded focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors appearance-none cursor-default"
           required={question.required}
         >
           <option value="">선택해주세요</option>
@@ -439,16 +439,16 @@ function FormPage() {
       {/* 최상단 제목 - 회색 배경 */}
       <div className="bg-gray-100 py-12">
         <div className="max-w-4xl mx-auto px-6">
-          <h1 className="text-2xl font-bold text-center text-gray-900">
+          <h1 className="text-center text-gray-900 cursor-default" style={{ fontFamily: 'Pretendard', fontSize: '32px', fontWeight: 'bold' }}>
             {getFormTitle()}
           </h1>
         </div>
       </div>
 
       {/* 폼 컨텐츠 - 흰색 배경 (컨텐츠 영역만) */}
-      <div className="max-w-5xl mx-auto px-6">
-        <div className="bg-white px-8 py-8">
-          <div className="space-y-8">
+      <div className="max-w-5xl mx-auto px-12">
+        <div className="bg-white px-24 py-16 rounded-2xl shadow-sm">
+          <div className="space-y-16"> {/* 섹션 간 간격을 8에서 16으로 증가 */}
             {formData.sections.map((section, sectionIndex) => {
               const sectionQuestions = formData.questions
                 .filter((q) => q.sectionId === section.id)
@@ -460,14 +460,16 @@ function FormPage() {
 
               if (isEssaySection) {
                 return (
-                  <div key={section.id} className="space-y-6">
+                  <div key={section.id}>
                     {/* 자소서 섹션 헤더 */}
                     <div className="mb-6">
-                      <h2 className="text-2xl font-bold text-gray-900 mb-3" style={{ fontFamily: 'Pretendard' }}>
+                      <h2 className="text-gray-900 mb-3 cursor-default" style={{ fontFamily: 'Pretendard', fontSize: '24px', fontWeight: 'bold' }}>
                         {section.title}
                       </h2>
                       <div className="border-b-2 border-gray-400"></div>
                     </div>
+
+                    <div className="space-y-0">
 
                     {/* 자소서 각 질문별로 개별 회색 박스 */}
                     {sectionQuestions.map((question, questionIndex) => {
@@ -490,9 +492,24 @@ function FormPage() {
                         // 기존 로직 (다른 회사들)
                         isWhiteBg = question.label.includes('취미') || question.label.includes('특기') || question.label.includes('존경하는 인물');
                       }
+
+                      // 취미, 특기, 존경하는 인물인지 확인 (흰색 박스 중 마지막 3개)
+                      const isPersonalQuestion = question.label.includes('취미') || question.label.includes('특기') || question.label.includes('존경하는 인물');
+                      // 존경하는 인물 질문인지 확인
+                      const isRespectedPersonQuestion = question.label.includes('존경하는 인물');
                       
                       return (
-                        <div key={question.id} className={`p-4 rounded-lg ${isWhiteBg ? 'bg-white' : 'bg-gray-100 border border-gray-200'}`}>
+                        <div 
+                          key={question.id} 
+                          className={`p-4 rounded-lg ${isWhiteBg ? 'bg-white' : 'bg-gray-100 border border-gray-200'} ${
+                            // 존경하는 인물의 경우 아래 간격을 크게 (다음 자소서와의 간격)
+                            isRespectedPersonQuestion ? 'mb-12' :
+                            // 취미, 특기 간의 간격을 줄임 (기본 6에서 4로)
+                            isPersonalQuestion ? 'mb-4' : 
+                            // 회색 박스 문항들 간의 간격을 더 늘림 (8에서 12로)
+                            !isWhiteBg ? 'mb-12' : 'mb-6'
+                          }`}
+                        >
                           <div className="space-y-2">
                             <label className="block text-lg font-semibold text-gray-700 cursor-default" style={{ fontFamily: 'Pretendard' }}>
                               {question.label}
@@ -505,6 +522,7 @@ function FormPage() {
                         </div>
                       );
                     })}
+                    </div>
                   </div>
                 );
               }
@@ -513,7 +531,7 @@ function FormPage() {
                 <div key={section.id}>
                   {/* 일반 섹션 */}
                   <div className="mb-6">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-3 cursor-default" style={{ fontFamily: 'Pretendard' }}>
+                    <h2 className="text-gray-900 mb-3 cursor-default" style={{ fontFamily: 'Pretendard', fontSize: '24px', fontWeight: 'bold' }}>
                       {section.title}
                     </h2>
                     <div className="border-b-2 border-gray-400"></div>
@@ -545,7 +563,7 @@ function FormPage() {
         <div className="max-w-4xl mx-auto flex justify-center">
           <button
             onClick={isAtBottom ? handleSave : handleTempSave}
-            className={`w-1/3 py-4 rounded-lg font-semibold text-lg transition-colors cursor-pointer ${
+            className={`w-1/3 py-4 rounded-lg font-semibold text-lg transition-colors cursor-default ${
               isAtBottom
                 ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg'
                 : 'bg-gray-700 hover:bg-gray-300 text-white border border-gray-700'
