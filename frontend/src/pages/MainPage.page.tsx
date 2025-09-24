@@ -260,7 +260,8 @@ export default function MainPage() {
         </div>
 
         {/* 필터 및 정렬 버튼 */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
           {/* 정렬 버튼 */}
           <div className="flex gap-2">
             <Button
@@ -363,6 +364,16 @@ export default function MainPage() {
             </svg>
             필터 초기화
           </Button>
+          </div>
+
+          {/* 면접 시작하기 버튼 */}
+          <Button
+            variant="default"
+            onClick={handleStartInterview}
+            className="bg-brand-primary text-white hover:bg-brand-primary/90 cursor-pointer"
+          >
+            면접 시작하기
+          </Button>
         </div>
 
         {/* 카드 그리드 */}
@@ -451,26 +462,16 @@ export default function MainPage() {
           </div>
         )}
 
-        {/* 하단 영역: 페이지네이션 + 면접 시작하기 버튼 */}
+        {/* 하단 영역: 페이지네이션 */}
         {filteredInterviews.length > 0 && (
-          <div className="flex justify-between items-center mt-8">
-            <div className="flex-1 flex justify-center">
-              <Pagination
-                currentPage={page}
-                totalPages={totalPages}
-                onPageChange={setPage}
-                siblingCount={1}
-                showFirstLast={false}
-              />
-            </div>
-
-            <Button
-              variant="default"
-              onClick={handleStartInterview}
-              className="ml-4"
-            >
-              면접 시작하기
-            </Button>
+          <div className="flex justify-center mt-8">
+            <Pagination
+              currentPage={page}
+              totalPages={totalPages}
+              onPageChange={setPage}
+              siblingCount={1}
+              showFirstLast={false}
+            />
           </div>
         )}
 
