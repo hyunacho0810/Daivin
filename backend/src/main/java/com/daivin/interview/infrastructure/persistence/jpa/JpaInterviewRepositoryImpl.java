@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.List;
 
 @Repository
 @Transactional(readOnly = true)
@@ -38,6 +39,20 @@ public class JpaInterviewRepositoryImpl implements InterviewRepository {
     public Optional<Interview> findById(Long id) {
         Interview e = em.find(Interview.class, id);
         return Optional.ofNullable(e);
+    }
+
+    public List<Interview> findFailedEligibleForRetry(int maxRows, int maxRetry) {
+        return em.createQuery(
+                        "select i from Interview i " +
+                                "where i.status = :st " +
+                                "and i.analysisRetryCount < :maxRetry " +
+                                "and (i.analysisNextRetryAt is null or i.analysisNextRetryAt <= CURRENT_TIMESTAMP) " +
+                                "order by i.updatedAt asc",
+                        Interview.class)
+                .setParameter("st", com.daivin.interview.domain.InterviewStatus.FAILED)
+                .setParameter("maxRetry", maxRetry)
+                .setMaxResults(maxRows)
+                .getResultList();
     }
 }
 
