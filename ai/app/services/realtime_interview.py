@@ -36,7 +36,8 @@ class RealtimeInterviewService:
                 model_output_buffer.clear()
 
             elif t == "audio_chunk":
-                if (not session.runtime.recording) and (not session.runtime.decision_pending):
+                # closing_pending 동안에는 오디오를 통과시킨다
+                if (not session.runtime.recording) and ((not session.runtime.decision_pending) or session.runtime.closing_pending):
                     await websocket.send_json(
                         {"type": "audio_chunk", "base64": evt["base64"]}
                     )
@@ -45,7 +46,8 @@ class RealtimeInterviewService:
                 who = evt.get("who")
                 text = evt.get("text")
                 sanitized = orchestrator.strip_control(text or "")
-                if not (session.runtime.decision_pending and who == "output"):
+                # closing_pending 동안에는 출력 전사도 통과시킨다
+                if not (session.runtime.decision_pending and who == "output" and not session.runtime.closing_pending):
                     await websocket.send_json(
                         {"type": "transcript", "who": who, "text": sanitized}
                     )
@@ -69,15 +71,19 @@ class RealtimeInterviewService:
                         full_text, glive
                     )
                     # 결정 요청 중일 때는 텍스트를 프론트로 보내지 않음
-                    if not session.runtime.decision_pending and not session.runtime.suppress_next_outputs:
-                        if (session.runtime.seed_index == len(session.seed_questions) - 1):
-                            await websocket.send_json(
-                                {"type": "output_text", "text": orchestrator.sanitize_for_client(result["cleaned_text"]), "is_last": True }
-                            )
-                        else:
-                            await websocket.send_json(
-                                {"type": "output_text", "text": orchestrator.sanitize_for_client(result["cleaned_text"]), "is_last": False }
-                            )
+                    if session.runtime.closing_pending:
+                        # 종료 멘트는 바로 내보내고 즉시 종료 처리
+                        await websocket.send_json(
+                            {"type": "output_text", "text": orchestrator.sanitize_for_client(result["cleaned_text"]), "is_last": True }
+                        )
+                        session.runtime.suppress_next_outputs = True
+                        session.runtime.closing_pending = False
+                        # 서버는 소켓을 닫지 않음. 클라이언트가 is_last(true) 수신 후 자율 종료 가능
+                    elif not session.runtime.decision_pending and not session.runtime.suppress_next_outputs:
+                        # 일반 질문(마지막 시드 포함)은 항상 is_last=false
+                        await websocket.send_json(
+                            {"type": "output_text", "text": orchestrator.sanitize_for_client(result["cleaned_text"]), "is_last": False }
+                        )
                         # 한 턴에 추가 출력 차단
                         session.runtime.suppress_next_outputs = True
                     else:
@@ -148,9 +154,15 @@ class RealtimeInterviewService:
                         idx = session.runtime.seed_index
                         last_idx = max(0, total - 1)
                         # 컷오버는 오케스트레이터 내부에서 우선 처리됨
-                        if idx == 0 or idx == last_idx:
+                        if idx == 0:
                             session.runtime.decision_pending = False
                             await orchestrator.handle_client_response(glive)
+                        elif idx == last_idx:
+                            # 마지막 시드: 침묵 모드 진입 + 종료 멘트 유도
+                            session.runtime.decision_pending = True
+                            session.runtime.closing_pending = True
+                            session.runtime.suppress_next_outputs = False
+                            await orchestrator.send_closing(glive)
                         else:
                             # 3) 그 외에는 CONTROL 판단을 별도 요청
                             session.runtime.decision_pending = True
