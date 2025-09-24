@@ -8,5 +8,6 @@ public interface InterviewQuestionRepository {
     Optional<InterviewQuestion> findByIdAndInterviewId(Long questionId, Long interviewId);
     InterviewQuestion save(InterviewQuestion question);
     List<InterviewQuestion> findAllByInterviewIdOrderByPositionAsc(Long interviewId);
+    Integer findMaxPositionByInterviewId(Long interviewId);
 }
 

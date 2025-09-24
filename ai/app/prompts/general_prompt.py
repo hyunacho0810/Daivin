@@ -11,7 +11,6 @@ GENERAL_PROMPT = """
 
 1.2. 지원 직무 정보:
 - 직무명: {jobTitle}
-- 핵심 요구 역량: {requiredSkills}
 - 상세 직무 기술서:
 '''
 {jobDescription}

@@ -21,7 +21,7 @@ class Question(BaseModel):
 class CompanyInfo(BaseModel):
     """지원 회사 정보 스키마"""
     companyName: str
-    companyValues: List[str]
+    companyValues: str
 
 class InterviewData(BaseModel):
     """면접 분석을 위해 클라이언트로부터 받는 전체 데이터 스키마"""
@@ -31,4 +31,4 @@ class InterviewData(BaseModel):
     coverLetter: str
     companyInfo: CompanyInfo
     interviewType: int
-    userId: str
+    userId: int
