@@ -49,10 +49,7 @@ function NoticePage() {
   const navigate = useNavigate();
 
   const handleStartInterview = () => {
-    // UUID 생성하여 면접 세션 ID로 사용
-    const sessionId = crypto.randomUUID();
-    console.log('면접 시작:', 'Session ID:', sessionId);
-    navigate(`/interview/${sessionId}`);
+    navigate('/interview/loading');
   };
 
   return (

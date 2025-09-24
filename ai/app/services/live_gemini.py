@@ -17,7 +17,7 @@ class GeminiLiveWS:
         self,
         api_key: str,
         on_event: Callable[[Dict[str, Any]], Any],
-        model: str = "models/gemini-live-2.5-flash-preview",
+        model: str,
         voice_name: Optional[str] = None,   # 예: "Kore", "Fenrir" 등
         language_code: Optional[str] = None,
         system_instruction: Optional[str] = None,
@@ -46,9 +46,12 @@ class GeminiLiveWS:
         )
 
         # ✅ 우선 '검증된 최소 setup'으로 시작 (보이스/언어/복잡 옵션 제거)
+        # 모델 ID가 'models/' 접두사로 시작하지 않으면 보정
+        model_name = self.model if str(self.model).startswith("models/") else f"models/{self.model}"
+
         setup = {
             "setup": {
-                "model": self.model or "models/gemini-live-2.5-flash-preview",
+                "model": model_name,
                 "generationConfig": {
                     "responseModalities": [self.response_modality]  # "AUDIO"
                     # 처음엔 speechConfig/voice 생략하고 최소구성으로 통과부터!
