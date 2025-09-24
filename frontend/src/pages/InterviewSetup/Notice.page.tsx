@@ -1,7 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/atoms/ui';
 import { SelectionCard } from '@/components/molecules/Interview/SelectionCard';
-import { useInterviewSetupStore } from '@/stores/interviewSetup.store';
 // 아이콘 이미지 import
 import notice1Icon from '@/components/atoms/Icon/InterviewSetup/notice1.png';
 import notice2Icon from '@/components/atoms/Icon/InterviewSetup/notice2.png';

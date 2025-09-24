@@ -42,8 +42,7 @@ public class InterviewAnalysisService {
 
         // Load dependencies
         var company = companyQueryRepository.getCompany(interview.getCompanyId());
-        String companyValuesRaw = safe(companyQueryRepository.getCompanyValues(interview.getCompanyId()));
-        List<String> companyValues = splitToList(companyValuesRaw);
+        String companyValues = safe(companyQueryRepository.getCompanyValues(interview.getCompanyId()));
 
         Job job = jobRepository.findById(interview.getJobId())
                 .orElseThrow(() -> new IllegalArgumentException("Job not found: " + interview.getJobId()));
@@ -80,11 +79,11 @@ public class InterviewAnalysisService {
 
         // Build final payload for FastAPI
         java.util.Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("interviewId", String.valueOf(interview.getId()));
+        payload.put("interviewId", interview.getId());
 
         java.util.Map<String, Object> jobInfo = new LinkedHashMap<>();
         jobInfo.put("jobTitle", job.getName());
-        jobInfo.put("requiredSkills", java.util.List.of()); // 스키마 요구로 빈 리스트 제공
+        jobInfo.put("jobDescription", job.getJobDescription());
         payload.put("jobInfo", jobInfo);
 
         payload.put("questions", questionPayloads);
@@ -93,11 +92,10 @@ public class InterviewAnalysisService {
         java.util.Map<String, Object> companyInfo = new LinkedHashMap<>();
         companyInfo.put("companyName", company.name());
         companyInfo.put("companyValues", companyValues);
-        companyInfo.put("jobDescription", job.getJobDescription());
         payload.put("companyInfo", companyInfo);
 
         payload.put("interviewType", interview.getInterviewType());
-        payload.put("userId", String.valueOf(interview.getUserId()));
+        payload.put("userId", interview.getUserId());
 
         // Update status -> ANALYZING
         interview.setStatus(InterviewStatus.ANALYZING);
@@ -129,13 +127,7 @@ public class InterviewAnalysisService {
 
     private static String safe(String s) { return s == null ? "" : s; }
 
-    private static List<String> splitToList(String csv) {
-        if (csv == null || csv.isBlank()) return java.util.List.of();
-        return Arrays.stream(csv.split(","))
-                .map(String::trim)
-                .filter(s -> !s.isBlank())
-                .collect(Collectors.toList());
-    }
+    // no-op (kept for future use)
 }
 
 

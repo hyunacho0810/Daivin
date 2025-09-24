@@ -36,11 +36,16 @@ public class InterviewAnswerService {
         }
 
         // 1) 질문 저장 (스냅샷)
+        Integer pos = position;
+        if (pos == null) {
+            Integer maxPos = questionRepository.findMaxPositionByInterviewId(interview.getId());
+            pos = (maxPos == null) ? 1 : maxPos + 1;
+        }
         InterviewQuestion q = InterviewQuestion.create(
                 interview.getId(),
-                origin == null ? QuestionOrigin.FOLLOWUP : origin,
+                origin == null ? QuestionOrigin.SEED : origin,
                 parentQuestionId,
-                position == null ? 0 : position,
+                pos,
                 questionText
         );
         q = questionRepository.save(q);

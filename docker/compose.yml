@@ -109,6 +109,9 @@ services:
     restart: unless-stopped
     networks:
       - app-net
+    volumes:
+      - chroma-data:/app/app/storage/chroma
+      - media-data:/shared/media
 
 
   redis:

@@ -86,7 +86,7 @@ public class InterviewController {
             @RequestParam("question_text") String questionText,
             @RequestPart(value = "video", required = false) org.springframework.web.multipart.MultipartFile video,
             @RequestParam(value = "position", required = false) Integer position,
-            @RequestParam(value = "origin", required = false, defaultValue = "FOLLOWUP") String origin,
+            @RequestParam(value = "origin", required = false, defaultValue = "SEED") String origin,
             @RequestParam(value = "parent_question_id", required = false) Long parentQuestionId,
             @AuthenticationPrincipal com.daivin.security.UserPrincipal principal
     ) {

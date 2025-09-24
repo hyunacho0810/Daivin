@@ -27,14 +27,19 @@ public class InterviewEvaluationIngestService {
         JsonNode detailed = root.path("detailedAnalysis");
         JsonNode progress = root.path("progressAnalysis");
 
+        // FK 선검증: 존재하지 않는 인터뷰면 무시하고 경고 로그
+        Interview iv = interviewRepository.findById(interviewId).orElse(null);
+        if (iv == null) {
+            org.slf4j.LoggerFactory.getLogger(InterviewEvaluationIngestService.class)
+                    .warn("Skip ingest: interview not found. interviewId={}", interviewId);
+            return;
+        }
+
         upsertInterviewEvaluations(interviewId, overall, progress);
         upsertQuestionEvaluations(interviewId, detailed);
 
-        Interview iv = interviewRepository.findById(interviewId).orElse(null);
-        if (iv != null) {
-            iv.setStatus(InterviewStatus.COMPLETED);
-            interviewRepository.save(iv);
-        }
+        iv.setStatus(InterviewStatus.COMPLETED);
+        interviewRepository.save(iv);
     }
 
     private void upsertInterviewEvaluations(long interviewId, JsonNode overall, JsonNode progress) {
