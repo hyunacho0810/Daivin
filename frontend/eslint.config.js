@@ -35,6 +35,8 @@ export default tseslint.config([
 
       // Fast Refresh 권장 패턴(컴포넌트 export 관련) – 과한 경우 warn 정도로
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      "@typescript-eslint/no-explicit-any": "off",
+      "no-unused-vars": "off",
     },
   },
 
