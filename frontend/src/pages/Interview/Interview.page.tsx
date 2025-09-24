@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from 'react';
 
 // 서드파티 라이브러리
 import { useNavigate } from 'react-router-dom';
+import http from '@/api/http';
 
 // 컴포넌트 임포트
 import { Button } from '@/components/atoms/ui';
@@ -15,6 +16,13 @@ import { InterviewHeader } from '@/components/organisms/InterviewHeader';
 
 // Zustand 스토어 임포트
 import { useInterviewSessionStore } from '@/stores/interviewSession.store';
+
+// [추가됨] 오디오 처리 관련 객체 타입을 정의합니다.
+type AudioProcessor = {
+  audioContext: AudioContext;
+  source: MediaStreamAudioSourceNode;
+  processor: ScriptProcessorNode;
+};
 
 function InterviewPage() {
   const navigate = useNavigate();
@@ -30,10 +38,17 @@ function InterviewPage() {
   );
 
   // 답변 녹화 상태 관리
-  const [isRecordingAnswer, setIsRecordingAnswer] = useState(false);
+  const [isButtonDisabled, setIsButtonDisabled] = useState(true);
+  const [buttonText, setButtonText] = useState('답변 시작');
+  const [isRecording, setIsRecording] = useState(false);
+  const [isLastQuestion, setIsLastQuestion] = useState(false);
+  const [recordedChunks, setRecordedChunks] = useState<Blob[]>([]);
 
-  // 웹소켓 인스턴스를 저장할 Ref
+  // Ref 관리
   const wsRef = useRef<WebSocket | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioProcessorRef = useRef<AudioProcessor | null>(null);
+  const isRecordingRef = useRef(false); // [추가됨] 오디오 피드백 방지를 위한 Ref
 
   // 오디오 스트리밍 재생을 위한 Ref
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -49,10 +64,8 @@ function InterviewPage() {
       return;
     }
 
-    // 오디오 컨텍스트 초기화 함수
     const initializeAudioContext = () => {
       if (!audioContextRef.current) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const context = new (window.AudioContext ||
           (window as any).webkitAudioContext)({ sampleRate: 24000 });
         audioContextRef.current = context;
@@ -60,7 +73,6 @@ function InterviewPage() {
       }
     };
 
-    // 오디오 큐를 처리하여 버퍼를 순차적으로 재생하는 함수
     const schedulePlayback = () => {
       if (
         isPlayingRef.current ||
@@ -91,7 +103,6 @@ function InterviewPage() {
       };
     };
 
-    // Base64 오디오 청크를 디코딩하고 큐에 추가하는 함수
     const processAudioChunk = (base64: string) => {
       initializeAudioContext();
       const audioContext = audioContextRef.current!;
@@ -116,9 +127,9 @@ function InterviewPage() {
       schedulePlayback();
     };
 
-    // 웹소켓 연결 설정
     const websocketUrl = `${import.meta.env.VITE_WS_URL}${wsUrl}`;
     const ws = new WebSocket(websocketUrl);
+    wsRef.current = ws;
 
     ws.onopen = () => console.log('웹소켓 연결 성공');
     ws.onerror = (error) => console.error('웹소켓 에러:', error);
@@ -127,54 +138,50 @@ function InterviewPage() {
     ws.onmessage = (event) => {
       try {
         const message = JSON.parse(event.data);
-        console.log('메시지 수신:', message);
+        // console.log('메시지 수신:', message); // 개발 중 디버깅에 유용
 
-        if (message.type === 'question' && message.data?.content) {
-          setCurrentQuestion(prevQuestion => {
-            const initialPlaceholder = '면접관의 질문을 기다리고 있습니다...';
-            if (prevQuestion.startsWith(initialPlaceholder) || prevQuestion === '') {
-              return message.data.content;
-            } else {
-              // If a question comes in after some transcript, it should replace everything
-              return message.data.content;
+        switch (message.type) {
+          case 'model_turn_complete':
+            setIsButtonDisabled(false);
+            break;
+          case 'output_text':
+            if (message.is_last) {
+              setIsLastQuestion(true);
             }
-          });
-        } else if (message.type === 'transcript' && message.text) {
-          setCurrentQuestion(prevQuestion => {
-            const initialPlaceholder = '면접관의 질문을 기다리고 있습니다...';
-            if (prevQuestion.startsWith(initialPlaceholder) || prevQuestion === '') {
-              return message.text;
-            } else {
-              return prevQuestion + ' ' + message.text;
+            // 이전 질문 텍스트에 이어서 표시하도록 수정
+            setCurrentQuestion((prev) =>
+              prev === '면접관의 질문을 기다리고 있습니다...'
+                ? message.text
+                : prev + message.text,
+            );
+            break;
+          case 'audio_chunk':
+            // [수정됨] 녹음 중이 아닐 때만 면접관의 오디오를 재생합니다.
+            if (message.base64 && !isRecordingRef.current) {
+              processAudioChunk(message.base64);
             }
-          });
-        } else if (message.type === 'audio_chunk' && message.base64) {
-          processAudioChunk(message.base64);
-        } else if (message.type === 'output_text' && message.text) {
-          setCurrentQuestion(message.text);
+            break;
         }
       } catch (error) {
         console.error('메시지 처리 중 오류 발생:', error);
       }
     };
 
-    // 클린업
     return () => {
       ws.close();
-      if (
-        audioContextRef.current &&
-        audioContextRef.current.state !== 'closed'
-      ) {
-        audioContextRef.current.close();
+      if (audioContextRef.current?.state !== 'closed') {
+        audioContextRef.current?.close();
       }
-      audioContextRef.current = null;
-      audioQueueRef.current = [];
-      isPlayingRef.current = false;
-      nextPlayTimeRef.current = 0;
+      if (audioProcessorRef.current) {
+        audioProcessorRef.current.processor.disconnect();
+        audioProcessorRef.current.source.disconnect();
+        if (audioProcessorRef.current.audioContext.state !== 'closed') {
+          audioProcessorRef.current.audioContext.close();
+        }
+      }
     };
   }, [sid, sessionID, wsUrl, navigate]);
 
-  // 타이머
   useEffect(() => {
     const timer = setInterval(() => {
       setTotalSeconds((prev) => prev + 1);
@@ -182,7 +189,6 @@ function InterviewPage() {
     return () => clearInterval(timer);
   }, []);
 
-  // 카메라 설정
   useEffect(() => {
     let stream: MediaStream | null = null;
     const setupCamera = async () => {
@@ -196,44 +202,153 @@ function InterviewPage() {
         console.error('카메라 접근 실패:', error);
       }
     };
-
     setupCamera();
-
     return () => {
-      if (stream) {
-        stream.getTracks().forEach((track) => track.stop());
-      }
+      stream?.getTracks().forEach((track) => track.stop());
     };
   }, []);
 
   const handleExitInterview = () => {
-    const confirmExit = window.confirm('면접을 종료하시겠습니까?');
-    if (confirmExit) {
-      if (mediaStream) {
-        mediaStream.getTracks().forEach((track) => track.stop());
-      }
+    if (window.confirm('면접을 종료하시겠습니까?')) {
+      mediaStream?.getTracks().forEach((track) => track.stop());
+      wsRef.current?.close();
       navigate('/main');
     }
   };
 
-  const handleAnswerComplete = () => {
-    console.log('답변 완료');
-    // TODO: 웹소켓으로 답변 완료 메시지 전송
+  const handleAnswer = async () => {
+    // 녹화 시작 로직
+    if (!isRecording) {
+      if (!mediaStream) {
+        console.error('미디어 스트림을 사용할 수 없습니다.');
+        return;
+      }
+      isRecordingRef.current = true;
+      setIsRecording(true);
+      setButtonText(isLastQuestion ? '면접 종료' : '답변 완료');
+      wsRef.current?.send(JSON.stringify({ type: 'ptt_start' }));
+
+      mediaRecorderRef.current = new MediaRecorder(mediaStream, {
+        mimeType: 'video/webm',
+      });
+
+      mediaRecorderRef.current.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          setRecordedChunks((prev) => [...prev, event.data]);
+        }
+      };
+
+      mediaRecorderRef.current.onstop = async () => {
+        const videoBlob = new Blob(recordedChunks, { type: 'video/webm' });
+        const formData = new FormData();
+        formData.append('question_text', currentQuestion);
+        formData.append('video', videoBlob, 'answer.webm');
+
+        try {
+          await http.post(`/v1/interviews/${sid}/answers`, formData);
+
+          if (isLastQuestion) {
+            wsRef.current?.send(JSON.stringify({ type: 'bye' }));
+            await http.post(`/v1/interviews/${sid}/analyze`);
+            navigate(`/report/${sid}`);
+          }
+        } catch (error) {
+          console.error('답변 제출 실패:', error);
+        } finally {
+          setButtonText('답변 시작');
+          setIsButtonDisabled(true);
+          setRecordedChunks([]);
+          setCurrentQuestion('다음 질문을 기다리고 있습니다...');
+          setIsLastQuestion(false);
+        }
+      };
+
+      mediaRecorderRef.current.start();
+
+      const audioContext = new AudioContext({ sampleRate: 48000 });
+      const source = audioContext.createMediaStreamSource(mediaStream);
+      const processor = audioContext.createScriptProcessor(4096, 1, 1);
+
+      source.connect(processor);
+      processor.connect(audioContext.destination);
+
+      processor.onaudioprocess = (e) => {
+        const inputData = e.inputBuffer.getChannelData(0);
+        const targetSampleRate = 16000;
+        const sourceSampleRate = audioContext.sampleRate;
+        const ratio = sourceSampleRate / targetSampleRate;
+        const newLength = Math.round(inputData.length / ratio);
+        const result = new Float32Array(newLength);
+        let offsetResult = 0;
+        let offsetBuffer = 0;
+
+        while (offsetResult < result.length) {
+          const nextOffsetBuffer = Math.round((offsetResult + 1) * ratio);
+          let accum = 0;
+          let count = 0;
+          for (
+            let i = offsetBuffer;
+            i < nextOffsetBuffer && i < inputData.length;
+            i++
+          ) {
+            accum += inputData[i];
+            count++;
+          }
+          result[offsetResult] = accum / count;
+          offsetResult++;
+          offsetBuffer = nextOffsetBuffer;
+        }
+
+        const pcm16 = new Int16Array(result.length);
+        for (let i = 0; i < result.length; i++) {
+          pcm16[i] = Math.max(-32768, Math.min(32767, result[i] * 32767));
+        }
+
+        const base64 = btoa(
+          String.fromCharCode.apply(
+            null,
+            new Uint8Array(pcm16.buffer) as unknown as number[],
+          ),
+        );
+        if (wsRef.current?.readyState === WebSocket.OPEN) {
+          wsRef.current?.send(JSON.stringify({ type: 'audio_chunk', base64 }));
+        }
+      };
+      audioProcessorRef.current = { audioContext, source, processor };
+    } else {
+      // 녹화 종료 로직
+      // [수정됨] ptt_stop 메시지를 서버에 전송합니다.
+      if (wsRef.current?.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({ type: 'ptt_stop' }));
+      }
+
+      if (
+        mediaRecorderRef.current &&
+        mediaRecorderRef.current.state === 'recording'
+      ) {
+        mediaRecorderRef.current.stop();
+      }
+      if (audioProcessorRef.current) {
+        audioProcessorRef.current.processor.disconnect();
+        audioProcessorRef.current.source.disconnect();
+        if (audioProcessorRef.current.audioContext.state !== 'closed') {
+          audioProcessorRef.current.audioContext.close();
+        }
+        audioProcessorRef.current = null;
+      }
+      isRecordingRef.current = false;
+      setIsRecording(false);
+    }
   };
 
   return (
     <div className="min-h-screen bg-neutral-100 flex flex-col gap-5">
-      {/* 헤더 */}
       <InterviewHeader
         totalSeconds={totalSeconds}
         onExitInterview={handleExitInterview}
       />
-
-      {/* 메인 콘텐츠 */}
       <main className="flex flex-col px-6 pb-6 flex-1">
-        {/* 비디오 영역 */}
         <div className="relative h-[70vh] mb-5">
-          {/* 메인 면접관 영상 */}
           <div className="w-full h-full bg-white rounded-2xl p-5 shadow-sm">
             <InterviewerVideo
               interviewerImage="/assets/interviewer-default.png"
@@ -241,8 +356,6 @@ function InterviewPage() {
               className="w-full h-full"
             />
           </div>
-
-          {/* 내 카메라 (우상단 오버레이) */}
           <div className="absolute top-8 right-8 w-80 h-48 bg-white rounded-2xl p-3 shadow-lg">
             <IntervieweeVideo
               mediaStream={mediaStream}
@@ -250,18 +363,16 @@ function InterviewPage() {
             />
           </div>
         </div>
-
-        {/* 하단: 질문 패널 */}
         <div className="h-32">
           <QuestionPanel question={currentQuestion} />
         </div>
-        {/* 답변 완료 버튼 (우하단 오버레이) */}
         <div className="absolute bottom-2 right-8">
           <Button
-            onClick={handleAnswerComplete}
-            className="bg-brand-primary hover:bg-brand-primary/90 px-8 py-3 rounded-xl typo-h4 font-semibold shadow-lg"
+            onClick={handleAnswer}
+            disabled={isButtonDisabled}
+            className="bg-brand-primary hover:bg-brand-primary/90 px-8 py-3 rounded-xl typo-h4 font-semibold shadow-lg disabled:bg-neutral-300"
           >
-            답변 시작
+            {buttonText}
           </Button>
         </div>
       </main>
