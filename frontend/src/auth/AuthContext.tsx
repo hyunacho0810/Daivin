@@ -4,6 +4,7 @@ import {
   useMemo,
   useState,
   useEffect,
+  useCallback,
   type ReactNode,
 } from 'react';
 import http from '@/api/http'; // /api/me 호출용
@@ -17,6 +18,7 @@ export type User = {
 type AuthContextType = {
   user: User | null;
   setUser: (u: User | null) => void;
+  updateUser: (updates: Partial<User>) => void;
   initializing: boolean; // "로그인 상태 복구중인지" 여부 (true면 판단 보류)
 };
 
@@ -34,6 +36,10 @@ function AuthProvider({ children }: { children: ReactNode }) {
   // true: 가드/리다이렉트 보류
   // false: user 값으로 판단
   const [initializing, setInitializing] = useState(true);
+
+  const updateUser = useCallback((updates: Partial<User>) => {
+    setUser(prev => prev ? { ...prev, ...updates } : null);
+  }, []);
 
   useEffect(() => {
     // 1) 브라우저 저장소에서 엑세스 토큰 읽기
@@ -69,8 +75,8 @@ function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, setUser, initializing }),
-    [user, initializing],
+    () => ({ user, setUser, updateUser, initializing }),
+    [user, updateUser, initializing],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

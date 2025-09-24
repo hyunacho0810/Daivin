@@ -8,6 +8,7 @@ import {
   deleteSubmission,
 } from '../components/features/form/api';
 import type { SubmissionItem } from '../components/features/form/type';
+import { updateUserName } from '../components/features/user/api';
 
 // 회사 로고 이미지 import
 import samsungLogo from '../components/atoms/Icon/company_logo/Samsung.png';
@@ -15,10 +16,11 @@ import lgCnsLogo from '../components/atoms/Icon/company_logo/LG_CNS.png';
 import editIcon from '../assets/MyPage/edit.png';
 
 function MyPage() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const navigate = useNavigate();
   const [isEditingName, setIsEditingName] = useState(false);
   const [editedName, setEditedName] = useState(user?.name || '홍길동');
+  const [isUpdatingName, setIsUpdatingName] = useState(false);
 
   // 이력서 목록 관련 상태
   const [submissions, setSubmissions] = useState<SubmissionItem[]>([]);
@@ -35,9 +37,41 @@ function MyPage() {
     setIsEditingName(true);
   };
 
-  const handleNameSave = () => {
-    // 여기에 이름 저장 로직 추가 (API 호출 등)
-    setIsEditingName(false);
+  const handleNameSave = async () => {
+    if (!editedName.trim()) {
+      alert('이름을 입력해주세요.');
+      return;
+    }
+
+    if (editedName === user?.name) {
+      setIsEditingName(false);
+      return;
+    }
+
+    setIsUpdatingName(true);
+
+    try {
+      const updatedUser = await updateUserName(editedName.trim());
+      console.log('API Response:', updatedUser);
+
+      updateUser({ name: updatedUser.name });
+
+      setIsEditingName(false);
+    } catch (err: any) {
+      console.error('Failed to update name:', err);
+
+      let errorMessage = '이름 수정에 실패했습니다.';
+      if (err.response?.status === 401) {
+        errorMessage = '권한이 없습니다. 다시 로그인해주세요.';
+      } else if (err.response?.data?.body?.message) {
+        errorMessage = err.response.data.body.message;
+      }
+
+      alert(errorMessage);
+      setEditedName(user?.name || '홍길동');
+    } finally {
+      setIsUpdatingName(false);
+    }
   };
 
   // 회사 등록 버튼 클릭 핸들러
@@ -152,6 +186,13 @@ function MyPage() {
     setHasNext(originalHasNext);
   };
 
+  // 사용자 정보가 변경될 때 editedName 업데이트
+  useEffect(() => {
+    if (user?.name) {
+      setEditedName(user.name);
+    }
+  }, [user?.name]);
+
   // 컴포넌트 마운트 시 이력서 목록 로드
   useEffect(() => {
     loadSubmissions();
@@ -228,9 +269,17 @@ function MyPage() {
                 variant="outline"
                 size="sm"
                 onClick={handleNameSave}
-                className="text-sm border-brand-primary text-brand-primary hover:bg-brand-primary hover:text-white"
+                disabled={isUpdatingName}
+                className="text-sm border-brand-primary text-brand-primary hover:bg-brand-primary hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                저장
+                {isUpdatingName ? (
+                  <div className="flex items-center gap-2">
+                    <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-brand-primary"></div>
+                    저장 중...
+                  </div>
+                ) : (
+                  '저장'
+                )}
               </Button>
             </div>
           ) : (
