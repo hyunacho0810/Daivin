@@ -6,10 +6,15 @@ import com.daivin.interview.domain.InterviewStatus;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
 
 @Service
 @RequiredArgsConstructor
@@ -18,6 +23,9 @@ public class InterviewEvaluationIngestService {
     private final NamedParameterJdbcTemplate jdbc;
     private final InterviewRepository interviewRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Value("${media.prefix.recordings:recordings}")
+    private String recordingsPrefix;
 
     @Transactional
     public void ingest(String messageJson) throws Exception {
@@ -40,6 +48,49 @@ public class InterviewEvaluationIngestService {
 
         iv.setStatus(InterviewStatus.COMPLETED);
         interviewRepository.save(iv);
+
+        // 분석 완료 후 로컬 영상 정리
+        cleanupLocalRecordings(interviewId);
+    }
+
+    /**
+     * 컨슈머에서 ingest 실패 시 호출: 인터뷰를 FAILED로 표시하고 재시도 메타 갱신
+     */
+    @Transactional
+    public void markFailed(String messageJson, String errorMessage) throws Exception {
+        try {
+            JsonNode root = objectMapper.readTree(messageJson);
+            long interviewId = root.path("interviewId").asLong();
+            Interview iv = interviewRepository.findById(interviewId).orElse(null);
+            if (iv == null) return;
+            int cnt = Math.max(0, iv.getAnalysisRetryCount()) + 1; // 즉시 증가하지 않고 스케줄러에서 증가해도 되지만, 장애 표면화를 위해 1회 증가
+            iv.setStatus(InterviewStatus.FAILED);
+            iv.setAnalysisRetryCount(cnt);
+            iv.setAnalysisLastError(errorMessage);
+            long backoffMin = Math.min(60, (long) Math.pow(2, cnt));
+            iv.setAnalysisNextRetryAt(java.time.LocalDateTime.now().plusMinutes(backoffMin));
+            interviewRepository.save(iv);
+        } catch (Exception ignore) {
+            // 파싱 실패는 무시
+        }
+    }
+
+    private void cleanupLocalRecordings(long interviewId) {
+        String base = System.getenv().getOrDefault("MEDIA_SHARED_DIR", "/shared/media");
+        Path dir = Path.of(base).resolve(recordingsPrefix).resolve(String.valueOf(interviewId));
+        try {
+            if (Files.exists(dir)) {
+                // 파일 먼저 삭제 후 디렉터리 삭제
+                try (var walk = Files.walk(dir)) {
+                    walk.sorted(Comparator.reverseOrder()).forEach(p -> {
+                        try { Files.deleteIfExists(p); } catch (Exception ignore) {}
+                    });
+                }
+            }
+        } catch (Exception e) {
+            org.slf4j.LoggerFactory.getLogger(InterviewEvaluationIngestService.class)
+                    .warn("Failed to cleanup local recordings for interview {}: {}", interviewId, e.getMessage());
+        }
     }
 
     private void upsertInterviewEvaluations(long interviewId, JsonNode overall, JsonNode progress) {
@@ -58,6 +109,8 @@ public class InterviewEvaluationIngestService {
                   credibility_scale, consistency_score, relevance_score, credibility_feedback,
                   soft_skills_score, soft_skills_feedback,
                   hard_skills_score, hard_skills_feedback,
+                  soft_skills_my_keywords_json, soft_skills_required_keywords_json,
+                  hard_skills_my_keywords_json, hard_skills_required_keywords_json,
                   experience_keywords_json, recommended_exps_json, other_candidates_exps
                 ) VALUES (
                   :iid,
@@ -73,6 +126,8 @@ public class InterviewEvaluationIngestService {
                   :credibility_scale, :consistency_score, :relevance_score, :credibility_feedback,
                   :soft_skills_score, :soft_skills_feedback,
                   :hard_skills_score, :hard_skills_feedback,
+                  :soft_skills_my_keywords_json, :soft_skills_required_keywords_json,
+                  :hard_skills_my_keywords_json, :hard_skills_required_keywords_json,
                   :experience_keywords_json, :recommended_exps_json, :other_candidates_exps
                 )
                 ON DUPLICATE KEY UPDATE
@@ -103,6 +158,10 @@ public class InterviewEvaluationIngestService {
                   soft_skills_feedback = VALUES(soft_skills_feedback),
                   hard_skills_score = VALUES(hard_skills_score),
                   hard_skills_feedback = VALUES(hard_skills_feedback),
+                  soft_skills_my_keywords_json = VALUES(soft_skills_my_keywords_json),
+                  soft_skills_required_keywords_json = VALUES(soft_skills_required_keywords_json),
+                  hard_skills_my_keywords_json = VALUES(hard_skills_my_keywords_json),
+                  hard_skills_required_keywords_json = VALUES(hard_skills_required_keywords_json),
                   experience_keywords_json = VALUES(experience_keywords_json),
                   recommended_exps_json = VALUES(recommended_exps_json),
                   other_candidates_exps = VALUES(other_candidates_exps)
@@ -150,6 +209,13 @@ public class InterviewEvaluationIngestService {
         p.addValue("hard_skills_score", exp.path("hardSkills").path("score").isNumber() ? exp.path("hardSkills").path("score").asInt() : null);
         p.addValue("hard_skills_feedback", exp.path("hardSkills").path("feedback").asText(null));
 
+        // 키워드
+        p.addValue("soft_skills_my_keywords_json", toJsonString(exp.path("softSkills").path("myKeywords")));
+        p.addValue("soft_skills_required_keywords_json", toJsonString(exp.path("softSkills").path("requiredKeywords")));
+        p.addValue("hard_skills_my_keywords_json", toJsonString(exp.path("hardSkills").path("myKeywords")));
+        p.addValue("hard_skills_required_keywords_json", toJsonString(exp.path("hardSkills").path("requiredKeywords")));
+
+        // 하위 호환: 상위 레벨 myKeywords도 유지 저장
         p.addValue("experience_keywords_json", toJsonString(exp.path("myKeywords")));
         p.addValue("recommended_exps_json", toJsonString(progress.path("recommendedExperiences")));
         p.addValue("other_candidates_exps", toJsonString(progress.path("otherCandidatesExperiences")));

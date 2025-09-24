@@ -33,15 +33,29 @@ public class AnalysisResultConsumer {
         executor.submit(() -> {
             log.info("AnalysisResultConsumer started; blocking on Redis list: {}", QUEUE_KEY);
             while (running && !Thread.currentThread().isInterrupted()) {
+                String msg = null;
                 try {
                     // 타임아웃 30초: 종료 체크를 위해 주기적으로 깨어남
-                    String msg = queueRepository.blockingPop(QUEUE_KEY, 30);
+                    msg = queueRepository.blockingPop(QUEUE_KEY, 30);
                     if (msg == null) continue;
                     ingestService.ingest(msg);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
                 } catch (Exception e) {
                     log.warn("Failed to ingest analysis result: {}", e.getMessage());
+                    try {
+                        // 실패 시 인터뷰 상태 FAILED 및 재시도 메타 업데이트
+                        // (ingestService가 messageJson에서 interviewId를 파싱해 처리)
+                        // 주기적 재시도 스케줄러가 이후 선별
+                        // 메시지를 잃지 않고 별도 DLQ가 필요하다면 추후 확장
+                        // 여기서는 상태만 갱신
+                        if (msg != null) {
+                            ingestService.markFailed(msg, e.getMessage());
+                        }
+                    } catch (Exception ignore) {
+                        // 상태 갱신 실패는 로그만 남김
+                        log.warn("Also failed to mark interview as FAILED: {}", ignore.getMessage());
+                    }
                 }
             }
             log.info("AnalysisResultConsumer stopped");

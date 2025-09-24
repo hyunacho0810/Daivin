@@ -46,8 +46,18 @@ public class Interview {
     @Column(name = "status", nullable = false, length = 16)
     private InterviewStatus status = InterviewStatus.UPLOADED;
 
+    // 재시도 관련 컬럼
+    @Column(name = "analysis_retry_count", nullable = false)
+    private int analysisRetryCount = 0;
+
+    @Column(name = "analysis_last_error")
+    private String analysisLastError;
+
+    @Column(name = "analysis_next_retry_at")
+    private LocalDateTime analysisNextRetryAt;
+
     @Column(name = "interview_type", nullable = false)
-    private int interviewType; // 0=직무, 1=인성 (DB TinyInt)
+    private int interviewType; // 1=직무, 2=인성 (DB TinyInt)
 
     @Column(name = "title", nullable = false, length = 128)
     private String title;
@@ -108,6 +118,13 @@ public class Interview {
 
     public void setStatus(InterviewStatus status) { this.status = status; }
     public void setSeedReady(boolean seedReady) { this.seedReady = seedReady; }
+
+    public int getAnalysisRetryCount() { return analysisRetryCount; }
+    public void setAnalysisRetryCount(int analysisRetryCount) { this.analysisRetryCount = analysisRetryCount; }
+    public String getAnalysisLastError() { return analysisLastError; }
+    public void setAnalysisLastError(String analysisLastError) { this.analysisLastError = analysisLastError; }
+    public LocalDateTime getAnalysisNextRetryAt() { return analysisNextRetryAt; }
+    public void setAnalysisNextRetryAt(LocalDateTime analysisNextRetryAt) { this.analysisNextRetryAt = analysisNextRetryAt; }
 }
 
 
