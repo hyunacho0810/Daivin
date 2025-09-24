@@ -1,13 +1,11 @@
 import json
-import random
 import logging
 import re
-from typing import Any, Dict, List
+from typing import List, Dict, Any
 
 import google.generativeai as genai
 
 from app.config import settings
-from typing import List, Dict, Any
 
 log = logging.getLogger(__name__)
 
@@ -87,20 +85,6 @@ class GeminiLLM:
         }
 
 
-    def _call(self, content: str, *, interview_type: int | None = None) -> str:
-        # 전형별 모델 선택 (기본은 인성 모델)
-        model = self.model_job if (interview_type is not None and int(interview_type) == 0) else self.model_personality
-        resp = model.generate_content(
-            contents=[content],
-            generation_config=self.gen_cfg,
-        )
-        txt = _extract_text(resp)
-        if not txt:
-            fb = _summarize_feedback(resp)
-            log.warning("Gemini no content. %s", fb)
-            raise RuntimeError(f"LLM empty content. {fb}")
-        return txt
-
     def generate_seed_questions(
         self,
         interview_type: int,
@@ -163,6 +147,21 @@ class GeminiLLM:
         return out[:n]
 
 
+
+    def _call(self, content: str, *, interview_type: int | None = None) -> str:
+        # 전형별 모델 선택 (기본은 인성 모델)
+        model = self.model_job if (interview_type is not None and int(interview_type) == 0) else self.model_personality
+        resp = model.generate_content(
+            contents=[content],
+            generation_config=self.gen_cfg,
+        )
+        txt = _extract_text(resp)
+        if not txt:
+            fb = _summarize_feedback(resp)
+            log.warning("Gemini no content. %s", fb)
+            raise RuntimeError(f"LLM empty content. {fb}")
+        return txt
+
     def polish_questions(
         self,
         items: list[dict],  # [{ "uid": "q0", "draft": "...", "matched_exam": "...", "competency": "..." }, ...]
@@ -208,44 +207,3 @@ class GeminiLLM:
                 out.append({"uid": uid, "text": text, "competency": comp})
         return out[:target_n]
 
-    def pick_free_questions(
-        self,
-        final_so_far: List[str],
-        candidates: List[str],
-        target_n: int,
-        *,
-        interview_type: int | None = None,
-    ) -> List[int]:
-        if not candidates:
-            return []
-        fs = "\n".join([f"- {t}" for t in (final_so_far or [])])
-        cs = "\n".join([f"{i}. {t}" for i, t in enumerate(candidates)])
-        prompt = f"""
-다음은 이미 선정된 최종 질문 목록과 free 후보 질문들입니다.
-목표: 최종 질문들과 '성격/주제/톤'이 가장 다른 free 후보 {target_n}개를 고르세요.
-각 질문들을 면접 진행 순서에 맞게 순서를 정렬하여 
-
-반드시 JSON만 출력하고, 형식은 [i, j] 와 같이 후보 인덱스 정수 배열로만 출력하세요.
-
-[최종 질문]
-{fs}
-
-[free 후보]
-{cs}
-""".strip()
-        try:
-            txt = self._call(prompt, interview_type=interview_type)
-            raw = _clean_json(txt)
-            data = json.loads(raw)
-            idxs: list[int] = []
-            if isinstance(data, dict) and "indexes" in data:
-                idxs = [int(x) for x in (data.get("indexes") or [])]
-            elif isinstance(data, list):
-                idxs = [int(x) for x in data]
-            idxs = [i for i in idxs if 0 <= i < len(candidates)]
-            return idxs[: int(target_n)]
-        except Exception as e:
-            log.warning("pick_free_questions fallback due to parse error: %s", e)
-            # 폴백: 후보에서 무작위로 고르기 (중복 없이)
-            n = min(int(target_n), len(candidates))
-            return random.sample(list(range(len(candidates))), k=n)

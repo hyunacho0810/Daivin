@@ -11,6 +11,7 @@ import com.daivin.submission.domain.Submission;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.scheduling.annotation.Scheduled;
 
 import java.nio.file.Path;
 import java.time.Duration;
@@ -104,6 +105,83 @@ public class InterviewAnalysisService {
         // Call FastAPI
         java.util.Map<String, Object> resp = externalQuestionClient.analyzeInterview(payload);
         return resp == null ? java.util.Map.of() : resp;
+    }
+
+    /**
+     * 주기적으로 FAILED 상태 인터뷰를 재시도한다.
+     * - 가장 오래된 것부터 최대 10개까지 재요청
+     * - 상태를 ANALYZING으로 전환 후 기존 분석 파이프라인 호출
+     */
+    @Scheduled(fixedDelayString = "${analysis.retryFailed.fixedDelayMs:1800000}") // 기본 30분 간격
+    @Transactional
+    public void retryFailedAnalyses() {
+        int maxRetry = Integer.parseInt(System.getenv().getOrDefault("ANALYZE_MAX_RETRY", "3"));
+        var failed = ((com.daivin.interview.infrastructure.persistence.jpa.JpaInterviewRepositoryImpl) interviewRepository)
+                .findFailedEligibleForRetry(10, maxRetry);
+        for (Interview iv : failed) {
+            try {
+                // 권한 컨텍스트 없이 내부 호출: userId 검사 생략 버전이 없으므로 직접 구성하여 호출
+                var company = companyQueryRepository.getCompany(iv.getCompanyId());
+                String companyValues = safe(companyQueryRepository.getCompanyValues(iv.getCompanyId()));
+
+                Job job = jobRepository.findById(iv.getJobId())
+                        .orElseThrow(() -> new IllegalArgumentException("Job not found: " + iv.getJobId()));
+
+                Submission submission = submissionQueryService.getOne(iv.getFormSubmissionId(), true);
+                String coverLetter = buildResumeText(submission);
+
+                List<InterviewQuestion> questions = questionRepository
+                        .findAllByInterviewIdOrderByPositionAsc(iv.getId());
+
+                String base = Optional.ofNullable(System.getenv("MEDIA_SHARED_DIR")).filter(s -> !s.isBlank()).orElse(DEFAULT_MEDIA_BASE);
+                List<Map<String, Object>> questionPayloads = new ArrayList<>();
+                for (InterviewQuestion q : questions) {
+                    String fileKey = String.format("%s/%d/%d.mp4", RECORDINGS_PREFIX, iv.getId(), q.getId());
+                    String videoPath = Path.of(base).resolve(fileKey).toString();
+                    Map<String, Object> qObj = new HashMap<>();
+                    qObj.put("questionId", q.getId());
+                    qObj.put("questionText", q.getQuestionText());
+                    qObj.put("videoUrl", videoPath);
+                    questionPayloads.add(qObj);
+                }
+
+                java.util.Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("interviewId", iv.getId());
+
+                java.util.Map<String, Object> jobInfo = new LinkedHashMap<>();
+                jobInfo.put("jobTitle", job.getName());
+                jobInfo.put("jobDescription", job.getJobDescription());
+                payload.put("jobInfo", jobInfo);
+
+                payload.put("questions", questionPayloads);
+                payload.put("coverLetter", coverLetter);
+
+                java.util.Map<String, Object> companyInfo = new LinkedHashMap<>();
+                companyInfo.put("companyName", company.name());
+                companyInfo.put("companyValues", companyValues);
+                payload.put("companyInfo", companyInfo);
+
+                payload.put("interviewType", iv.getInterviewType());
+                payload.put("userId", iv.getUserId());
+
+                iv.setStatus(InterviewStatus.ANALYZING);
+                iv.setAnalysisLastError(null);
+                interviewRepository.save(iv);
+
+                externalQuestionClient.analyzeInterview(payload);
+            } catch (Exception e) {
+                // 실패 시 카운트 증가 및 다음 재시도 시각 설정(지수 백오프)
+                int newCnt = Math.max(0, iv.getAnalysisRetryCount()) + 1;
+                iv.setAnalysisRetryCount(newCnt);
+                iv.setAnalysisLastError(e.getMessage());
+                long backoffMin = Math.min(60, (long) Math.pow(2, newCnt)); // 2,4,8,... 최대 60분
+                iv.setAnalysisNextRetryAt(java.time.LocalDateTime.now().plusMinutes(backoffMin));
+                iv.setStatus(InterviewStatus.FAILED);
+                interviewRepository.save(iv);
+                org.slf4j.LoggerFactory.getLogger(InterviewAnalysisService.class)
+                        .warn("Retry analyze failed for interview {}: {} (retryCount={})", iv.getId(), e.getMessage(), newCnt);
+            }
+        }
     }
 
     private QuestionRecordingEntity waitForRecording(Long questionId, long deadlineMs) {
