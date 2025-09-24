@@ -19,6 +19,7 @@ import EnvironmentCheckPage from '@/pages/InterviewSetup/EnvironmentCheck.page';
 import NoticePage from '@/pages/InterviewSetup/Notice.page';
 
 // 인터뷰 진행
+import InterviewLoadingPage from '@/pages/Interview/InterviewLoading.page';
 import InterviewPage from '@/pages/Interview/Interview.page';
 
 function RootRedirect() {
@@ -45,7 +46,7 @@ function AppRouter() {
       />
 
       {/* 보호 라우트: 로그인 필요 */}
-      <Route element={<PrivateRoute />}>
+      {/* <Route element={<PrivateRoute />}> */}
         <Route path="/main" element={<MainPage />} />
         <Route path="/mypage" element={<MyPage />} />
         <Route path="/logout" element={<Logout />} />
@@ -73,9 +74,11 @@ function AppRouter() {
               element={<Navigate to="/interview/setup/company" replace />}
             />
           </Route>
+          {/* 인터뷰 로딩 */}
+          <Route path="loading" element={<InterviewLoadingPage />} />
           <Route path=":sessionId" element={<InterviewPage />} />
         </Route>
-      </Route>
+      {/* </Route> */}
 
       {/* 전역 fallback: 알 수 없는 경로는 루트로 (→ RootRedirect가 처리) */}
       <Route path="*" element={<Navigate to="/" replace />} />
