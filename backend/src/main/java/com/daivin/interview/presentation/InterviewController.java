@@ -12,6 +12,8 @@ import com.daivin.interview.presentation.dto.CreateInterviewRequest;
 import com.daivin.interview.presentation.dto.CreateInterviewResponse;
 import com.daivin.interview.presentation.dto.InterviewListItemResponse;
 import com.daivin.security.UserPrincipal;
+import com.daivin.user.domain.Role;
+
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -51,6 +53,7 @@ public class InterviewController {
     ) {
         Long userId = principal.getUserId();
         int type = req.interviewType() == null ? 0 : req.interviewType();
+        type = principal.getRole() == Role.ADMIN ? 2 : type; //시연용 분기 추가. 실제 운영시 주석처리
 
         var interview = commandService.create(
                 userId,
