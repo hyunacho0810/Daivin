@@ -1,9 +1,12 @@
 package com.daivin.user.application;
 
+import com.daivin.shared.error.NotFoundException;
 import com.daivin.user.domain.User;
 import com.daivin.user.domain.UserRepository;
 import java.util.Map;
 import java.util.Optional;
+
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -33,6 +36,15 @@ public class UserService {
                 "email", user.getAttribute("email"),
                 "picture", user.getAttribute("picture")
         );
+    }
+
+    /** 이름 변경 유스케이스 */
+    @Transactional
+    public User changeName(Long userId, String newName) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("User not found: " + userId));
+        user.changeName(newName);   // 도메인 규칙 적용(검증 포함)
+        return userRepository.save(user); // JPA에선 변경감지로도 되지만 포트 일관성 위해 save 호출
     }
 }
 

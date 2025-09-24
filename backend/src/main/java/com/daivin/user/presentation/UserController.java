@@ -3,11 +3,12 @@ package com.daivin.user.presentation;
 import com.daivin.user.application.UserService;
 import com.daivin.user.domain.User;
 import com.daivin.security.UserPrincipal;
+import com.daivin.user.presentation.dto.UpdateNameRequest;
 import com.daivin.user.presentation.dto.UserMeResponse;
 import java.util.Optional;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 @RestController
@@ -41,6 +42,24 @@ public class UserController {
         } else {
             return new UserMeResponse(false, null, null, null, null);
         }
+    }
+
+    /** 이름 변경: 본인만 가능 */
+    @PatchMapping("/me/name")
+    public UserMeResponse updateMyName(@AuthenticationPrincipal UserPrincipal principal,
+                                       @Valid @RequestBody UpdateNameRequest request) {
+        if (principal == null) {
+            // 스프링 시큐리티에서 보통 401로 빠지도록 설정하지만 안전하게 처리
+            throw new org.springframework.security.access.AccessDeniedException("Unauthorized");
+        }
+        User updated = userService.changeName(principal.getUserId(), request.name());
+        return new UserMeResponse(
+                true,
+                updated.getId(),
+                updated.getEmail(),
+                updated.getName(),
+                updated.getPictureUrl() != null ? updated.getPictureUrl() : ""
+        );
     }
 }
 
