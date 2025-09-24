@@ -6,10 +6,15 @@ import com.daivin.interview.domain.InterviewStatus;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
 
 @Service
 @RequiredArgsConstructor
@@ -18,6 +23,9 @@ public class InterviewEvaluationIngestService {
     private final NamedParameterJdbcTemplate jdbc;
     private final InterviewRepository interviewRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Value("${media.prefix.recordings:recordings}")
+    private String recordingsPrefix;
 
     @Transactional
     public void ingest(String messageJson) throws Exception {
@@ -40,6 +48,49 @@ public class InterviewEvaluationIngestService {
 
         iv.setStatus(InterviewStatus.COMPLETED);
         interviewRepository.save(iv);
+
+        // 분석 완료 후 로컬 영상 정리
+        cleanupLocalRecordings(interviewId);
+    }
+
+    /**
+     * 컨슈머에서 ingest 실패 시 호출: 인터뷰를 FAILED로 표시하고 재시도 메타 갱신
+     */
+    @Transactional
+    public void markFailed(String messageJson, String errorMessage) throws Exception {
+        try {
+            JsonNode root = objectMapper.readTree(messageJson);
+            long interviewId = root.path("interviewId").asLong();
+            Interview iv = interviewRepository.findById(interviewId).orElse(null);
+            if (iv == null) return;
+            int cnt = Math.max(0, iv.getAnalysisRetryCount()) + 1; // 즉시 증가하지 않고 스케줄러에서 증가해도 되지만, 장애 표면화를 위해 1회 증가
+            iv.setStatus(InterviewStatus.FAILED);
+            iv.setAnalysisRetryCount(cnt);
+            iv.setAnalysisLastError(errorMessage);
+            long backoffMin = Math.min(60, (long) Math.pow(2, cnt));
+            iv.setAnalysisNextRetryAt(java.time.LocalDateTime.now().plusMinutes(backoffMin));
+            interviewRepository.save(iv);
+        } catch (Exception ignore) {
+            // 파싱 실패는 무시
+        }
+    }
+
+    private void cleanupLocalRecordings(long interviewId) {
+        String base = System.getenv().getOrDefault("MEDIA_SHARED_DIR", "/shared/media");
+        Path dir = Path.of(base).resolve(recordingsPrefix).resolve(String.valueOf(interviewId));
+        try {
+            if (Files.exists(dir)) {
+                // 파일 먼저 삭제 후 디렉터리 삭제
+                try (var walk = Files.walk(dir)) {
+                    walk.sorted(Comparator.reverseOrder()).forEach(p -> {
+                        try { Files.deleteIfExists(p); } catch (Exception ignore) {}
+                    });
+                }
+            }
+        } catch (Exception e) {
+            org.slf4j.LoggerFactory.getLogger(InterviewEvaluationIngestService.class)
+                    .warn("Failed to cleanup local recordings for interview {}: {}", interviewId, e.getMessage());
+        }
     }
 
     private void upsertInterviewEvaluations(long interviewId, JsonNode overall, JsonNode progress) {
