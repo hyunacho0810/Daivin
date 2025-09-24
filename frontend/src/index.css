@@ -32,6 +32,8 @@
   --color-brand-secondary: #009eff;
   --color-brand-accent: #49bea1;
 
+  --color-report-bg: #F8F9FF;
+
   /* Semantic Colors */
   --color-success: #22c55e;
   --color-success-light: #d7fadb;
@@ -278,4 +280,17 @@
       inset 0 -40px 80px rgba(255,255,255,.45);
     mix-blend-mode: normal;
   }
+}
+
+/* 기본 카드 스타일 */
+.report-card {
+  background: #FFFFFF;
+  border-radius: 16px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s ease;
+}
+
+.report-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
 }

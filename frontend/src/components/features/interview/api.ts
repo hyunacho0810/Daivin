@@ -7,7 +7,10 @@ import type {
   ResumeListResponse,
 } from './type';
 
-// v1/jobs?companyId={companyId}
+/**
+ * 직무 목록을 가져오는 API 함수
+ * v1/jobs?companyId={companyId}
+ */
 export async function fetchJobOptions(companyId: number): Promise<Job[]> {
   // 1. 요청 보내기
   const { data } = await http.get<JobAPI[]>('/v1/jobs', {
