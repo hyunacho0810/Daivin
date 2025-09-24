@@ -1,9 +1,10 @@
 #app/services/vectorstore
 import chromadb
 import random
+from typing import Optional
 from chromadb.utils import embedding_functions
 from app.config import settings
-from app.services.embedding_gemini import GeminiEmbeddingFunction
+from app.services.question_graph.embedding_gemini import GeminiEmbeddingFunction
 
 class ChromaVS:
     def __init__(self):
@@ -281,3 +282,15 @@ class ChromaVS:
         return {"id": id0, "text": text0, "meta": meta0}
     
     
+_VS_INSTANCE: Optional[ChromaVS] = None
+
+
+def get_vs(reset: bool = False) -> ChromaVS:
+    """전역 싱글톤 ChromaVS 인스턴스를 반환합니다.
+    reset=True면 인스턴스를 재생성합니다.
+    """
+    global _VS_INSTANCE
+    if reset or _VS_INSTANCE is None:
+        _VS_INSTANCE = ChromaVS()
+    return _VS_INSTANCE
+

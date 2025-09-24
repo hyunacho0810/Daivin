@@ -7,7 +7,6 @@ from typing import Dict, Any
 
 from app.services.state import SessionState
 
-
 class InterviewOrchestrator:
     """
     Gemini 출력의 제어 신호([[CONTROL: ...]])를 파싱하여 시드 전환을 결정하고,
@@ -58,11 +57,16 @@ class InterviewOrchestrator:
         current_idx = self.session.runtime.seed_index
         last_idx = max(0, total - 1)
 
+        # 컷오버 시간 경과 시 바로 마지막 시드로 점프
+        if await self._handle_cutover_if_needed(glive):
+            return
+
         # 첫/마지막 시드는 규칙상 무조건 ADVANCE
         force_advance = (current_idx == 0) or (current_idx == last_idx)
 
-        # FOLLOWUP은 최대 2회까지만 허용
-        too_many_followups = (self.session.runtime.followup_count >= 2)
+        # FOLLOWUP은 설정값까지 허용
+        max_follows = 2
+        too_many_followups = (self.session.runtime.followup_count >= max_follows)
 
         action = (self.session.runtime.last_control_action or "FOLLOWUP").upper()
 
@@ -73,6 +77,9 @@ class InterviewOrchestrator:
 
     async def request_control_decision(self, glive: Any) -> None:
         """모델에게 텍스트 전사에만 [[CONTROL: ...]] 한 줄을 출력하도록 요청."""
+        # 컷오버 시간 경과 시 판단 요청 없이 마지막 시드로 점프
+        if await self._handle_cutover_if_needed(glive):
+            return
         idx = self.session.runtime.seed_index
         total = len(self.session.seed_questions)
         elapsed_s = int(time.time() - self.session.runtime.started_at)
@@ -110,6 +117,28 @@ class InterviewOrchestrator:
             self.session.runtime.followup_count = 0
             await self.send_question(glive, next_idx)
             print(f"다음 seed 질문 전송: {current_idx} -> {next_idx}")
+
+    async def _jump_to_last_seed(self, glive: Any) -> None:
+        total = len(self.session.seed_questions)
+        last_idx = max(0, total - 1)
+        if self.session.runtime.seed_index != last_idx:
+            self.session.runtime.seed_index = last_idx
+            self.session.runtime.followup_count = 0
+            await self.send_question(glive, last_idx)
+            print("컷오버: 마지막 seed 질문으로 점프")
+
+    async def _handle_cutover_if_needed(self, glive: Any) -> bool:
+        """28분 컷오버 시 마지막 시드로 이동. 이동했으면 True."""
+        total = len(self.session.seed_questions)
+        if total <= 0:
+            return False
+        current_idx = self.session.runtime.seed_index
+        last_idx = max(0, total - 1)
+        elapsed_s = int(time.time() - self.session.runtime.started_at)
+        if elapsed_s > self.CUTOVER_S and current_idx != last_idx:
+            await self._jump_to_last_seed(glive)
+            return True
+        return False
 
     # ====== Helpers ======
     def _build_runtime_meta(self, idx: int, total: int, elapsed_s: int) -> str:
