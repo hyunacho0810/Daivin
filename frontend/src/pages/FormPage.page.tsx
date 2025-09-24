@@ -322,7 +322,7 @@ function FormPage() {
                 <button
                   type="button"
                   onClick={() => removeDynamicField(question.keySlug, index)}
-                  className="absolute top-2 right-2 w-6 h-6 bg-gray-200 hover:bg-red-200 rounded-full flex items-center justify-center text-gray-600 hover:text-red-600 transition-colors cursor-pointer"
+                  className="absolute top-2 right-2 w-6 h-6 bg-gray-200 hover:bg-red-200 rounded-full flex items-center justify-center text-gray-600 hover:text-red-600 transition-colors cursor-default"
                 >
                   <span className="text-sm font-bold">−</span>
                 </button>
@@ -334,7 +334,7 @@ function FormPage() {
           <button
             type="button"
             onClick={() => addDynamicField(question.keySlug)}
-            className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-gray-600 hover:text-gray-800 transition-colors border border-gray-300 cursor-pointer"
+            className="w-8 h-8 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-gray-600 hover:text-gray-800 transition-colors border border-gray-300 cursor-default"
           >
             <span className="text-lg font-bold">+</span>
           </button>
@@ -376,7 +376,7 @@ function FormPage() {
         <select
           value={value}
           onChange={(e) => handleInputChange(question.keySlug, e.target.value)}
-          className="w-full px-6 py-3 border border-gray-300 rounded focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors appearance-none cursor-pointer"
+          className="w-full px-6 py-3 border border-gray-300 rounded focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors appearance-none cursor-default"
           required={question.required}
         >
           <option value="">선택해주세요</option>
@@ -439,7 +439,7 @@ function FormPage() {
       {/* 최상단 제목 - 회색 배경 */}
       <div className="bg-gray-100 py-12">
         <div className="max-w-4xl mx-auto px-6">
-          <h1 className="text-center text-gray-900" style={{ fontFamily: 'Pretendard', fontSize: '32px', fontWeight: 'bold' }}>
+          <h1 className="text-center text-gray-900 cursor-default" style={{ fontFamily: 'Pretendard', fontSize: '32px', fontWeight: 'bold' }}>
             {getFormTitle()}
           </h1>
         </div>
@@ -463,7 +463,7 @@ function FormPage() {
                   <div key={section.id}>
                     {/* 자소서 섹션 헤더 */}
                     <div className="mb-6">
-                      <h2 className="text-gray-900 mb-3" style={{ fontFamily: 'Pretendard', fontSize: '24px', fontWeight: 'bold' }}>
+                      <h2 className="text-gray-900 mb-3 cursor-default" style={{ fontFamily: 'Pretendard', fontSize: '24px', fontWeight: 'bold' }}>
                         {section.title}
                       </h2>
                       <div className="border-b-2 border-gray-400"></div>
@@ -563,7 +563,7 @@ function FormPage() {
         <div className="max-w-4xl mx-auto flex justify-center">
           <button
             onClick={isAtBottom ? handleSave : handleTempSave}
-            className={`w-1/3 py-4 rounded-lg font-semibold text-lg transition-colors cursor-pointer ${
+            className={`w-1/3 py-4 rounded-lg font-semibold text-lg transition-colors cursor-default ${
               isAtBottom
                 ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg'
                 : 'bg-gray-700 hover:bg-gray-300 text-white border border-gray-700'

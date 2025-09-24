@@ -225,7 +225,7 @@ export default function MainPage() {
       <main className="px-8 py-6 max-w-7xl mx-auto">
         <div className="space-y-6">
           <div className="flex justify-between items-center">
-            <h1 className="text-2xl font-bold">면접 영상 기록</h1>
+            <h1 className="text-2xl font-bold cursor-default">면접 영상 기록</h1>
           </div>
           <div className="text-center py-12">
             <p className="text-gray-500">면접 기록을 불러오는 중...</p>
@@ -241,7 +241,7 @@ export default function MainPage() {
       <main className="px-8 py-6 max-w-7xl mx-auto">
         <div className="space-y-6">
           <div className="flex justify-between items-center">
-            <h1 className="text-2xl font-bold">면접 영상 기록</h1>
+            <h1 className="text-2xl font-bold cursor-default">면접 영상 기록</h1>
           </div>
           <div className="text-center py-12">
             <p className="text-red-500 mb-4">{error}</p>
@@ -256,7 +256,7 @@ export default function MainPage() {
     <main className="px-8 py-6 max-w-6xl mx-auto">
       <div className="space-y-8">
         <div className="flex justify-between items-center">
-          <h1 className="text-2xl font-bold">면접 영상 기록</h1>
+          <h1 className="text-2xl font-bold cursor-default">면접 영상 기록</h1>
         </div>
 
         {/* 필터 및 정렬 버튼 */}

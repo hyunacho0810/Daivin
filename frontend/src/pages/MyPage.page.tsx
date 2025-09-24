@@ -239,7 +239,7 @@ function MyPage() {
   return (
     <div className="pt-4 pb-6 bg-gray-50 min-h-[calc(100svh-56px)]">
       <div className="max-w-6xl mx-auto px-10">
-        <h1 className="text-2xl font-bold mb-4 text-gray-800">마이페이지</h1>
+        <h1 className="text-2xl font-bold mb-4 text-gray-800 cursor-default">마이페이지</h1>
 
         <div className="grid grid-cols-3 gap-6">
         {/* 첫 번째 블록 - 프로필 */}
@@ -257,34 +257,37 @@ function MyPage() {
           </div>
 
           {isEditingName ? (
-            <div className="flex flex-col items-center gap-3 mb-2">
-              <input
-                type="text"
-                value={editedName}
-                onChange={(e) => setEditedName(e.target.value)}
-                className="text-xl font-bold text-gray-800 bg-gray-50 border border-gray-300 rounded px-2 py-1 text-center"
-                autoFocus
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleNameSave}
-                disabled={isUpdatingName}
-                className="text-sm border-brand-primary text-brand-primary hover:bg-brand-primary hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isUpdatingName ? (
-                  <div className="flex items-center gap-2">
-                    <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-brand-primary"></div>
-                    저장 중...
-                  </div>
-                ) : (
-                  '저장'
-                )}
-              </Button>
+            <div className="w-full">
+              {/* 이름 입력 필드와 저장 버튼을 한 줄에 배치 */}
+              <div className="flex items-center gap-2 justify-center">
+                <input
+                  type="text"
+                  value={editedName}
+                  onChange={(e) => setEditedName(e.target.value)}
+                  className="text-lg font-bold text-gray-800 bg-gray-50 border border-gray-300 rounded px-2 py-1 text-center w-32"
+                  autoFocus
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleNameSave}
+                  disabled={isUpdatingName}
+                  className="text-xs border-brand-primary text-brand-primary hover:bg-brand-primary hover:text-white disabled:opacity-50 disabled:cursor-not-allowed px-2 py-1"
+                >
+                  {isUpdatingName ? (
+                    <div className="flex items-center gap-1">
+                      <div className="animate-spin rounded-full h-2 w-2 border-b-2 border-brand-primary"></div>
+                      저장
+                    </div>
+                  ) : (
+                    '저장'
+                  )}
+                </Button>
+              </div>
             </div>
           ) : (
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-xl font-bold text-gray-800">
+              <span className="text-xl font-bold text-gray-800 cursor-default">
                 {user?.name || '홍길동'}
               </span>
               <button
@@ -299,7 +302,7 @@ function MyPage() {
 
         {/* 두 번째 블록 - 이력서 등록하기 */}
         <div className="col-span-2 bg-white rounded-xl p-5 shadow-md h-52">
-          <h2 className="text-lg font-bold mb-4 text-gray-800 text-left">
+          <h2 className="text-lg font-bold mb-4 text-gray-800 text-left cursor-default">
             이력서 등록하기
           </h2>
 
@@ -348,7 +351,7 @@ function MyPage() {
           className="bg-white rounded-xl p-8 shadow-md flex flex-col items-start justify-start"
           style={{ height: '344px' }}
         >
-          <h2 className="text-lg font-bold text-gray-800 mb-4">내 활동</h2>
+          <h2 className="text-lg font-bold text-gray-800 mb-4 cursor-default">내 활동</h2>
           <div className="flex flex-col items-center justify-center flex-1 w-full">
             <FileText size={40} className="text-gray-300 mb-4" />
             <span className="text-gray-400 text-sm">구현 예정</span>
@@ -361,7 +364,7 @@ function MyPage() {
             isExpanded ? 'min-h-96' : 'min-h-80'
           }`}
         >
-          <h2 className="text-lg font-bold text-gray-800 mb-4">
+          <h2 className="text-lg font-bold text-gray-800 mb-4 cursor-default">
             등록된 이력서
           </h2>
 
