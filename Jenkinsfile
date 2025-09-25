@@ -170,20 +170,33 @@ pipeline {
       when { environment name: 'FRONT_CHANGED', value: 'true' }
       steps {
         sh '''#!/bin/sh
-set -e
-[ -d "${WORKSPACE}/frontend/dist" ] || { echo "dist folder missing: ${WORKSPACE}/frontend/dist"; exit 4; }
+    set -e
+    [ -d "${WORKSPACE}/frontend/dist" ] || { echo "dist folder missing: ${WORKSPACE}/frontend/dist"; exit 4; }
 
-AWS_ENV="-e AWS_FRONT_ACCESS_KEY_ID -e AWS_FRONT_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION"
-[ -n "${AWS_SESSION_TOKEN}" ] && AWS_ENV="${AWS_ENV} -e AWS_SESSION_TOKEN"
+    IMG="amazon/aws-cli:latest"
 
-IMG="amazon/aws-cli:latest"
+    # 1) 누가 실행되는지 확인
+    docker run --rm --volumes-from jenkins \
+      -e AWS_ACCESS_KEY_ID="${AWS_FRONT_ACCESS_KEY_ID}" \
+      -e AWS_SECRET_ACCESS_KEY="${AWS_FRONT_SECRET_ACCESS_KEY}" \
+      -e AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION}" \
+      "${IMG}" sts get-caller-identity
 
-docker run --rm --volumes-from jenkins -w "${WORKSPACE}" ${AWS_ENV} "${IMG}" \
-  s3 sync ./frontend/dist "s3://${S3_BUCKET}/" --delete
+    # 2) S3 업로드
+    docker run --rm --volumes-from jenkins -w "${WORKSPACE}" \
+      -e AWS_ACCESS_KEY_ID="${AWS_FRONT_ACCESS_KEY_ID}" \
+      -e AWS_SECRET_ACCESS_KEY="${AWS_FRONT_SECRET_ACCESS_KEY}" \
+      -e AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION}" \
+      "${IMG}" s3 sync ./frontend/dist "s3://${S3_BUCKET}/" --delete
 
-docker run --rm --volumes-from jenkins ${AWS_ENV} "${IMG}" \
-  cloudfront create-invalidation --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" --paths '/*'
-        '''
+    # 3) CloudFront 무효화
+    docker run --rm \
+      -e AWS_ACCESS_KEY_ID="${AWS_FRONT_ACCESS_KEY_ID}" \
+      -e AWS_SECRET_ACCESS_KEY="${AWS_FRONT_SECRET_ACCESS_KEY}" \
+      -e AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION}" \
+      "${IMG}" cloudfront create-invalidation \
+      --distribution-id "${CLOUDFRONT_DISTRIBUTION_ID}" --paths '/*'
+    '''
       }
     }
 
