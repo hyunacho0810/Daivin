@@ -42,13 +42,13 @@ function InterviewPage() {
   const [buttonText, setButtonText] = useState('답변 시작');
   const [isRecording, setIsRecording] = useState(false);
   const [isLastQuestion, setIsLastQuestion] = useState(false);
-  const [recordedChunks, setRecordedChunks] = useState<Blob[]>([]);
 
   // Ref 관리
   const wsRef = useRef<WebSocket | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioProcessorRef = useRef<AudioProcessor | null>(null);
   const isRecordingRef = useRef(false); // [추가됨] 오디오 피드백 방지를 위한 Ref
+  const chunksRef = useRef<Blob[]>([]); // 녹화 데이터 청크를 저장하기 위한 Ref
 
   // 오디오 스트리밍 재생을 위한 Ref
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -208,11 +208,42 @@ function InterviewPage() {
     };
   }, []);
 
+  // 면접 종료 및 분석 요청을 처리하는 함수
+  const endInterviewAndAnalyze = async (navigateTo: string) => {
+    mediaStream?.getTracks().forEach((track) => track.stop());
+
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: 'bye' }));
+    }
+
+    if (sid) {
+      try {
+        await http.post(`/v1/interviews/${sid}/analyze`);
+      } catch (error) {
+        console.error('면접 분석 요청 실패:', error);
+      }
+    }
+
+    wsRef.current?.close();
+    navigate(navigateTo);
+  };
+
+  // 테스트용으로 녹화된 비디오를 다운로드하는 함수
+  const downloadVideoForTesting = (videoBlob: Blob) => {
+    const url = URL.createObjectURL(videoBlob);
+    const a = document.createElement('a');
+    document.body.appendChild(a);
+    a.style.display = 'none';
+    a.href = url;
+    a.download = `answer_${new Date().toISOString()}.webm`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+  };
+
   const handleExitInterview = () => {
     if (window.confirm('면접을 종료하시겠습니까?')) {
-      mediaStream?.getTracks().forEach((track) => track.stop());
-      wsRef.current?.close();
-      navigate('/main');
+      endInterviewAndAnalyze('/main');
     }
   };
 
@@ -228,18 +259,31 @@ function InterviewPage() {
       setButtonText(isLastQuestion ? '면접 종료' : '답변 완료');
       wsRef.current?.send(JSON.stringify({ type: 'ptt_start' }));
 
+      // Ref 초기화
+      chunksRef.current = [];
+
       mediaRecorderRef.current = new MediaRecorder(mediaStream, {
         mimeType: 'video/webm',
       });
 
       mediaRecorderRef.current.ondataavailable = (event) => {
         if (event.data.size > 0) {
-          setRecordedChunks((prev) => [...prev, event.data]);
+          chunksRef.current.push(event.data);
         }
       };
 
       mediaRecorderRef.current.onstop = async () => {
-        const videoBlob = new Blob(recordedChunks, { type: 'video/webm' });
+        const videoBlob = new Blob(chunksRef.current, { type: 'video/webm' });
+
+        // 0B 파일이 아닌 경우에만 다운로드
+        if (videoBlob.size > 0) {
+          downloadVideoForTesting(videoBlob);
+        } else {
+          console.error(
+            '녹화된 데이터가 없어 파일을 다운로드할 수 없습니다.',
+          );
+        }
+
         const formData = new FormData();
         formData.append('question_text', currentQuestion);
         formData.append('video', videoBlob, 'answer.webm');
@@ -248,16 +292,17 @@ function InterviewPage() {
           await http.post(`/v1/interviews/${sid}/answers`, formData);
 
           if (isLastQuestion) {
-            wsRef.current?.send(JSON.stringify({ type: 'bye' }));
-            await http.post(`/v1/interviews/${sid}/analyze`);
-            navigate(`/report/${sid}`);
+            endInterviewAndAnalyze(`/report/${sid}`);
+          } else {
+            setButtonText('답변 시작');
+            setIsButtonDisabled(true);
+            setCurrentQuestion('다음 질문을 기다리고 있습니다...');
+            setIsLastQuestion(false);
           }
         } catch (error) {
           console.error('답변 제출 실패:', error);
-        } finally {
           setButtonText('답변 시작');
           setIsButtonDisabled(true);
-          setRecordedChunks([]);
           setCurrentQuestion('다음 질문을 기다리고 있습니다...');
           setIsLastQuestion(false);
         }
@@ -370,7 +415,7 @@ function InterviewPage() {
           <Button
             onClick={handleAnswer}
             disabled={isButtonDisabled}
-            className="bg-brand-primary hover:bg-brand-primary/90 px-8 py-3 rounded-xl typo-h4 font-semibold shadow-lg disabled:bg-neutral-300"
+            className="bg-brand-primary hover:bg-brand-primary/90 px-8 py-3 rounded-xl typo-h4 font-semibold shadow-lg disabled:bg-[#666]"
           >
             {buttonText}
           </Button>
