@@ -10,26 +10,13 @@ import type {
 } from '@/components/features/report/type';
 import { fetchReport } from '@/components/features/report/api';
 import { MOCK_REPORT } from './report.mock';
-
-// 숫자로 오는 scale을 라벨로 변경하기 위한 상수
-const SCALE_TO_LABEL: Record<ScaleLabel, HumanLabel> = {
-  1: '매우 나쁨',
-  2: '나쁨',
-  3: '보통',
-  4: '좋음',
-  5: '매우 좋음',
-} as const;
+import { toHumanLabel } from '@/components/features/report/scales';
 
 function ReportLayout() {
   const { interviewId } = useParams<{ interviewId: string }>();
   const [activeTab, setActiveTab] = useState<'summary' | 'detail'>('summary');
   const [report, setReport] = useState<Report>(MOCK_REPORT);
   // const [report, setReport] = useState<Report | null>(null);
-
-  // 라벨 변경 함수(props로 내려줄 것)
-  const toHumanLabel = useCallback((scale: ScaleLabel): HumanLabel => {
-    return SCALE_TO_LABEL[scale];
-  }, []);
 
   // API 요청해서 Report 데이터 로드
   // useEffect(() => {
@@ -93,9 +80,7 @@ function ReportLayout() {
           {/* 탭 콘텐츠 */}
           <div className="flex flex-col w-full mx-auto bg-report-bg rounded-2xl">
             {/* {activeTab === 'summary' && report && ( */}
-            {activeTab === 'summary' && (
-              <ReportSummaryPage report={report} toHumanLabel={toHumanLabel} />
-            )}
+            {activeTab === 'summary' && <ReportSummaryPage report={report} />}
             {activeTab === 'detail' && <ReportDetailPage />}
           </div>
         </div>
@@ -105,4 +90,3 @@ function ReportLayout() {
 }
 
 export default ReportLayout;
-export { SCALE_TO_LABEL };

@@ -7,13 +7,13 @@ import type {
 import ScoreChart from '@/components/molecules/Report/ScoreChart';
 import SummaryFeedback from '@/components/organisms/Report/SummaryFeedback';
 import DetailedEvaluation from '@/components/organisms/Report/DetailedEvaluation';
+import NonVerbalEvaluation from '@/components/organisms/Report/NonVerbalEvaluation';
 
 type Props = {
   report: Report;
-  toHumanLabel: (s: ScaleLabel) => HumanLabel;
 };
 
-function OverallReportPage({ report, toHumanLabel }: Props) {
+function OverallReportPage({ report }: Props) {
   const { interviewId } = useParams<{ interviewId: string }>();
 
   // 점수표시/헤드라인 컴포넌트
@@ -46,6 +46,8 @@ function OverallReportPage({ report, toHumanLabel }: Props) {
         <SummaryFeedback report={report} />
         {/* 항목별 상세 평가 */}
         <DetailedEvaluation report={report} />
+        {/* 비언어적 요소 평가 */}
+        <NonVerbalEvaluation report={report} />
       </div>
     </div>
   );
