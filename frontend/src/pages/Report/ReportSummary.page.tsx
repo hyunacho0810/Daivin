@@ -6,6 +6,7 @@ import type {
 } from '@/components/features/report/type';
 import ScoreChart from '@/components/molecules/Report/ScoreChart';
 import SummaryFeedback from '@/components/organisms/Report/SummaryFeedback';
+import DetailedEvaluation from '@/components/organisms/Report/DetailedEvaluation';
 
 type Props = {
   report: Report;
@@ -18,13 +19,20 @@ function OverallReportPage({ report, toHumanLabel }: Props) {
   // 점수표시/헤드라인 컴포넌트
   function ScoreHeader() {
     return (
-      <section className="bg-blue-800 rounded-t-2xl p-6 text-white flex items-center gap-12 px-20 py-12">
-        {/* 왼쪽에 원형 차트 */}
-        <ScoreChart score={report.overallAnalysis.summary.score} />
-        {/* 오른쪽에 텍스트 */}
-        <h2 className="typo-h1 font-bold flex-1">
-          " {report.overallAnalysis.summary.headline} "
-        </h2>
+      <section className="flex flex-col items-start py-2 px-0 gap-2 w-full max-w-[1240px] h-[200px] sm:h-[230px] lg:h-[250px] bg-[#003AC0] rounded-t-2xl relative">
+        <div className="flex items-center justify-center w-full h-full absolute inset-0">
+          {/* 중앙 정렬된 컨테이너 */}
+          <div className="flex items-center gap-[50px] pr-[100px]">
+            <ScoreChart
+              score={report.overallAnalysis.summary.score}
+              size={200}
+              colorClass="text-[#FFC107]"
+            />
+            <h2 className="text-white font-bold typo-h2 leading-[36px] max-w-[662px]">
+              " {report.overallAnalysis.summary.headline} "
+            </h2>
+          </div>
+        </div>
       </section>
     );
   }
@@ -34,8 +42,10 @@ function OverallReportPage({ report, toHumanLabel }: Props) {
     <div className="flex flex-col">
       <ScoreHeader />
       <div className="flex flex-col gap-16 p-12 bg-report-bg">
-        {/* 좋았어요/아쉬워요 섹션 */}
+        {/* 좋았어요/아쉬워요 */}
         <SummaryFeedback report={report} />
+        {/* 항목별 상세 평가 */}
+        <DetailedEvaluation report={report} />
       </div>
     </div>
   );

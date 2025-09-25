@@ -23,7 +23,7 @@ function SummaryFeedback({ report }: { report: Report }) {
               key={index}
               className="card-report flex flex-row justify-center items-center px-6 lg:px-[30px] py-4 lg:py-[25px] w-full min-h-[90px] bg-white"
             >
-              <p className="text-neutral-900 typo-body flex-grow">{item}</p>
+              <p className="text-neutral-900 typo-body-lg flex-grow">{item}</p>
             </div>
           ))}
         </div>
@@ -45,7 +45,7 @@ function SummaryFeedback({ report }: { report: Report }) {
               key={index}
               className="card-report flex flex-row justify-center items-center px-6 lg:px-[30px] py-4 lg:py-[25px] w-full min-h-[90px] bg-white"
             >
-              <p className="text-neutral-900 typo-body flex-grow">{item}</p>
+              <p className="text-neutral-900 typo-body-lg flex-grow">{item}</p>
             </div>
           ))}
         </div>
