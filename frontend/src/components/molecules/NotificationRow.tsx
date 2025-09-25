@@ -2,6 +2,7 @@ interface NotificationRowProps {
   title: string;
   submittedAt: string;
   onClick?: () => void;
+  onDelete?: () => void;
 }
 
 function getRelativeTime(submittedAt: string): string {
@@ -23,7 +24,7 @@ function getRelativeTime(submittedAt: string): string {
   }
 }
 
-export default function NotificationRow({ title, submittedAt, onClick }: NotificationRowProps) {
+export default function NotificationRow({ title, submittedAt, onClick, onDelete }: NotificationRowProps) {
   const relativeTime = getRelativeTime(submittedAt);
 
   return (
@@ -50,16 +51,47 @@ export default function NotificationRow({ title, submittedAt, onClick }: Notific
             color: '#333',
             lineHeight: '1.4'
           }}>
-            <strong>{title}</strong>면접에 대한 레포드가 생성되었습니다
+            <strong>{title}</strong> 면접에 대한 레포트가 생성되었습니다
           </p>
         </div>
-        <span style={{
-          fontSize: '12px',
-          color: '#666',
-          whiteSpace: 'nowrap'
-        }}>
-          {relativeTime}
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span style={{
+            fontSize: '12px',
+            color: '#666',
+            whiteSpace: 'nowrap'
+          }}>
+            {relativeTime}
+          </span>
+          {onDelete && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete();
+              }}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#999',
+                fontSize: '16px',
+                cursor: 'pointer',
+                padding: '2px 4px',
+                borderRadius: '3px',
+                lineHeight: '1',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#f0f0f0';
+                e.currentTarget.style.color = '#666';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.color = '#999';
+              }}
+              title="읽음 처리"
+            >
+              ×
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
