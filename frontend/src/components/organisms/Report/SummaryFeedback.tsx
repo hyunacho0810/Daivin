@@ -41,7 +41,7 @@ function FeedbackSection({
 // 좋았어요 / 아쉬워요
 function SummaryFeedback({ report }: { report: Report }) {
   return (
-    <div className="flex flex-col lg:flex-row justify-center items-start gap-9 lg:gap-12 w-full max-w-[1140px] mx-auto">
+    <div className="flex flex-col lg:flex-row justify-center items-start gap-8 lg:gap-12 w-full max-w-[1140px] mx-auto">
       {/* 좋았어요 섹션 */}
       <FeedbackSection
         title="좋았어요"
