@@ -20,10 +20,10 @@ function NonVerbalEvaluation({ report }: NonVerbalEvaluationProps) {
       title: '음성',
       icon: (
         <div
-          className="flex items-center justify-center w-[130px] h-[130px] rounded-full p-[27px] bg-[#DCF2FF]"
+          className="flex items-center justify-center h-32 w-32 rounded-full bg-info-light p-7"
           aria-hidden
         >
-          <Mic className="w-[50px] h-[50px]" />
+          <Mic className="h-12 w-12" />
         </div>
       ),
       scale: voice.scale,
@@ -33,10 +33,10 @@ function NonVerbalEvaluation({ report }: NonVerbalEvaluationProps) {
       title: '행동',
       icon: (
         <div
-          className="flex items-center justify-center w-[130px] h-[130px] rounded-full p-[27px] bg-[#DCF2FF]"
+          className="flex items-center justify-center h-32 w-32 rounded-full bg-info-light p-7"
           aria-hidden
         >
-          <PersonStanding className="w-[50px] h-[50px]" />
+          <PersonStanding className="h-12 w-12" />
         </div>
       ),
       scale: behavior.scale,
@@ -46,10 +46,10 @@ function NonVerbalEvaluation({ report }: NonVerbalEvaluationProps) {
       title: '어휘',
       icon: (
         <div
-          className="flex items-center justify-center w-[130px] h-[130px] rounded-full p-[27px] bg-[#DCF2FF]"
+          className="flex items-center justify-center h-32 w-32 rounded-full bg-info-light p-7"
           aria-hidden
         >
-          <TypeIcon className="w-[50px] h-[50px]" />
+          <TypeIcon className="h-12 w-12" />
         </div>
       ),
       scale: vocabulary.scale,
