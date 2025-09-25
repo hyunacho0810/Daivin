@@ -88,14 +88,14 @@ def run_analysis(interview_data: Dict[str, Any]):
         prompt_template = None
         system_prompt_instruction = None
 
-        if interview_type == 1:
+        if interview_type == 0:
             prompt_template = TECHNICAL_PROMPT
             system_prompt_instruction = TECHNICAL_SYSTEM_PROMPT
-            logger.info(f"직무 면접(type 1)으로 분석을 시작합니다. 기술 면접 프롬프트를 사용합니다.")
-        elif interview_type == 2:
+            logger.info(f"직무 면접(type 0)으로 분석을 시작합니다. 기술 면접 프롬프트를 사용합니다.")
+        elif interview_type == 1:
             prompt_template = PERSONALITY_PROMPT
             system_prompt_instruction = PERSONALITY_SYSTEM_PROMPT
-            logger.info(f"인성 면접(type 2)으로 분석을 시작합니다. 인성 면접 프롬프트를 사용합니다.")
+            logger.info(f"인성 면접(type 1)으로 분석을 시작합니다. 인성 면접 프롬프트를 사용합니다.")
         else:
             prompt_template = GENERAL_PROMPT
             logger.info(f"일반 면접(type {interview_type})으로 분석을 시작합니다. 일반 프롬프트를 사용합니다.")

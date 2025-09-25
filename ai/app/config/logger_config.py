@@ -34,9 +34,10 @@ def setup_custom_logger(logger_instance: logging.Logger):
     if not os.path.exists(LOG_DIR):
         os.makedirs(LOG_DIR)
 
-    # 핸들러 중복 추가 방지
-    if any(isinstance(h, RotatingFileHandler) and h.baseFilename == LOG_FILE_PATH for h in logger_instance.handlers):
-        return
+    # 기존 핸들러 제거
+    # 로거에 연결된 모든 핸들러를 제거하여 중복 로깅 및 원치 않는 핸들러 동작을 방지합니다.
+    if logger_instance.hasHandlers():
+        logger_instance.handlers.clear()
 
     # 포매터 생성
     formatter = logging.Formatter(

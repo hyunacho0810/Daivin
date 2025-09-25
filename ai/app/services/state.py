@@ -8,7 +8,6 @@ class RuntimeState:
     seed_index: int = 0
     started_at: float = field(default_factory=time.time)
     recording: bool = False   # PTT 버튼 ON/OFF
-    closing_pending: bool = False           # 종료 멘트 대기 상태(침묵 모드)
 
 @dataclass
 class SessionState:

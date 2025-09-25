@@ -11,7 +11,6 @@ from fastapi import WebSocket, WebSocketDisconnect
 from app.config import settings
 from app.services.live_gemini import GeminiLiveWS
 from app.services.state import SessionState
-from app.services.interview_orchestrator import InterviewOrchestrator
 from app.prompts.realtime_interview import build_system_instruction
 
 class RealtimeInterviewService:
@@ -25,8 +24,6 @@ class RealtimeInterviewService:
 
         ready_evt = asyncio.Event()
         model_output_buffer: list[str] = []
-
-        orchestrator = InterviewOrchestrator(session)
 
         async def on_gem_event(evt: dict[str, Any]) -> None:
             t = evt.get("type")
@@ -44,7 +41,7 @@ class RealtimeInterviewService:
             elif t == "transcript":
                 who = evt.get("who")
                 text = evt.get("text") or ""
-                await websocket.send_json({"type": "transcript", "who": who, "text": orchestrator.strip_control(text)})
+                await websocket.send_json({"type": "transcript", "who": who, "text": text.strip()})
                 if who == "output":
                     model_output_buffer.append(text)
 
@@ -55,15 +52,10 @@ class RealtimeInterviewService:
                     full_text = ("".join(model_output_buffer)).strip()
                     model_output_buffer.clear()
 
-                    result = await orchestrator.handle_model_turn_complete(full_text, glive)
-                    is_last = bool(session.runtime.closing_pending)
                     await websocket.send_json({
                         "type": "output_text",
-                        "text": orchestrator.sanitize_for_client(result["cleaned_text"]),
-                        "is_last": is_last
+                        "text": full_text,
                     })
-                    if is_last:
-                        session.runtime.closing_pending = False
 
             elif t == "error":
                 await websocket.send_json(
@@ -76,7 +68,7 @@ class RealtimeInterviewService:
 
         api_key = settings.gemini_api_key
         model_id = settings.gemini_live_model
-        voice = "Kore"
+        voice = "Puck"
         lang = "ko-KR"
 
         # 동적 시스템 프롬프트(전체 seed 리스트 포함)
@@ -110,12 +102,9 @@ class RealtimeInterviewService:
         async def _timer_close():
             try:
                 await asyncio.sleep(28 * 60) # 면접 시간 설정 부분
-                
+
                 # TIMEUP 신호를 전사로 주입하여 프롬프트가 마지막 질문/마무리를 진행하도록 함
                 await websocket.send_json({"type": "transcript", "who": "input", "text": "[TIMEUP]"})
-                session.runtime.closing_pending = True
-                # 안전망: 모델이 반응하지 않을 경우를 대비해 직접 마무리 질문 유도
-                await orchestrator.send_closing(glive)
             except asyncio.CancelledError:
                 pass
 
@@ -149,7 +138,7 @@ class RealtimeInterviewService:
                             await websocket.send_json({"type": "audio_chunk", "base64": evt["base64"]})
 
                     elif t == "bye":
-                        await websocket.send_json({"type": "end", "reason": "done"})
+                        await glive.close()
                         break
 
                 elif "bytes" in msg:
