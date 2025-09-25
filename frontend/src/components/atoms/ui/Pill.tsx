@@ -3,7 +3,7 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 
 export type PillVariant = 'success' | 'warning' | 'error' | 'neutral' | 'info';
-export type PillSize = 'sm' | 'md';
+export type PillSize = 'sm' | 'md' | 'lg';
 
 const VARIANT_CLASS: Record<PillVariant, string> = {
   // 배경은 light, 텍스트는 기본 톤
@@ -17,6 +17,7 @@ const VARIANT_CLASS: Record<PillVariant, string> = {
 const SIZE_CLASS: Record<PillSize, string> = {
   sm: 'px-2 py-1 text-xs leading-[14px] rounded-full',
   md: 'px-[9px] py-[5px] text-[15px] leading-[18px] rounded-full',
+  lg: 'px-3 py-1.5 text-base rounded-full',
 };
 
 export type PillProps = {

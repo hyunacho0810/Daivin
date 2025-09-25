@@ -1,41 +1,41 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button } from '@/components/atoms/ui/Button';
 import ReportSummaryPage from '../pages/Report/ReportSummary.page';
 import ReportDetailPage from '../pages/Report/ReportDetail.page';
-import type {
-  ScaleLabel,
-  HumanLabel,
-  Report,
-} from '@/components/features/report/type';
-import { fetchReport } from '@/components/features/report/api';
+import type { Report } from '@/components/features/report/type';
 import { MOCK_REPORT } from './report.mock';
-import { toHumanLabel } from '@/components/features/report/scales';
 
 function ReportLayout() {
   const { interviewId } = useParams<{ interviewId: string }>();
   const [activeTab, setActiveTab] = useState<'summary' | 'detail'>('summary');
   const [report, setReport] = useState<Report>(MOCK_REPORT);
-  // const [report, setReport] = useState<Report | null>(null);
 
-  // API 요청해서 Report 데이터 로드
-  // useEffect(() => {
-  //   if (!interviewId) return;
-  //   const id = Number(interviewId);
-  //   if (Number.isNaN(id)) return;
+  // State and ref for conditional shadow
+  const [isShadowVisible, setIsShadowVisible] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
-  //   (async () => {
-  //     try {
-  //       const data = await fetchReport(id);
-  //       setReport(data);
-  //     } catch (e) {
-  //       setReport(null);
-  //       console.error('[fetchReport] 실패:', e); // 에러로그 출력
-  //     }
-  //   })();
-  // }, [interviewId]);
+  // Observer for conditional shadow
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        // When the sentinel is not visible, the sticky element is active, so show shadow.
+        setIsShadowVisible(!entry.isIntersecting);
+      },
+      { threshold: [0] },
+    );
 
-  // console.log(report);
+    const currentSentinel = sentinelRef.current;
+    if (currentSentinel) {
+      observer.observe(currentSentinel);
+    }
+
+    return () => {
+      if (currentSentinel) {
+        observer.unobserve(currentSentinel);
+      }
+    };
+  }, []);
 
   return (
     <div className="min-h-[calc(100vh-56px)] bg-gray-50">
@@ -44,15 +44,22 @@ function ReportLayout() {
         {/* 메인 콘텐츠 카드 */}
         <div className="bg-white rounded-2xl shadow-lg p-10 md:p-12 lg:p-16">
           {/* 헤더 섹션 */}
-          <div className="flex flex-col items-start pb-12">
+          <div className="flex flex-col items-start pb-6">
             <h1 className="text-3xl font-bold text-gray-900 mb-2.5">
               삼성전자 DX 직무 면접 결과
             </h1>
             <p className="text-lg font-medium text-gray-500">2025.09.11</p>
           </div>
 
+          {/* Sentinel element for IntersectionObserver */}
+          <div ref={sentinelRef} />
+
           {/* 탭 네비게이션 */}
-          <div className="flex justify-start gap-4 pb-8">
+          <div
+            className={`sticky top-0 z-10 flex justify-start gap-4 bg-white/90 py-4 backdrop-blur-sm -mx-10 md:-mx-12 lg:-mx-16 px-10 md:px-12 lg:px-16 transition-shadow ${
+              isShadowVisible ? 'shadow-md' : ''
+            }`}
+          >
             <Button
               variant={activeTab === 'summary' ? 'default' : 'outline'}
               onClick={() => setActiveTab('summary')}
@@ -79,7 +86,6 @@ function ReportLayout() {
 
           {/* 탭 콘텐츠 */}
           <div className="flex flex-col w-full mx-auto bg-report-bg rounded-2xl">
-            {/* {activeTab === 'summary' && report && ( */}
             {activeTab === 'summary' && <ReportSummaryPage report={report} />}
             {activeTab === 'detail' && <ReportDetailPage />}
           </div>
