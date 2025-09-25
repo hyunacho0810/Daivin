@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import {
   Label,
   PolarGrid,
@@ -87,4 +88,4 @@ function ScoreChart({ score, size = 250, colorClass = 'text-warning' }: Props) {
   );
 }
 
-export default ScoreChart;
+export default memo(ScoreChart);
