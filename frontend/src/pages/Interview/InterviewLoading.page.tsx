@@ -138,7 +138,7 @@ function InterviewLoadingPage() {
   }; 
 
   return (
-    <div className="min-h-[calc(100svh-56px)] bg-gray-50 flex items-center justify-center p-6 overflow-hidden">
+    <div className="h-screen bg-gray-50 flex items-center justify-center p-6 overflow-hidden">
       <div className="w-full max-w-4xl">
         {error ? (
           <div className="text-center bg-white rounded-2xl shadow-lg p-16 min-h-96">
