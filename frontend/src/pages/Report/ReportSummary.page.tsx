@@ -6,6 +6,7 @@ import DetailedEvaluation from '@/components/organisms/Report/DetailedEvaluation
 import NonVerbalEvaluation from '@/components/organisms/Report/NonVerbalEvaluation';
 import ResponseCredibility from '@/components/organisms/Report/ResponseCredibility';
 import InterviewFlow from '@/components/organisms/Report/InterviewFlow';
+import ExperienceEvaluation from '@/components/organisms/Report/ExperienceEvaluation';
 
 type Props = {
   report: Report;
@@ -54,6 +55,8 @@ function ReportSummaryPage({ report }: Props) {
         <ResponseCredibility report={report} />
         {/* 면접 흐름 */}
         <InterviewFlow report={report} />
+        {/* 경험 분석 */}
+        <ExperienceEvaluation report={report} />
       </div>
     </div>
   );
