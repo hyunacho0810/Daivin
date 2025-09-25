@@ -10,25 +10,13 @@ import type {
 } from '@/components/features/report/type';
 import { fetchReport } from '@/components/features/report/api';
 import { MOCK_REPORT } from './report.mock';
-
-// 숫자로 오는 scale을 라벨로 변경하기 위한 상수
-const SCALE_TO_LABEL: Record<ScaleLabel, HumanLabel> = {
-  1: '매우 나쁨',
-  2: '나쁨',
-  3: '보통',
-  4: '좋음',
-  5: '매우 좋음',
-} as const;
+import { toHumanLabel } from '@/components/features/report/scales';
 
 function ReportLayout() {
   const { interviewId } = useParams<{ interviewId: string }>();
   const [activeTab, setActiveTab] = useState<'summary' | 'detail'>('summary');
   const [report, setReport] = useState<Report>(MOCK_REPORT);
-
-  // 라벨 변경 함수(props로 내려줄 것)
-  const toHumanLabel = useCallback((scale: ScaleLabel): HumanLabel => {
-    return SCALE_TO_LABEL[scale];
-  }, []);
+  // const [report, setReport] = useState<Report | null>(null);
 
   // API 요청해서 Report 데이터 로드
   // useEffect(() => {
@@ -47,16 +35,16 @@ function ReportLayout() {
   //   })();
   // }, [interviewId]);
 
-  console.log(report);
+  // console.log(report);
 
   return (
     <div className="min-h-[calc(100vh-56px)] bg-gray-50">
       {/* 전체 컨테이너 */}
-      <div className="mx-auto max-w-[1400px] px-6 py-20">
+      <div className="mx-auto w-full max-w-7xl px-6 py-12 md:py-16">
         {/* 메인 콘텐츠 카드 */}
-        <div className="bg-white rounded-2xl shadow-lg p-20">
+        <div className="bg-white rounded-2xl shadow-lg p-10 md:p-12 lg:p-16">
           {/* 헤더 섹션 */}
-          <div className="flex flex-col items-start mb-6">
+          <div className="flex flex-col items-start pb-12">
             <h1 className="text-3xl font-bold text-gray-900 mb-2.5">
               삼성전자 DX 직무 면접 결과
             </h1>
@@ -64,14 +52,14 @@ function ReportLayout() {
           </div>
 
           {/* 탭 네비게이션 */}
-          <div className="flex justify-start gap-4 mb-16">
+          <div className="flex justify-start gap-4 pb-8">
             <Button
               variant={activeTab === 'summary' ? 'default' : 'outline'}
               onClick={() => setActiveTab('summary')}
-              className={`px-6 py-4 h-[51px] rounded-full text-lg font-semibold transition-all ${
+              className={`px-6 py-6 rounded-full text-lg font-semibold transition-all ${
                 activeTab === 'summary'
-                  ? 'bg-blue-600 text-white hover:bg-blue-700'
-                  : 'bg-white text-blue-600 border-2 border-blue-600 hover:bg-blue-50'
+                  ? 'bg-blue-600 text-white border-2 border-blue-600 hover:bg-blue-700'
+                  : 'bg-white text-blue-600 border-2 border-blue-600 hover:bg-blue-50 hover:text-blue-600'
               }`}
             >
               종합 리포트
@@ -79,10 +67,10 @@ function ReportLayout() {
             <Button
               variant={activeTab === 'detail' ? 'default' : 'outline'}
               onClick={() => setActiveTab('detail')}
-              className={`px-6 py-4 h-[51px] rounded-full text-lg font-semibold transition-all ${
+              className={`px-6 py-6 rounded-full text-lg font-semibold transition-all ${
                 activeTab === 'detail'
-                  ? 'bg-blue-600 text-white hover:bg-blue-700'
-                  : 'bg-white text-blue-600 border-2 border-blue-600 hover:bg-blue-50'
+                  ? 'bg-blue-600 text-white border-2 border-blue-600 hover:bg-blue-700'
+                  : 'bg-white text-blue-600 border-2 border-blue-600 hover:bg-blue-50 hover:text-blue-600'
               }`}
             >
               질문별 피드백
@@ -92,9 +80,7 @@ function ReportLayout() {
           {/* 탭 콘텐츠 */}
           <div className="flex flex-col w-full mx-auto bg-report-bg rounded-2xl">
             {/* {activeTab === 'summary' && report && ( */}
-            {activeTab === 'summary' && (
-              <ReportSummaryPage report={report} toHumanLabel={toHumanLabel} />
-            )}
+            {activeTab === 'summary' && <ReportSummaryPage report={report} />}
             {activeTab === 'detail' && <ReportDetailPage />}
           </div>
         </div>
@@ -104,4 +90,3 @@ function ReportLayout() {
 }
 
 export default ReportLayout;
-export { SCALE_TO_LABEL };

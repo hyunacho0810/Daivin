@@ -2,6 +2,9 @@
 package com.daivin.submission.application;
 
 import com.daivin.catalog.query.FormQueryRepository;
+import com.daivin.interview.domain.Interview;
+import com.daivin.notification.application.AfterCommitRunner;
+import com.daivin.notification.application.NotificationGateway;
 import com.daivin.submission.domain.*;
 import com.daivin.shared.error.NotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -19,6 +23,9 @@ public class SubmissionCommandService {
 
     private final SubmissionRepository submissionRepository;
     private final FormQueryRepository formQueryRepository;
+
+    private final NotificationGateway notify;
+    private final AfterCommitRunner afterCommit;
 
     /** 회사 슬러그로 PUBLISHED 폼 버전을 찾아 초안 생성 */
     @Transactional
@@ -58,6 +65,7 @@ public class SubmissionCommandService {
 
         Set<Long> requiredQ = formQueryRepository.getRequiredQuestionIds(sub.getFormVersionId());
         sub.submit(requiredQ);
+
         return sub;
     }
 
@@ -87,7 +95,11 @@ public class SubmissionCommandService {
         }
         Set<Long> requiredQ = formQueryRepository.getRequiredQuestionIds(sub.getFormVersionId());
         sub.submit(requiredQ);
+
+
         return sub;
     }
+
+
 
 }

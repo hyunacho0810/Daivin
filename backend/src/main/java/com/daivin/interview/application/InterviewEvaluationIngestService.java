@@ -3,6 +3,9 @@ package com.daivin.interview.application;
 import com.daivin.interview.domain.Interview;
 import com.daivin.interview.domain.InterviewRepository;
 import com.daivin.interview.domain.InterviewStatus;
+import com.daivin.notification.application.AfterCommitRunner;
+import com.daivin.notification.application.NotificationGateway;
+import com.daivin.submission.domain.Submission;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +27,9 @@ public class InterviewEvaluationIngestService {
     private final NamedParameterJdbcTemplate jdbc;
     private final InterviewRepository interviewRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    private final NotificationGateway notify;
+    private final AfterCommitRunner afterCommit;
 
     @Value("${media.prefix.recordings:recordings}")
     private String recordingsPrefix;
@@ -51,6 +58,26 @@ public class InterviewEvaluationIngestService {
 
         // 분석 완료 후 로컬 영상 정리
         cleanupLocalRecordings(interviewId);
+
+        notifySubmittedAfterCommit(iv);
+    }
+
+    /** 커밋 성공 후에만 알림 전송 */
+    private void notifySubmittedAfterCommit(Interview iv) {
+        afterCommit.run(() -> {
+            var now = java.time.OffsetDateTime.now(java.time.ZoneId.of("Asia/Seoul")); // 전송 시각
+            var payload = java.util.Map.of(
+                    "interviewId", iv.getId(),
+                    "interviewTitle", iv.getTitle(),
+                    "status", iv.getStatus().name(),
+                    "notifiedAt", now.toString() // ISO-8601 문자열
+            );
+            notify.pushToUser(
+                    iv.getUserId(),
+                    "INTERVIEW_EVALUATION_COMPLETED", // 비워두지 말고 명확한 이벤트명 추천
+                    payload
+            );
+        });
     }
 
     /**
@@ -304,6 +331,7 @@ public class InterviewEvaluationIngestService {
         if (node == null || node.isMissingNode() || node.isNull()) return null;
         try { return objectMapper.writeValueAsString(node); } catch (Exception e) { return null; }
     }
+
 }
 
 
