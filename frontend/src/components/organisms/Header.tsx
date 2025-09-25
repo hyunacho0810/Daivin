@@ -65,7 +65,7 @@ export default function Header() {
         {user?.name ? (
           <>
             <span className="typo-body cursor-default">{user.name}님 안녕하세요</span>
-            <div style={{ position: 'relative', display: 'inline-block' }}>
+            <div className="relative inline-block">
               <img
                 src={alarmIcon}
                 alt="Notifications"
