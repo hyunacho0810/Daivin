@@ -3,6 +3,10 @@ package com.daivin.interview.application;
 import com.daivin.interview.domain.Interview;
 import com.daivin.interview.domain.InterviewRepository;
 import com.daivin.interview.domain.InterviewStatus;
+import com.daivin.notification.application.AfterCommitRunner;
+import com.daivin.notification.application.NotificationAppService;
+import com.daivin.notification.application.NotificationGateway;
+import com.daivin.submission.domain.Submission;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +28,11 @@ public class InterviewEvaluationIngestService {
     private final NamedParameterJdbcTemplate jdbc;
     private final InterviewRepository interviewRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    private final NotificationGateway notify;
+    private final AfterCommitRunner afterCommit;
+
+    private final NotificationAppService notificationAppService;
 
     @Value("${media.prefix.recordings:recordings}")
     private String recordingsPrefix;
@@ -51,6 +61,19 @@ public class InterviewEvaluationIngestService {
 
         // 분석 완료 후 로컬 영상 정리
         cleanupLocalRecordings(interviewId);
+
+        notifySubmittedAfterCommit(iv);
+    }
+
+    private void notifySubmittedAfterCommit(Interview iv) {
+        notificationAppService.createAndPushAfterCommit(
+                iv.getUserId(),
+                "INTERVIEW_EVALUATION_COMPLETED",
+                iv.getId(),                           // interviewId 없으면 null
+                iv.getTitle(),                 // 필요 없으면 null
+                iv.getStatus().name(),
+                Map.of("InterviewId", iv.getId())
+        );
     }
 
     /**
@@ -304,6 +327,7 @@ public class InterviewEvaluationIngestService {
         if (node == null || node.isMissingNode() || node.isNull()) return null;
         try { return objectMapper.writeValueAsString(node); } catch (Exception e) { return null; }
     }
+
 }
 
 

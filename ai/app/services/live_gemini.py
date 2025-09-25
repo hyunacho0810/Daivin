@@ -53,8 +53,11 @@ class GeminiLiveWS:
             "setup": {
                 "model": model_name,
                 "generationConfig": {
-                    "responseModalities": [self.response_modality]  # "AUDIO"
-                    # 처음엔 speechConfig/voice 생략하고 최소구성으로 통과부터!
+                    "responseModalities": [self.response_modality],  # "AUDIO"
+                    "speech_config": {
+                        "voice_config": {"prebuilt_voice_config": {"voice_name": self.voice_name}},
+                        "language_code": self.language_code
+                    },
                 },
                 "systemInstruction": {                    # ← 문자열 대신 Content 형식
                     "parts": [ { "text": self.system_instruction or "" } ]
@@ -171,17 +174,26 @@ class GeminiLiveWS:
         print("GEM -> clientContent end turn:", json.dumps(payload))
         await self.ws.send(json.dumps(payload))
 
-    async def send_turn_complete_only(self):
-        """오디오 입력 종료 후 모델 응답을 유도하기 위해 turnComplete만 전송"""
-        payload = {"clientContent": {"turnComplete": True}}
-        print("GEM -> turnComplete only:", json.dumps(payload))
-        await self.ws.send(json.dumps(payload))
-
     async def close(self):
+        """수신 루프를 정리하고 Gemini WS를 종료."""
+        # 수신 태스크 취소
         try:
-            if self._recv_task:
+            if self._recv_task and not self._recv_task.done():
                 self._recv_task.cancel()
-            if self.ws:
-                await self.ws.close()
-        except:
+                try:
+                    await self._recv_task
+                except asyncio.CancelledError:
+                    pass
+        except Exception:
             pass
+
+        # 웹소켓 종료
+        try:
+            if self.ws and not self.ws.closed:
+                await self.ws.close()
+        except Exception:
+            pass
+        finally:
+            self.ws = None
+            self._recv_task = None
+            print("gemini ws closed")

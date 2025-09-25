@@ -7,7 +7,10 @@ import type {
   ResumeListResponse,
 } from './type';
 
-// v1/jobs?companyId={companyId}
+/**
+ * 직무 목록을 가져오는 API 함수
+ * v1/jobs?companyId={companyId}
+ */
 export async function fetchJobOptions(companyId: number): Promise<Job[]> {
   // 1. 요청 보내기
   const { data } = await http.get<JobAPI[]>('/v1/jobs', {
@@ -54,15 +57,19 @@ export async function fetchResumes(
     return { resumes: [], hasNext: false }; // 빈 결과 리턴
   }
 
-  // DTO -> ViewModel 매핑
-  return {
-    resumes: data.items.map((item) => ({
+  const resumes = data.items
+    .filter((item) => item.status === 'SUBMITTED') // 필터링
+    .map((item) => ({
       resumeId: item.id,
       title: item.title,
       status: item.status,
       updatedAt: item.updatedAt,
       companyId: item.companyId,
-    })),
+    }));
+
+  // DTO -> ViewModel 매핑
+  return {
+    resumes,
     hasNext: data.pageInfo.hasNext,
     nextCursor: data.pageInfo.nextCursor,
   };

@@ -20,7 +20,7 @@ export type ResumeAPI = {
   id: number;
   title: string;
   status: 'SUBMITTED' | 'DRAFT';
-  updatedAt: string; 
+  updatedAt: string;
   companyId: number;
 };
 
@@ -34,7 +34,7 @@ export type Resume = {
 // 서버 응답 (목록 + 페이지정보)
 export type ResumeListResponse = {
   items: ResumeAPI[];
-    pageInfo: {
+  pageInfo: {
     size: number;
     hasNext: boolean;
     nextCursor?: string;
