@@ -9,6 +9,7 @@ import type {
   Report,
 } from '@/components/features/report/type';
 import { fetchReport } from '@/components/features/report/api';
+import { MOCK_REPORT } from './report.mock';
 
 // 숫자로 오는 scale을 라벨로 변경하기 위한 상수
 const SCALE_TO_LABEL: Record<ScaleLabel, HumanLabel> = {
@@ -22,7 +23,7 @@ const SCALE_TO_LABEL: Record<ScaleLabel, HumanLabel> = {
 function ReportLayout() {
   const { interviewId } = useParams<{ interviewId: string }>();
   const [activeTab, setActiveTab] = useState<'summary' | 'detail'>('summary');
-  const [report, setReport] = useState<Report | null>(null);
+  const [report, setReport] = useState<Report>(MOCK_REPORT);
 
   // 라벨 변경 함수(props로 내려줄 것)
   const toHumanLabel = useCallback((scale: ScaleLabel): HumanLabel => {
@@ -30,21 +31,21 @@ function ReportLayout() {
   }, []);
 
   // API 요청해서 Report 데이터 로드
-  useEffect(() => {
-    if (!interviewId) return;
-    const id = Number(interviewId);
-    if (Number.isNaN(id)) return;
+  // useEffect(() => {
+  //   if (!interviewId) return;
+  //   const id = Number(interviewId);
+  //   if (Number.isNaN(id)) return;
 
-    (async () => {
-      try {
-        const data = await fetchReport(id);
-        setReport(data);
-      } catch (e) {
-        setReport(null);
-        console.error('[fetchReport] 실패:', e); // 에러로그 출력
-      }
-    })();
-  }, [interviewId]);
+  //   (async () => {
+  //     try {
+  //       const data = await fetchReport(id);
+  //       setReport(data);
+  //     } catch (e) {
+  //       setReport(null);
+  //       console.error('[fetchReport] 실패:', e); // 에러로그 출력
+  //     }
+  //   })();
+  // }, [interviewId]);
 
   console.log(report);
 

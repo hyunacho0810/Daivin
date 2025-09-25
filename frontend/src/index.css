@@ -32,8 +32,6 @@
   --color-brand-secondary: #009eff;
   --color-brand-accent: #49bea1;
 
-  --color-report-bg: #F8F9FF;
-
   /* Semantic Colors */
   --color-success: #22c55e;
   --color-success-light: #d7fadb;
@@ -53,6 +51,7 @@
 
   --color-black: #000000;
   --color-white: #ffffff;
+  --color-report-bg: #F8F9FF;
 
   /* radius */
   --radius: var(--radius);
@@ -282,15 +281,14 @@
   }
 }
 
-/* 기본 카드 스타일 */
-.report-card {
-  background: #FFFFFF;
+.card-report {
   border-radius: 16px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
-  transition: all 0.3s ease;
+  box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.06), 
+              0px 1px 4px rgba(0, 0, 0, 0.04);
 }
 
-.report-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+.card-report:hover {
+  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.08), 
+              0px 2px 6px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 0.2s ease-in-out;
 }
