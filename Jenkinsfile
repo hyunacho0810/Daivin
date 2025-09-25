@@ -15,6 +15,7 @@ pipeline {
     S3_BUCKET = 'daivin-www-prod'
     CLOUDFRONT_DISTRIBUTION_ID = 'E1QHRQGC0MT0UT'
     VITE_API_BASE_URL = 'https://api.daivin.shop'
+    VITE_WS_URL = 'wss://api.daivin.shop'
 
     // Backend
     BACKEND_ENV_FILE = '/opt/app/secrets/backend.env.prod'
@@ -125,7 +126,7 @@ pipeline {
       }
     }
 
-    // ===== 프론트만 변경 시 수행 =====
+        // ===== 프론트만 변경 시 수행 =====
     stage('Frontend: Build (node:20)') {
       when { environment name: 'FRONT_CHANGED', value: 'true' }
       steps {
@@ -134,21 +135,21 @@ pipeline {
             --volumes-from jenkins \
             -w "${WORKSPACE}/frontend" \
             -e VITE_API_BASE_URL="${VITE_API_BASE_URL}" \
+            -e VITE_WS_URL="${VITE_WS_URL}" \
             node:20 bash -lc '
               set -e
               test -f package.json || { echo "package.json not found in \${PWD}"; exit 2; }
 
               corepack enable || true
-              printf "VITE_API_BASE_URL=%s\\n" "$VITE_API_BASE_URL" > .env.ci
 
               if [ -f pnpm-lock.yaml ]; then
                 corepack prepare pnpm@latest --activate || true
                 pnpm install --frozen-lockfile || pnpm install
-                pnpm build
+                pnpm build --mode production
               elif [ -f yarn.lock ]; then
                 corepack prepare yarn@stable --activate || true
                 yarn install --frozen-lockfile || yarn install
-                yarn build
+                yarn build --mode production
               else
                 if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then
                   npm ci
@@ -163,6 +164,7 @@ pipeline {
         """
       }
     }
+
 
     stage('Frontend: Upload & Invalidate (aws cli)') {
       when { environment name: 'FRONT_CHANGED', value: 'true' }
