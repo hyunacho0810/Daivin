@@ -102,7 +102,7 @@ def analyze_interview(self, interview_data: dict):
         push_result_to_queue(result)
         # ---------------------------
 
-        return result
+        return f"분석 성공: interview_id={interview_id}"
         
     except Exception as e:
         # 태스크 실패 처리 및 로깅
