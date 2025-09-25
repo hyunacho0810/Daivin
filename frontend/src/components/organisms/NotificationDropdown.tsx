@@ -1,29 +1,76 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import NotificationRow from '../molecules/NotificationRow';
+import { startNotificationStream } from '../features/notifications/sse';
+import { notificationApi, type NotificationItem } from '../../utils/api';
 
-interface Notification {
-  interviewId: number;
-  interviewTitle: string;
-  status: 'COMPLETED';
-  submittedAt: string;
-}
+type Notification = NotificationItem;
 interface NotificationDropdownProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
 const mockNotifications: Notification[] = [
-  { interviewId: 1, interviewTitle: 'Frontend Developer Interview', status: 'COMPLETED', submittedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString() },
-  { interviewId: 2, interviewTitle: 'React Developer Assessment', status: 'COMPLETED', submittedAt: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString() },
-  { interviewId: 3, interviewTitle: 'Senior Software Engineer', status: 'COMPLETED', submittedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString() },
-  { interviewId: 4, interviewTitle: 'Backend Developer Position', status: 'COMPLETED', submittedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString() },
-  { interviewId: 5, interviewTitle: 'Full Stack Developer Role', status: 'COMPLETED', submittedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString() },
-  { interviewId: 6, interviewTitle: 'UI/UX Designer Interview', status: 'COMPLETED', submittedAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString() },
+  { id: 5, eventType: 'INTERVIEW_EVALUATION_COMPLETED', interviewId: 1, interviewTitle: 'samsungdx 면접 연습1', status: 'COMPLETED', notifiedAt: '2025-09-25T13:00:59' },
+  { id: 4, eventType: 'INTERVIEW_EVALUATION_COMPLETED', interviewId: 2, interviewTitle: 'samsungdx 면접 연습2', status: 'COMPLETED', notifiedAt: '2025-09-25T09:00:54' },
+  { id: 3, eventType: 'INTERVIEW_EVALUATION_COMPLETED', interviewId: 3, interviewTitle: 'LG전자 면접 연습', status: 'COMPLETED', notifiedAt: '2025-09-24T15:00:59' },
+  { id: 2, eventType: 'INTERVIEW_EVALUATION_COMPLETED', interviewId: 4, interviewTitle: 'SSAFY 면접 준비', status: 'COMPLETED', notifiedAt: '2025-09-23T15:00:59' },
+  { id: 1, eventType: 'INTERVIEW_EVALUATION_COMPLETED', interviewId: 5, interviewTitle: '네이버 코딩테스트', status: 'COMPLETED', notifiedAt: '2025-09-22T15:00:59' },
 ];
 
 export default function NotificationDropdown({ isOpen, onClose }: NotificationDropdownProps) {
+  const navigate = useNavigate();
   const [notifications, setNotifications] = useState<Notification[]>(mockNotifications);
+  const [loading, setLoading] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const loadNotifications = useCallback(async () => {
+    try {
+      setLoading(true);
+      // 데이터베이스가 없으므로 목업 데이터 사용
+      // const response = await notificationApi.getNotifications();
+      // setNotifications(response.body.items);
+      setNotifications(mockNotifications);
+    } catch (error) {
+      console.warn('Using mock data:', error);
+      setNotifications(mockNotifications);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+
+  const handleDeleteNotification = useCallback(async (notificationId: number) => {
+    try {
+      // 데이터베이스가 없으므로 로컬 상태만 업데이트
+      // await notificationApi.deleteNotification(notificationId);
+      setNotifications(prev => prev.filter(n => n.id !== notificationId));
+    } catch (error) {
+      console.error('Failed to delete notification:', error);
+    }
+  }, []);
+
+  useEffect(() => {
+    // 데이터베이스가 없으므로 SSE 연결 비활성화
+    // const abort = startNotificationStream((message) => {
+    //   const newNotification: Notification = {
+    //     id: Date.now(),
+    //     eventType: 'INTERVIEW_EVALUATION_COMPLETED',
+    //     interviewId: message.interviewId,
+    //     interviewTitle: message.interviewTitle,
+    //     status: 'COMPLETED',
+    //     notifiedAt: message.submittedAt,
+    //   };
+    //   setNotifications(prev => [newNotification, ...prev]);
+    // });
+    // return abort;
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      loadNotifications();
+    }
+  }, [isOpen, loadNotifications]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -84,7 +131,9 @@ export default function NotificationDropdown({ isOpen, onClose }: NotificationDr
             <button
               type="button"
               className="text-xs text-neutral-600 px-2 py-1 rounded hover:bg-neutral-200/60 transition"
-              onClick={() => setNotifications([])}
+              onClick={() => {
+                setNotifications([]);
+              }}
             >
               모두 읽음
             </button>
@@ -100,10 +149,15 @@ export default function NotificationDropdown({ isOpen, onClose }: NotificationDr
           ) : (
             notifications.map((n, i) => (
               <NotificationRow
-                key={`${n.interviewId}-${i}`}
+                key={`${n.id}-${i}`}
                 title={n.interviewTitle}
-                submittedAt={n.submittedAt}
-                onClick={() => onClose()}
+                submittedAt={n.notifiedAt}
+                onClick={() => {
+                  console.log(`알림 클릭: ${n.interviewTitle} (interviewId: ${n.interviewId}) -> /report/${n.interviewId}로 이동`);
+                  navigate(`/report/${n.interviewId}`);
+                  onClose();
+                }}
+                onDelete={() => handleDeleteNotification(n.id)}
               />
             ))
           )}
