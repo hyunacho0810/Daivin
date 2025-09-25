@@ -6,6 +6,7 @@ import com.daivin.user.domain.UserRepository;
 import com.daivin.user.domain.Role;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,7 +27,7 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<?> refresh(HttpServletRequest request) {
+    public ResponseEntity<?> refresh(HttpServletRequest request, HttpServletResponse response) {
         String refresh = null;
         if (request.getCookies() != null) {
             for (Cookie c : request.getCookies()) {
@@ -48,8 +49,20 @@ public class AuthController {
         if (userOpt.isEmpty()) {
             return ResponseEntity.status(401).build();
         }
+
+        // Token Rotation
+        refreshTokenService.revoke(userId);
+        String newRefreshToken = refreshTokenService.issueRefreshToken(userId);
+        
         Role role = userOpt.get().getRole();
         String access = jwtTokenProvider.createAccessToken(uid, role);
+
+        Cookie refreshCookie = new Cookie("refresh_token", newRefreshToken);
+        refreshCookie.setMaxAge(604800); // 7 days
+        refreshCookie.setHttpOnly(true);
+        refreshCookie.setPath("/");
+        response.addCookie(refreshCookie);
+        
         return ResponseEntity.ok().header("Authorization", "Bearer " + access).body(new java.util.HashMap<>() {{ put("access", access); }});
     }
 

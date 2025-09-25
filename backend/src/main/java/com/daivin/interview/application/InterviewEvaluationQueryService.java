@@ -37,7 +37,7 @@ public class InterviewEvaluationQueryService {
         var overall = getOverall(interviewId, cohort);
         var details = getDetails(interviewId);
         var progress = getProgress(interviewId);
-        return new InterviewEvaluationResponse(interviewId, overall, details, progress);
+        return new InterviewEvaluationResponse(interviewId, interview.getTitle(), interview.getCreatedAt(), overall, details, progress);
     }
 
     private InterviewEvaluationResponse.OverallAnalysis getOverall(Long interviewId, Map<String, Double> cohortAvg) {
