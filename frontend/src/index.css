@@ -51,6 +51,7 @@
 
   --color-black: #000000;
   --color-white: #ffffff;
+  --color-report-bg: #F8F9FF;
 
   /* radius */
   --radius: var(--radius);
@@ -278,4 +279,16 @@
       inset 0 -40px 80px rgba(255,255,255,.45);
     mix-blend-mode: normal;
   }
+}
+
+.card-report {
+  border-radius: 16px;
+  box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.06), 
+              0px 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.card-report:hover {
+  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.08), 
+              0px 2px 6px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 0.2s ease-in-out;
 }

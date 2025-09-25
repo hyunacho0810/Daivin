@@ -20,7 +20,7 @@ type TypeOption = {
 const COMPANY_INTERVIEW_TYPES: Record<number, TypeOption[]> = {
   1: [
     {
-      type: 1,
+      type: 0,
       title: '직무 면접',
       description: '직무 경험과 전문성을 중심으로\n업무 역량을 평가하는 면접',
       iconSrc: jobIcon,
@@ -33,7 +33,7 @@ const COMPANY_INTERVIEW_TYPES: Record<number, TypeOption[]> = {
     //   iconSrc: creativityIcon,
     // },
     {
-      type: 2,
+      type: 1,
       title: '인성 면접',
       description: '지원자의 가치관, 성격, 조직 적합성을\n파악하는 면접',
       iconSrc: personalityIcon,
@@ -41,13 +41,13 @@ const COMPANY_INTERVIEW_TYPES: Record<number, TypeOption[]> = {
   ],
   2: [
     {
-      type: 1,
+      type: 0,
       title: '직무 면접',
       description: '지원 직무와 관련된 전문 지식과\n업무 역량을 평가하는 면접',
       iconSrc: jobIcon,
     },
     {
-      type: 2,
+      type: 1,
       title: '임원 면접',
       description:
         '회사 비전과 지원자의 리더십 역량,\n성장 가능성을 평가하는 면접',
@@ -69,7 +69,7 @@ function TypeSelectPage() {
     companyId != null ? COMPANY_INTERVIEW_TYPES[companyId] : [];
 
   const handleNext = () => {
-    if (!selectedType) return;
+    if (selectedType == null) return;
     navigate('/interview/setup/details');
   };
 
@@ -107,7 +107,7 @@ function TypeSelectPage() {
         <div className="flex justify-end">
           <Button
             variant="default"
-            disabled={!selectedType}
+            disabled={selectedType == null}
             onClick={handleNext}
           >
             다음
