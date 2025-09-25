@@ -121,10 +121,10 @@ function InterviewPage() {
     const ws = new WebSocket(websocketUrl);
 
     ws.onopen = () => console.log('웹소켓 연결 성공');
-    ws.onerror = (error) => console.error('웹소켓 에러:', error);
+    ws.onerror = error => console.error('웹소켓 에러:', error);
     ws.onclose = () => console.log('웹소켓 연결 종료');
 
-    ws.onmessage = (event) => {
+    ws.onmessage = event => {
       try {
         const message = JSON.parse(event.data);
         console.log('메시지 수신:', message);
@@ -177,7 +177,7 @@ function InterviewPage() {
   // 타이머
   useEffect(() => {
     const timer = setInterval(() => {
-      setTotalSeconds((prev) => prev + 1);
+      setTotalSeconds(prev => prev + 1);
     }, 1000);
     return () => clearInterval(timer);
   }, []);
@@ -201,7 +201,7 @@ function InterviewPage() {
 
     return () => {
       if (stream) {
-        stream.getTracks().forEach((track) => track.stop());
+        stream.getTracks().forEach(track => track.stop());
       }
     };
   }, []);
@@ -210,7 +210,7 @@ function InterviewPage() {
     const confirmExit = window.confirm('면접을 종료하시겠습니까?');
     if (confirmExit) {
       if (mediaStream) {
-        mediaStream.getTracks().forEach((track) => track.stop());
+        mediaStream.getTracks().forEach(track => track.stop());
       }
       navigate('/main');
     }

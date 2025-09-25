@@ -280,3 +280,5 @@
     mix-blend-mode: normal;
   }
 }
+
+html { overflow-y: scroll; } 
