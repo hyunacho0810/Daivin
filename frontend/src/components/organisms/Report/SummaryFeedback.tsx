@@ -16,7 +16,7 @@ function FeedbackSection({
   colorClassName,
 }: FeedbackSectionProps) {
   return (
-    <div className="flex flex-col items-start gap-4 w-full lg:w-1/2 flex-grow">
+    <div className="flex flex-col items-start gap-8 w-full lg:w-1/2 flex-grow">
       <div className={`flex flex-row items-center gap-4 w-fit`}>
         {icon}
         <span className={`${colorClassName} typo-h2 whitespace-nowrap`}>
@@ -41,7 +41,7 @@ function FeedbackSection({
 // 좋았어요 / 아쉬워요
 function SummaryFeedback({ report }: { report: Report }) {
   return (
-    <div className="flex flex-col lg:flex-row justify-center items-start gap-6 lg:gap-12 w-full max-w-[1140px] mx-auto">
+    <div className="flex flex-col lg:flex-row justify-center items-start gap-9 lg:gap-12 w-full max-w-[1140px] mx-auto">
       {/* 좋았어요 섹션 */}
       <FeedbackSection
         title="좋았어요"

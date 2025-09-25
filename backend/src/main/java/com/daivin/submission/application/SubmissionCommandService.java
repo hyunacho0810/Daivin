@@ -4,6 +4,7 @@ package com.daivin.submission.application;
 import com.daivin.catalog.query.FormQueryRepository;
 import com.daivin.interview.domain.Interview;
 import com.daivin.notification.application.AfterCommitRunner;
+import com.daivin.notification.application.NotificationAppService;
 import com.daivin.notification.application.NotificationGateway;
 import com.daivin.submission.domain.*;
 import com.daivin.shared.error.NotFoundException;
@@ -26,6 +27,8 @@ public class SubmissionCommandService {
 
     private final NotificationGateway notify;
     private final AfterCommitRunner afterCommit;
+
+    private final NotificationAppService notificationAppService;
 
     /** 회사 슬러그로 PUBLISHED 폼 버전을 찾아 초안 생성 */
     @Transactional
@@ -66,6 +69,8 @@ public class SubmissionCommandService {
         Set<Long> requiredQ = formQueryRepository.getRequiredQuestionIds(sub.getFormVersionId());
         sub.submit(requiredQ);
 
+//        notifySubmittedAfterCommit(sub);
+
         return sub;
     }
 
@@ -96,10 +101,20 @@ public class SubmissionCommandService {
         Set<Long> requiredQ = formQueryRepository.getRequiredQuestionIds(sub.getFormVersionId());
         sub.submit(requiredQ);
 
+//        notifySubmittedAfterCommit(sub);
 
         return sub;
     }
 
-
+//    private void notifySubmittedAfterCommit(Submission sub) {
+//        notificationAppService.createAndPushAfterCommit(
+//                sub.getUserId(),
+//                "SUBMISSION_SUBMITTED",
+//                null,                           // interviewId 없으면 null
+//                sub.getTitle(),                 // 필요 없으면 null
+//                sub.getStatus().name(),
+//                Map.of("submissionId", sub.getId())
+//        );
+//    }
 
 }

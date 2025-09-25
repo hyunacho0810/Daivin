@@ -8,6 +8,7 @@ import ScoreChart from '@/components/molecules/Report/ScoreChart';
 import SummaryFeedback from '@/components/organisms/Report/SummaryFeedback';
 import DetailedEvaluation from '@/components/organisms/Report/DetailedEvaluation';
 import NonVerbalEvaluation from '@/components/organisms/Report/NonVerbalEvaluation';
+import ResponseCredibility from '@/components/organisms/Report/ResponseCredibility';
 import InterviewFlow from '@/components/organisms/Report/InterviewFlow';
 
 type Props = {
@@ -49,8 +50,10 @@ function OverallReportPage({ report }: Props) {
         <DetailedEvaluation report={report} />
         {/* 비언어적 요소 평가 */}
         <NonVerbalEvaluation report={report} />
+        {/* 응답 신뢰도 분석 */}
+        <ResponseCredibility report={report} />
         {/* 면접 흐름 */}
-        <InterviewFlow report={report}/>
+        <InterviewFlow report={report} />
       </div>
     </div>
   );

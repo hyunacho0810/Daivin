@@ -4,6 +4,7 @@ import com.daivin.interview.domain.Interview;
 import com.daivin.interview.domain.InterviewRepository;
 import com.daivin.interview.domain.InterviewStatus;
 import com.daivin.notification.application.AfterCommitRunner;
+import com.daivin.notification.application.NotificationAppService;
 import com.daivin.notification.application.NotificationGateway;
 import com.daivin.submission.domain.Submission;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -30,6 +31,8 @@ public class InterviewEvaluationIngestService {
 
     private final NotificationGateway notify;
     private final AfterCommitRunner afterCommit;
+
+    private final NotificationAppService notificationAppService;
 
     @Value("${media.prefix.recordings:recordings}")
     private String recordingsPrefix;
@@ -62,22 +65,15 @@ public class InterviewEvaluationIngestService {
         notifySubmittedAfterCommit(iv);
     }
 
-    /** 커밋 성공 후에만 알림 전송 */
     private void notifySubmittedAfterCommit(Interview iv) {
-        afterCommit.run(() -> {
-            var now = java.time.OffsetDateTime.now(java.time.ZoneId.of("Asia/Seoul")); // 전송 시각
-            var payload = java.util.Map.of(
-                    "interviewId", iv.getId(),
-                    "interviewTitle", iv.getTitle(),
-                    "status", iv.getStatus().name(),
-                    "notifiedAt", now.toString() // ISO-8601 문자열
-            );
-            notify.pushToUser(
-                    iv.getUserId(),
-                    "INTERVIEW_EVALUATION_COMPLETED", // 비워두지 말고 명확한 이벤트명 추천
-                    payload
-            );
-        });
+        notificationAppService.createAndPushAfterCommit(
+                iv.getUserId(),
+                "INTERVIEW_EVALUATION_COMPLETED",
+                iv.getId(),                           // interviewId 없으면 null
+                iv.getTitle(),                 // 필요 없으면 null
+                iv.getStatus().name(),
+                Map.of("InterviewId", iv.getId())
+        );
     }
 
     /**
