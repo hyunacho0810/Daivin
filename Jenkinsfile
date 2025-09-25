@@ -6,8 +6,8 @@ pipeline {
     GIT_CREDENTIALS_ID = 'git-ssh-or-token'
 
     // AWS
-    AWS_ACCESS_KEY_ID     = credentials('aws_access_key_id')
-    AWS_SECRET_ACCESS_KEY = credentials('aws_secret_access_key')
+    AWS_FRONT_ACCESS_KEY_ID     = credentials('aws_access_key_id')
+    AWS_FRONT_SECRET_ACCESS_KEY = credentials('aws_secret_access_key')
     AWS_DEFAULT_REGION    = 'ap-northeast-2'
     AWS_CLI_IMAGE         = 'amazon/aws-cli:latest'
 
@@ -173,7 +173,7 @@ pipeline {
 set -e
 [ -d "${WORKSPACE}/frontend/dist" ] || { echo "dist folder missing: ${WORKSPACE}/frontend/dist"; exit 4; }
 
-AWS_ENV="-e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION"
+AWS_ENV="-e AWS_FRONT_ACCESS_KEY_ID -e AWS_FRONT_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION"
 [ -n "${AWS_SESSION_TOKEN}" ] && AWS_ENV="${AWS_ENV} -e AWS_SESSION_TOKEN"
 
 IMG="amazon/aws-cli:latest"
