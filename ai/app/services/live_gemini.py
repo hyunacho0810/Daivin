@@ -53,8 +53,11 @@ class GeminiLiveWS:
             "setup": {
                 "model": model_name,
                 "generationConfig": {
-                    "responseModalities": [self.response_modality]  # "AUDIO"
-                    # 처음엔 speechConfig/voice 생략하고 최소구성으로 통과부터!
+                    "responseModalities": [self.response_modality],  # "AUDIO"
+                    "speech_config": {
+                        "voice_config": {"prebuilt_voice_config": {"voice_name": self.voice_name}},
+                        "language_code": self.language_code
+                    },
                 },
                 "systemInstruction": {                    # ← 문자열 대신 Content 형식
                     "parts": [ { "text": self.system_instruction or "" } ]
@@ -193,3 +196,4 @@ class GeminiLiveWS:
         finally:
             self.ws = None
             self._recv_task = None
+            print("gemini ws closed")

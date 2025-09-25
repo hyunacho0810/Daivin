@@ -13,8 +13,7 @@ class CreateSessionReq(BaseModel):
 
 # 기본 seed (없으면 사용) — 네가 가진 final을 나중에 주입해도 됨
 DEFAULT_SEEDS = [
-    {"text": "먼저 간단하게 자기소개 부탁드립니다."},
-    {"text": "새로운 기술을 학습하고 적용한 가장 도전적인 경험은 무엇이었나요?"},
+    {"text": "새로운 기술을 학습하고 적용한 가장 도전적인 경험은 무엇이었나요?"}
 ]
 
 @router.get("/live/session/{sid}")
