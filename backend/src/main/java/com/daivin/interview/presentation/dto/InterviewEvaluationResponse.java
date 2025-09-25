@@ -2,12 +2,15 @@ package com.daivin.interview.presentation.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record InterviewEvaluationResponse(
         Long interviewId,
+        String title,
+        LocalDateTime createdAt,
         OverallAnalysis overallAnalysis,
         List<QuestionDetail> detailedAnalysis,
         ProgressAnalysis progressAnalysis
