@@ -13,11 +13,11 @@ export function startNotificationStream(onMsg: (m: StreamMessage) => void) {
 
   (async () => {
     const res = await fetch(`${import.meta.env.VITE_API_BASE_URL || "http://localhost:8080"}/sse/stream`, {
-      method: "POST",
+      method: "GET",
       headers: {
         "Authorization": `Bearer ${token}`,
-        "Accept": "application/json",
       },
+      credentials: "include",
       signal: controller.signal,
     });
 
