@@ -320,7 +320,10 @@ export default function MainPage() {
                       {record.title}
                     </h3>
                     <div className="space-y-1 text-sm text-gray-600">
-                      <p>{record.date}</p>
+                      <p>
+                        {record.date}
+                        {record.overallScore !== null && ` | ${record.overallScore}점`}
+                      </p>
                     </div>
                   </div>
                 </div>
