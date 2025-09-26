@@ -1,4 +1,8 @@
 spring:
+  servlet:
+      multipart:
+        max-file-size: 512MB
+        max-request-size: 512MB
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/${DB_NAME}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Seoul&sslMode=${DB_SSL_MODE:REQUIRED}&enabledTLSProtocols=TLSv1.2
@@ -11,6 +15,9 @@ spring:
       database: 2          # 토큰 전용 DB (기본)
 
 server:
+  tomcat:
+      max-swallow-size: -1
+      max-http-form-post-size: 512MB
   forward-headers-strategy: framework
 
 cookie:
