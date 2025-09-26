@@ -12,7 +12,7 @@ const InterviewHeader = ({
 }: InterviewHeaderProps) => {
   return (
     <div className="flex flex-col items-start pt-[2%] w-full h-16 bg-transparent">
-      <div className="flex flex-row justify-end items-center w-full h-full">
+      <div className="flex flex-row justify-end items-center w-full h-full px-6">
         {/* 오른쪽: 타이머 + 면접 나가기 버튼 */}
         <div className="flex flex-row items-center gap-12">
           {/* 타이머 */}

@@ -47,7 +47,7 @@ function InterviewPage() {
             />
           </div>
           {/* 면접자 비디오 영역 */}
-          <div className="absolute top-8 right-8 w-80 h-48 bg-white rounded-2xl p-3 shadow-lg">
+          <div className="absolute top-8 right-8 w-80 h-48 bg-white rounded-2xl p-1 shadow-lg">
             <IntervieweeVideo
               mediaStream={mediaStream}
               className="w-full h-full"
@@ -55,29 +55,29 @@ function InterviewPage() {
           </div>
         </div>
         {/* 질문 패널 영역 */}
-        <div className="h-32">
-          <QuestionPanel question={currentQuestion} />
-        </div>
-        {/* 컨트롤 버튼 영역 */}
-        <div className="absolute bottom-2 right-8 flex items-center gap-4">
-          {/* 카운트다운 표시 */}
-          {countdown !== null && !isRecording && (
-            <span className="text-2xl font-semibold text-brand-primary">
-              {countdown}
-            </span>
-          )}
-          {/* 답변 시작/완료/면접 종료 버튼 */}
-          <Button
-            onClick={
-              interviewFinished
-                ? () => endInterviewAndAnalyze(`/main`)
-                : handleAnswer
-            }
-            disabled={isButtonDisabled}
-            className="bg-brand-primary hover:bg-brand-primary/90 px-8 py-3 rounded-xl typo-h4 font-semibold shadow-lg disabled:bg-[#666]"
-          >
-            {buttonText}
-          </Button>
+        <div className="h-32 relative">
+          <QuestionPanel question={currentQuestion}>
+            <div className="flex items-center gap-4">
+              {/* 카운트다운 표시 */}
+              {countdown !== null && !isRecording && (
+                <span className="text-6xl font-bold text-brand-primary">
+                  {countdown}
+                </span>
+              )}
+              {/* 답변 시작/완료/면접 종료 버튼 */}
+              <Button
+                onClick={
+                  interviewFinished
+                    ? () => endInterviewAndAnalyze(`/main`)
+                    : handleAnswer
+                }
+                disabled={isButtonDisabled}
+                className="bg-brand-primary hover:bg-brand-primary/90 px-8 py-3 rounded-xl typo-h4 font-semibold shadow-lg disabled:bg-[#666]"
+              >
+                {buttonText}
+              </Button>
+            </div>
+          </QuestionPanel>
         </div>
       </main>
     </div>

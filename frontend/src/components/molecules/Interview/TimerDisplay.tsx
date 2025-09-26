@@ -13,7 +13,7 @@ const formatTime = (seconds: number): string => {
 
 const TimerDisplay = ({ totalSeconds, className = '' }: TimerDisplayProps) => {
   return (
-    <div className={`flex items-center gap-2 ${className}`}>
+    <div className={`flex items-center gap-2 cursor-default ${className}`}>
       <span className="typo-body text-neutral-700">면접 시간</span>
       <div className="px-3 py-1 bg-neutral-100 rounded-lg">
         <span className="typo-body-lg font-medium text-neutral-900">
