@@ -29,6 +29,8 @@ export type TimelinePoint = {
 // 도메인 타입
 export type Report = {
   interviewId: number;
+  title: string;
+  createdAt: string;
   overallAnalysis: {
     feedback: string;
     summary: {
@@ -99,4 +101,14 @@ export type QuestionAnalysis = {
 export type Experience = {
   experience: string;
   reason: string;
+};
+
+export type Recording = {
+  questionId: number;
+  url: string;
+  expiresAt: string;
+};
+
+export type RecordingList = {
+  items: Recording[];
 };
