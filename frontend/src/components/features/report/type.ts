@@ -100,3 +100,13 @@ export type Experience = {
   experience: string;
   reason: string;
 };
+
+export type Recording = {
+  questionId: number;
+  url: string;
+  expiresAt: string;
+};
+
+export type RecordingList = {
+  items: Recording[];
+};

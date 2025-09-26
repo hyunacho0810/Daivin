@@ -5,21 +5,21 @@ import ReportSummaryPage from '../pages/Report/ReportSummary.page';
 import ReportDetailPage from '../pages/Report/ReportDetail.page';
 import type { Report } from '@/components/features/report/type';
 import { MOCK_REPORT } from './report.mock';
+import { fetchReport } from '@/components/features/report/api';
 
 function ReportLayout() {
   const { interviewId } = useParams<{ interviewId: string }>();
   const [activeTab, setActiveTab] = useState<'summary' | 'detail'>('summary');
-  const [report, setReport] = useState<Report>(MOCK_REPORT);
+  const [report, setReport] = useState<Report | null>(MOCK_REPORT);
 
-  // State and ref for conditional shadow
+  // sticky 버튼 쪽 그림자를 위한 state/ref
   const [isShadowVisible, setIsShadowVisible] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  // Observer for conditional shadow
+  // sticky 버튼 쪽 그림자를 위한 observer
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
-        // When the sentinel is not visible, the sticky element is active, so show shadow.
         setIsShadowVisible(!entry.isIntersecting);
       },
       { threshold: [0] },
@@ -36,6 +36,21 @@ function ReportLayout() {
       }
     };
   }, []);
+
+  // API 요청해서 데이터 로드
+  useEffect(() => {
+    (async () => {
+      try {
+        const data = await fetchReport(Number(interviewId));
+        setReport(data);
+      } catch (e) {
+        setReport(null);
+        console.error('[fetchReport] 실패:', e); // 에러로그 출력
+      }
+    })();
+  }, [interviewId]);
+
+  console.log(report);
 
   return (
     <div className="min-h-[calc(100vh-56px)] bg-gray-50">
@@ -86,8 +101,20 @@ function ReportLayout() {
 
           {/* 탭 콘텐츠 */}
           <div className="flex flex-col w-full mx-auto bg-report-bg rounded-2xl">
-            {activeTab === 'summary' && <ReportSummaryPage report={report} />}
-            {activeTab === 'detail' && <ReportDetailPage />}
+            {report && interviewId ? (
+              <>
+                {activeTab === 'summary' && (
+                  <ReportSummaryPage report={report} />
+                )}
+                {activeTab === 'detail' && (
+                  <ReportDetailPage report={report} interviewId={interviewId} />
+                )}
+              </>
+            ) : (
+              <div className="p-10 text-center text-neutral-500">
+                리포트를 불러오는 중이거나 표시할 데이터가 없습니다.
+              </div>
+            )}
           </div>
         </div>
       </div>
