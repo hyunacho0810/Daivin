@@ -113,9 +113,7 @@ function ReportLayout() {
                 {activeTab === 'summary' && (
                   <ReportSummaryPage report={report} />
                 )}
-                {activeTab === 'detail' && (
-                  <ReportDetailPage report={report} interviewId={interviewId} />
-                )}
+                {activeTab === 'detail' && <ReportDetailPage report={report} />}
               </>
             ) : (
               <div className="p-10 text-center text-neutral-500">

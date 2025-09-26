@@ -9,18 +9,15 @@ export function QuestionButton({
   isActive,
   onClick,
 }: QuestionButtonProps) {
+  const baseClasses =
+    'flex items-center justify-center w-24 h-12 rounded-full btn-text-lg transition-all border-2';
+  const activeClasses = 'bg-neutral-900 text-white border-neutral-900';
+  const inactiveClasses = 'bg-white text-neutral-900 border-neutral-700';
+
   return (
     <button
       onClick={onClick}
-      className={`
-        flex items-center justify-center px-6 py-4 h-[51px] rounded-full 
-        text-lg font-semibold transition-all
-        ${
-          isActive
-            ? 'bg-neutral-900 text-white'
-            : 'bg-white text-neutral-900 border-2 border-neutral-700'
-        }
-      `}
+      className={`${baseClasses} ${isActive ? activeClasses : inactiveClasses}`}
     >
       질문 {questionNumber}
     </button>

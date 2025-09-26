@@ -1,3 +1,5 @@
+import { Card } from '@/components/ui/card';
+
 type QuestionHeaderProps = {
   videoUrl?: string;
   questionText: string;
@@ -9,6 +11,7 @@ function QuestionHeader({
   questionText,
   questionIntent,
 }: QuestionHeaderProps) {
+  console.log(videoUrl);
   return (
     <div className="flex flex-row justify-center items-start gap-12 w-full max-w-[1140px] h-[300px]">
       {/* 비디오 영역 */}
@@ -31,24 +34,22 @@ function QuestionHeader({
       <div className="flex flex-col justify-center items-start gap-8 w-[542.5px] h-[300px]">
         {/* 질문 섹션 */}
         <div className="flex flex-col items-start gap-5 w-full">
-          <h3 className="text-2xl font-bold text-neutral-900 leading-7">
-            질문
-          </h3>
-          <div className="flex flex-col justify-center items-start py-5 px-10 w-full bg-white shadow-sm rounded-2xl">
-            <p className="text-sm leading-5 text-neutral-900">{questionText}</p>
-          </div>
+          <h3 className="typo-h2 text-neutral-900 leading-7">질문</h3>
+          <Card className="flex flex-col justify-center items-center p-6 w-full">
+            <p className="typo-body-lg text-neutral-900 min-h-[3.5rem] leading-relaxed flex items-center">
+              {questionText}
+            </p>
+          </Card>
         </div>
 
         {/* 질문 의도 섹션 */}
         <div className="flex flex-col items-start gap-5 w-full">
-          <h3 className="text-2xl font-bold text-neutral-900 leading-7">
-            질문 의도
-          </h3>
-          <div className="flex flex-col justify-center items-start py-5 px-10 w-full bg-white shadow-sm rounded-2xl">
-            <p className="text-sm leading-5 text-neutral-900">
+          <h3 className="typo-h2 text-neutral-900 leading-7">질문 의도</h3>
+          <Card className="flex flex-col justify-center items-center p-6 w-full">
+            <p className="typo-body-lg text-neutral-900 min-h-[3.5rem] leading-relaxed flex items-center">
               {questionIntent}
             </p>
-          </div>
+          </Card>
         </div>
       </div>
     </div>

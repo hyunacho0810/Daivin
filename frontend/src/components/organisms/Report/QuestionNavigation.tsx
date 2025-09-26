@@ -12,7 +12,7 @@ export function QuestionNavigation({
   onQuestionSelect,
 }: QuestionNavigationProps) {
   return (
-    <div className="flex flex-wrap justify-start items-center gap-6 p-6 bg-report-bg rounded-t-2xl">
+    <div className="grid w-full grid-cols-4 items-center justify-start gap-4 bg-report-bg px-6 py-6 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 sm:px-8 lg:px-12 rounded-2xl">
       {Array.from({ length: totalQuestions }, (_, i) => i + 1).map(
         (questionNum) => (
           <QuestionButton
