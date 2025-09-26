@@ -265,6 +265,10 @@ CREATE TABLE IF NOT EXISTS interview_evaluations (
   soft_skills_feedback         TEXT,
   hard_skills_score            INT,
   hard_skills_feedback         TEXT,
+  soft_skills_my_keywords_json JSON,
+  soft_skills_required_keywords_json JSON,
+  hard_skills_my_keywords_json JSON,
+  hard_skills_required_keywords_json JSON,
   experience_keywords_json     JSON,
   recommended_exps_json        JSON,
   other_candidates_exps        JSON,
@@ -315,6 +319,20 @@ CREATE TABLE IF NOT EXISTS question_evaluations (
   CONSTRAINT fk_qeval_interview FOREIGN KEY (interview_id)          REFERENCES interviews(id)            ON DELETE CASCADE,
   CONSTRAINT fk_qeval_question  FOREIGN KEY (interview_question_id) REFERENCES interview_questions(id)   ON DELETE CASCADE
 );
+
+-- notification table
+CREATE TABLE IF NOT EXISTS notifications (
+  id              BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id         BIGINT        NOT NULL,
+  event_type      VARCHAR(64)   NOT NULL,
+  interview_id    BIGINT        NULL,
+  interview_title VARCHAR(255)  NULL,
+  status          VARCHAR(32)   NULL,
+  notified_at     TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  KEY idx_user_created (user_id, notified_at)
+);
+
 
 -- 사용자별 최신순 탐색에 최적화
 CREATE INDEX idx_submissions_user_updated_id
