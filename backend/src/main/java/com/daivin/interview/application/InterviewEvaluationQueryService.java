@@ -3,6 +3,7 @@ package com.daivin.interview.application;
 import com.daivin.interview.domain.Interview;
 import com.daivin.interview.domain.InterviewRepository;
 import com.daivin.interview.presentation.dto.InterviewEvaluationResponse;
+import com.daivin.shared.cdn.CloudFrontUrlSignerService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.daivin.shared.error.NotFoundException;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -24,6 +26,7 @@ public class InterviewEvaluationQueryService {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final InterviewRepository interviewRepository;
+    private final CloudFrontUrlSignerService cfSigner;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Transactional(readOnly = true)
@@ -87,7 +90,9 @@ public class InterviewEvaluationQueryService {
     }
 
     private List<InterviewEvaluationResponse.QuestionDetail> getDetails(Long interviewId) {
-        String sql = "SELECT * FROM question_evaluations WHERE interview_id = :iid ORDER BY interview_question_id ASC";
+        String sql = "SELECT qe.*, qr.file_key FROM question_evaluations qe " +
+                "LEFT JOIN question_recordings qr ON qe.interview_question_id = qr.interview_question_id " +
+                "WHERE qe.interview_id = :iid ORDER BY qe.interview_question_id ASC";
         MapSqlParameterSource p = new MapSqlParameterSource("iid", interviewId);
         return jdbc.query(sql, p, new RowMapper<>() {
             @Override
@@ -116,9 +121,13 @@ public class InterviewEvaluationQueryService {
                         readStringList(rs.getString("weaknesses_json"))
                 );
 
+                String fileKey = rs.getString("file_key");
+                String videoUrl = (fileKey != null) ? cfSigner.sign(fileKey, Duration.ofHours(1)) : null;
+
                 return new InterviewEvaluationResponse.QuestionDetail(
                         rs.getLong("interview_question_id"),
                         rs.getString("question_text"),
+                        videoUrl,
                         rs.getString("intent"),
                         videoAnalysis,
                         answerEvaluation,
