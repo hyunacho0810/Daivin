@@ -9,11 +9,15 @@ import {
 } from '../components/features/form/api';
 import type { SubmissionItem } from '../components/features/form/type';
 import { updateUserName } from '../components/features/user/api';
+import { getUserStatistics, type UserStatistics } from '../api/http';
 
 // 회사 로고 이미지 import
 import samsungLogo from '../components/atoms/Icon/company_logo/Samsung.png';
 import lgCnsLogo from '../components/atoms/Icon/company_logo/LG_CNS.png';
 import editIcon from '../assets/MyPage/edit.png';
+import mypage1Icon from '../assets/MyPage/mypage_1.png';
+import mypage2Icon from '../assets/MyPage/mypage_2.png';
+import mypage3Icon from '../assets/MyPage/mypage_3.png';
 
 function MyPage() {
   const { user, updateUser } = useAuth();
@@ -32,6 +36,11 @@ function MyPage() {
   const [originalCursor, setOriginalCursor] = useState<string | null>(null);
   const [originalHasNext, setOriginalHasNext] = useState(false);
   const [deletingIds, setDeletingIds] = useState<Set<number>>(new Set());
+
+  // 통계 데이터 관련 상태
+  const [statistics, setStatistics] = useState<UserStatistics | null>(null);
+  const [statisticsLoading, setStatisticsLoading] = useState(false);
+  const [statisticsError, setStatisticsError] = useState<string | null>(null);
 
   const handleNameEdit = () => {
     setIsEditingName(true);
@@ -193,9 +202,28 @@ function MyPage() {
     }
   }, [user?.name]);
 
-  // 컴포넌트 마운트 시 이력서 목록 로드
+  // 통계 데이터 로드
+  const loadStatistics = useCallback(async () => {
+    if (statisticsLoading) return;
+
+    setStatisticsLoading(true);
+    setStatisticsError(null);
+
+    try {
+      const data = await getUserStatistics();
+      setStatistics(data);
+    } catch (err: any) {
+      console.error('Failed to load statistics:', err);
+      setStatisticsError('통계 데이터를 불러올 수 없습니다.');
+    } finally {
+      setStatisticsLoading(false);
+    }
+  }, [statisticsLoading]);
+
+  // 컴포넌트 마운트 시 이력서 목록과 통계 데이터 로드
   useEffect(() => {
     loadSubmissions();
+    loadStatistics();
   }, []);
 
   // 날짜 포맷팅 함수
@@ -346,22 +374,70 @@ function MyPage() {
           </div>
         </div>
 
-        {/* 세 번째 블록 - 내 활동 (높이 344px로 변경) */}
+        {/* 세 번째 블록 - 내 활동 (높이 400px로 변경) */}
         <div
           className="bg-white rounded-xl p-8 shadow-md flex flex-col items-start justify-start"
-          style={{ height: '344px' }}
+          style={{ height: '400px' }}
         >
           <h2 className="text-lg font-bold text-gray-800 mb-4 cursor-default">내 활동</h2>
-          <div className="flex flex-col items-center justify-center flex-1 w-full">
-            <FileText size={40} className="text-gray-300 mb-4" />
-            <span className="text-gray-400 text-sm">구현 예정</span>
-          </div>
+
+          {statisticsLoading ? (
+            <div className="flex flex-col items-center justify-center flex-1 w-full">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mb-4"></div>
+              <span className="text-gray-400 text-sm">불러오는 중...</span>
+            </div>
+          ) : statisticsError ? (
+            <div className="flex flex-col items-center justify-center flex-1 w-full">
+              <BarChart3 size={40} className="text-red-300 mb-4" />
+              <span className="text-red-400 text-sm">{statisticsError}</span>
+            </div>
+          ) : statistics ? (
+            <div className="flex flex-col gap-6 w-full flex-1">
+              {/* 등록된 이력서 */}
+              <div className="flex items-center gap-4 p-4">
+                <div className="w-12 h-12 flex items-center justify-center bg-sky-100 rounded-lg">
+                  <img src={mypage1Icon} alt="등록된 이력서" className="w-6 h-6 object-contain" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-medium text-gray-800 text-sm">등록된 이력서</h3>
+                  <p className="text-lg font-bold text-gray-800">{statistics.submissionCount}개</p>
+                </div>
+              </div>
+
+              {/* 완료된 면접 */}
+              <div className="flex items-center gap-4 p-4">
+                <div className="w-12 h-12 flex items-center justify-center bg-sky-100 rounded-lg">
+                  <img src={mypage2Icon} alt="완료된 면접" className="w-6 h-6 object-contain" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-medium text-gray-800 text-sm">완료된 면접</h3>
+                  <p className="text-lg font-bold text-gray-800">{statistics.interviewCount}개</p>
+                </div>
+              </div>
+
+              {/* 평균점수 */}
+              <div className="flex items-center gap-4 p-4">
+                <div className="w-12 h-12 flex items-center justify-center bg-sky-100 rounded-lg">
+                  <img src={mypage3Icon} alt="평균점수" className="w-6 h-6 object-contain" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-medium text-gray-800 text-sm">평균점수</h3>
+                  <p className="text-lg font-bold text-gray-800">{statistics.averageScore}점</p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center flex-1 w-full">
+              <FileText size={40} className="text-gray-300 mb-4" />
+              <span className="text-gray-400 text-sm">데이터가 없습니다</span>
+            </div>
+          )}
         </div>
 
         {/* 네 번째 블록 - 등록된 이력서 */}
         <div
           className={`col-span-2 bg-white rounded-xl p-8 shadow-md flex flex-col items-start justify-start ${
-            isExpanded ? 'min-h-96' : 'min-h-80'
+            isExpanded ? 'min-h-[450px]' : 'h-[400px]'
           }`}
         >
           <h2 className="text-lg font-bold text-gray-800 mb-4 cursor-default">
