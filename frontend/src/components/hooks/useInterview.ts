@@ -395,7 +395,7 @@ export function useInterview() {
             setCurrentQuestion((prev) =>
               prev === defaultQuestion
                 ? message.text
-                : prev + ' ' + message.text,
+                : prev + message.text,
             );
             break;
           // 오디오 청크 메시지를 받아 오디오를 처리합니다.

@@ -42,7 +42,7 @@ class RealtimeInterviewService:
             elif t == "transcript":
                 who = evt.get("who")
                 text = evt.get("text") or ""
-                await websocket.send_json({"type": "transcript", "who": who, "text": text.strip()})
+                await websocket.send_json({"type": "transcript", "who": who, "text": text})
                 if who == "output":
                     model_output_buffer.append(text)
 
