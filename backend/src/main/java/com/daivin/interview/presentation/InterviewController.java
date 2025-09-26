@@ -15,11 +15,13 @@ import com.daivin.security.UserPrincipal;
 import com.daivin.user.domain.Role;
 
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+@Slf4j
 @RestController
 @RequestMapping("/v1")
 public class InterviewController {
@@ -54,6 +56,7 @@ public class InterviewController {
         Long userId = principal.getUserId();
         int type = req.interviewType() == null ? 0 : req.interviewType();
         type = principal.getRole() == Role.ADMIN ? 2 : type; //시연용 분기 추가. 실제 운영시 주석처리
+        log.info("################ interview type: {}", type);
 
         var interview = commandService.create(
                 userId,
