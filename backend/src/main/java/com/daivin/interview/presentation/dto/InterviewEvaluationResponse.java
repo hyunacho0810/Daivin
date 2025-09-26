@@ -66,6 +66,7 @@ public record InterviewEvaluationResponse(
     public static record QuestionDetail(
             Long questionId,
             String question,
+            String videoUrl,
             String intent,
             VideoAnalysis videoAnalysis,
             AnswerEvaluation answerEvaluation,

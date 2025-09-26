@@ -63,6 +63,7 @@ storage:
     enabled: ${STORAGE_S3_ENABLED:false}
 
 media:
+  env-prefix: ${MEDIA_ENV_PREFIX:local}
   bucket: ${MEDIA_BUCKET:}
   prefix:
     recordings: ${MEDIA_PREFIX_RECORDINGS:}

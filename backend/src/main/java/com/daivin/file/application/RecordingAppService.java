@@ -37,6 +37,9 @@ public class RecordingAppService {
     @Value("${media.prefix.thumbnails:thumbnails}")
     private String thumbnailsPrefix;
 
+    @Value("${media.env-prefix:local}")
+    private String envPrefix;
+
     private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
     // 동영상 업로드(메타 저장만)
@@ -55,9 +58,9 @@ public class RecordingAppService {
         try {
             long durationMs = mediaInfo.extractDurationMs(temp);
             // 최종 저장 경로: /shared/media/{recordingsPrefix}/{interviewId}/{questionId}.mp4
-            String key = String.format("%s/%d/%d.mp4", recordingsPrefix, interviewId, questionId);
+            String key = String.format("%s/%s/%d/%d.mp4", envPrefix, recordingsPrefix, interviewId, questionId);
             String base = System.getenv().getOrDefault("MEDIA_SHARED_DIR", "/shared/media");
-            Path finalPath = Path.of(base).resolve(key);
+            Path finalPath = Path.of(base).resolve(String.format("%s/%d/%d.mp4", recordingsPrefix, interviewId, questionId));
             Files.createDirectories(finalPath.getParent());
             Files.move(temp, finalPath, StandardCopyOption.REPLACE_EXISTING);
             long size = Files.size(finalPath);
@@ -70,7 +73,7 @@ public class RecordingAppService {
 
             // 썸네일 추출 → 업로드 → 로컬 썸네일 삭제
             thumbTemp = thumbnailExtractor.extractFirstFrameToTemp(finalPath);
-            String thumbKey = String.format("%s/%d/%d.jpg", thumbnailsPrefix, interviewId, questionId);
+            String thumbKey = String.format("%s/%s/%d/%d.jpg", envPrefix, thumbnailsPrefix, interviewId, questionId);
             long thumbSize = Files.size(thumbTemp);
             objectStorage.putObject(mediaBucket, thumbKey, thumbTemp, "image/jpeg", thumbSize);
 
@@ -119,7 +122,7 @@ public class RecordingAppService {
 
         String ext = guessExt(image.getOriginalFilename(), image.getContentType(), "jpg");
         String ts  = LocalDateTime.now().format(TS);
-        String key = String.format("thumbnails/%d/%d/%s.%s", interviewId, questionId, ts, ext);
+        String key = String.format("%s/%s/%d/%d.%s", envPrefix, thumbnailsPrefix, interviewId, questionId, ext);
 
         // 이미지 실파일은 저장하지 않음(메타 추출만 필요하면 아래 주석 활용)
         // long size = image.getSize();  // 필요시 DB에 저장 확장 고려
