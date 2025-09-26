@@ -1,4 +1,3 @@
-import { useParams } from 'react-router-dom';
 import type { Report } from '@/components/features/report/type';
 import { Card } from '@/components/ui/card';
 import ScoreChart from '@/components/molecules/Report/ScoreChart';
@@ -24,7 +23,7 @@ function ScoreHeader({ score, headline }: ScoreHeaderProps) {
     <section className="flex flex-col items-start py-2 px-0 gap-2 w-full max-w-full min-h-[25vh] sm:min-h-[20vh] lg:min-h-[25vh] bg-[#003AC0] rounded-t-2xl relative">
       <div className="flex items-center justify-center w-full h-full absolute inset-0">
         {/* 중앙 정렬된 컨테이너 */}
-        <div className="flex items-center gap-8 lg:gap-12 xl:gap-16 px-4 sm:px-8 lg:px-12">
+        <div className="flex items-center gap-8 lg:gap-12 xl:gap-16 pr-8">
           <div className="flex-shrink-0">
             <ScoreChart score={score} size={180} colorClass="text-[#FFC107]" />
           </div>
@@ -101,9 +100,6 @@ function OtherCandidatesExperiences({ report }: Props) {
 }
 
 function ReportSummaryPage({ report }: Props) {
-  const { interviewId } = useParams<{ interviewId: string }>();
-
-  // --------------------------
   return (
     <div className="flex flex-col bg-report-bg rounded-2xl">
       <ScoreHeader

@@ -1,4 +1,4 @@
-import { Bar, BarChart, XAxis, YAxis, Cell } from 'recharts';
+import { Bar, BarChart, XAxis, YAxis, Cell, ReferenceLine } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import type { Bold } from 'lucide-react';
@@ -81,7 +81,15 @@ function EvaluationCard({
                 tickLine={false}
                 tick={<CustomTick />}
               />
-              <YAxis hide />
+              <YAxis hide domain={[0, 100]} />
+
+              {/* 60점 기준선 추가 */}
+              <ReferenceLine
+                y={60}
+                stroke="#E9EDF1" // neutral-300 색상 (옅은 회색)
+                strokeDasharray="3 3" // 점선 스타일
+              />
+
               <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={50}>
                 <Cell fill="#DCF2FF" />
                 <Cell fill="#004CFF" />

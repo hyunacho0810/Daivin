@@ -20,16 +20,15 @@ function ScoreChart({ score, size = 250, colorClass = 'text-warning' }: Props) {
   const data = [{ value: score }];
 
   // 크기에 비례해서 radius 값들을 계산
-  const scale = size / 250; // 기본 크기(250)에 대한 비율
-  const innerRadius = Math.round(80 * scale);
-  const outerRadius = Math.round(110 * scale);
+  const scale = size / 250;
+  const innerRadius = Math.round(75 * scale);
+  const outerRadius = Math.round(125 * scale); // 110 -> 125로 증가
   const polarRadius = [Math.round(86 * scale), Math.round(74 * scale)];
 
-  // 점수에 따른 endAngle 계산 (100점일 때 거의 완전한 원)
-  const maxAngle = 360; // 완전한 원(360도)보다 약간 적게
+  // 점수에 따른 endAngle 계산
+  const maxAngle = 360;
   const endAngle = (score / 100) * maxAngle;
 
-  // 텍스트 크기도 비례적으로 조정
   const textSizeClass =
     size <= 150 ? 'text-xl' : size <= 200 ? 'text-2xl' : 'text-xl';
 
@@ -47,7 +46,7 @@ function ScoreChart({ score, size = 250, colorClass = 'text-warning' }: Props) {
             gridType="circle"
             radialLines={false}
             stroke="none"
-            className="first:fill-muted last:fill-background"
+            className="first:fill-transparent last:fill-background" // first:fill-muted를 transparent로 변경
             polarRadius={polarRadius}
           />
           <RadialBar
@@ -87,5 +86,4 @@ function ScoreChart({ score, size = 250, colorClass = 'text-warning' }: Props) {
     </div>
   );
 }
-
 export default memo(ScoreChart);
