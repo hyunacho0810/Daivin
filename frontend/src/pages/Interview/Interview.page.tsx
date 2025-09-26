@@ -9,6 +9,7 @@ import { InterviewerVideo } from '@/components/molecules/Interview/InterviewerVi
 import { QuestionPanel } from '@/components/molecules/Interview/QuestionPanel';
 import { InterviewHeader } from '@/components/organisms/InterviewHeader';
 import { useInterview } from '@/components/hooks/useInterview';
+import { useInterviewSetupStore } from '@/stores/interviewSetup.store';
 
 function InterviewPage() {
   // useInterview 훅에서 면접 관련 상태와 함수들을 가져옵니다.
@@ -26,6 +27,11 @@ function InterviewPage() {
     endInterviewAndAnalyze,
   } = useInterview();
 
+  // 면접 설정 정보를 가져옵니다
+  const { setupData } = useInterviewSetupStore();
+  const showTimer = setupData.details?.showTimer ?? true;
+  const showQuestionText = setupData.details?.showQuestionText ?? true;
+
   return (
     // 전체 페이지 컨테이너
     <div className="min-h-screen bg-neutral-100 flex flex-col gap-5">
@@ -33,6 +39,7 @@ function InterviewPage() {
       <InterviewHeader
         totalSeconds={totalSeconds}
         onExitInterview={handleExitInterview}
+        showTimer={showTimer}
       />
       {/* 메인 콘텐츠 영역 */}
       <main className="flex flex-col px-6 pb-6 flex-1">
@@ -56,7 +63,7 @@ function InterviewPage() {
         </div>
         {/* 질문 패널 영역 */}
         <div className="h-32 relative">
-          <QuestionPanel question={currentQuestion}>
+          <QuestionPanel question={showQuestionText ? currentQuestion : ""}>
             <div className="flex items-center gap-4 min-h-[5rem]">
               {/* 카운트다운 표시 */}
               {countdown !== null && !isRecording && (
