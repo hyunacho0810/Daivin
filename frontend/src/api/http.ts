@@ -139,4 +139,16 @@ http.interceptors.response.use(
   }
 );
 
+// ---------- API Functions ----------
+export interface UserStatistics {
+  submissionCount: number;
+  interviewCount: number;
+  averageScore: number;
+}
+
+export const getUserStatistics = async (): Promise<UserStatistics> => {
+  const response = await http.get('/api/me/statistics');
+  return response.data;
+};
+
 export default http;
