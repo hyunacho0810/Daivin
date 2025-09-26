@@ -1,7 +1,6 @@
 // presentation/submission/dto/CreateSubmissionResponse.java
 package com.daivin.submission.presentation.dto;
 
-import java.time.OffsetDateTime;
 import java.util.List;
 
 public record CreateSubmissionResponse(

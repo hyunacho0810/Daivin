@@ -75,6 +75,13 @@ public class JpaSubmissionRepositoryImpl implements SubmissionRepository {
     }
 
     @Override
+    public long countByUserId(Long userId) {
+        return em.createQuery("select count(s) from Submission s where s.userId = :userId", Long.class)
+                .setParameter("userId", userId)
+                .getSingleResult();
+    }
+
+    @Override
     public List<Submission> findByUserAfter(Long userId,
                                             LocalDateTime cursorUpdatedAt,
                                             Long cursorId,
