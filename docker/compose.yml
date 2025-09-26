@@ -71,6 +71,7 @@ services:
       - ANALYZE_SECCONDARY=${ANALYZE_SECCONDARY}
       - API_KEY=${API_KEY}
       - PYTHONUNBUFFERED=1
+      - GEMINI_API_KEYS=${GEMINI_API_KEYS}
     ports:
       - "${FASTAPI_PORT}:8000"
     depends_on:

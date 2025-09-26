@@ -12,5 +12,6 @@ public record InterviewListItemResponse(
         InterviewStatus status,
         String title,
         LocalDateTime createdAt,
-        String firstThumbnailUrl
+        String firstThumbnailUrl,
+        Integer overallScore
 ) {}
