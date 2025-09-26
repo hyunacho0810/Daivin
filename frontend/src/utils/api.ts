@@ -12,15 +12,12 @@ export interface NotificationItem {
 }
 
 export interface NotificationsResponse {
-  code: number;
-  body: {
-    items: NotificationItem[];
-    pageInfo: {
-      page: number;
-      totalPages: number;
-      size: number;
-      totalElements: number;
-    };
+  items: NotificationItem[];
+  pageInfo: {
+    page: number;
+    totalPages: number;
+    size: number;
+    totalElements: number;
   };
 }
 
