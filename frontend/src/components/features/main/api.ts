@@ -68,7 +68,7 @@ export const getInterviews = async (): Promise<InterviewRecord[]> => {
 
 // 회사명에 따른 태그 정보
 export const getInterviewTypeInfo = (companyName: string) => {
-  if (companyName.toLowerCase().includes('samsung')) {
+  if (companyName.includes('삼성') || companyName.toLowerCase().includes('samsung')) {
     return { label: '삼성 전자', variant: 'samsung' as const };
   } else {
     return { label: 'LG CNS', variant: 'lgcns' as const };
