@@ -11,6 +11,7 @@ export interface InterviewResponse {
   title: string;
   createdAt: string;
   firstThumbnailUrl: string | null;
+  overallScore: number | null;
 }
 
 // 프론트엔드에서 사용할 타입 (기존 InterviewRecord와 호환)
@@ -25,6 +26,7 @@ export interface InterviewRecord {
   interviewType: number;
   formSubmissionId: number;
   status: 'UPLOADED' | 'COMPLETED';
+  overallScore: number | null;
 }
 
 // API 응답을 프론트엔드 타입으로 변환하는 함수
@@ -48,6 +50,7 @@ export const transformInterviewResponse = (apiData: InterviewResponse): Intervie
     interviewType: apiData.interviewType,
     formSubmissionId: apiData.formSubmissionId,
     status: apiData.status,
+    overallScore: apiData.overallScore,
   };
 };
 
