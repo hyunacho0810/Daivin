@@ -5,10 +5,9 @@ import QuestionHeader from '@/components/organisms/Report/QuestionHeader';
 
 type Props = {
   report: Report;
-  interviewId: string;
 };
 
-function ReportDetailPage({ report, interviewId }: Props) {
+function ReportDetailPage({ report }: Props) {
   // 활성 질문 번호
   const [activeQuestion, setActiveQuestion] = useState(1);
 
