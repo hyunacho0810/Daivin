@@ -4,13 +4,12 @@ import { Button } from '@/components/atoms/ui/Button';
 import ReportSummaryPage from '../pages/Report/ReportSummary.page';
 import ReportDetailPage from '../pages/Report/ReportDetail.page';
 import type { Report } from '@/components/features/report/type';
-import { MOCK_REPORT } from './report.mock';
 import { fetchReport } from '@/components/features/report/api';
 
 function ReportLayout() {
   const { interviewId } = useParams<{ interviewId: string }>();
   const [activeTab, setActiveTab] = useState<'summary' | 'detail'>('summary');
-  const [report, setReport] = useState<Report | null>(MOCK_REPORT);
+  const [report, setReport] = useState<Report | null>(null);
 
   // sticky 버튼 쪽 그림자를 위한 state/ref
   const [isShadowVisible, setIsShadowVisible] = useState(false);
@@ -50,8 +49,14 @@ function ReportLayout() {
     })();
   }, [interviewId]);
 
-  console.log(report);
-
+  /** "YYYY-MM-DDTHH:mm:ss" → "YYYY.MM.DD" */
+  function formatDotYmdFromLocalDateTime(s?: string): string {
+    if (!s) return '';
+    // "2025-09-25T10:00:00" → ["2025-09-25", "10:00:00"]
+    const datePart = s.split('T')[0] ?? '';
+    // "2025-09-25" → "2025.09.25"
+    return datePart.replaceAll('-', '.');
+  }
   return (
     <div className="min-h-[calc(100vh-56px)] bg-gray-50">
       {/* 전체 컨테이너 */}
@@ -61,9 +66,11 @@ function ReportLayout() {
           {/* 헤더 섹션 */}
           <div className="flex flex-col items-start pb-6">
             <h1 className="text-3xl font-bold text-gray-900 mb-2.5">
-              삼성전자 DX 직무 면접 결과
+              {report?.title} 결과
             </h1>
-            <p className="text-lg font-medium text-gray-500">2025.09.11</p>
+            <p className="text-lg font-medium text-gray-500">
+              {formatDotYmdFromLocalDateTime(report?.createdAt)}
+            </p>
           </div>
 
           {/* Sentinel element for IntersectionObserver */}
