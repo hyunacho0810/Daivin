@@ -11,6 +11,8 @@ import google.generativeai as genai
 from dotenv import load_dotenv
 from google.api_core.exceptions import ResourceExhausted
 from pydantic import ValidationError
+from app.config import settings
+from app.services.api_key_pool import ApiKeyPool
 
 
 # 내부 애플리케이션 임포트
@@ -131,6 +133,11 @@ def run_analysis(interview_data: Dict[str, Any]):
         primary_model_name = os.getenv("ANALYZE_PRIMARY")
         fallback_model_name = os.getenv("ANALYZE_SECCONDARY")
         current_model_name = primary_model_name
+
+        # API 키 풀 구성: CSV가 있으면 풀 사용, 없으면 단일 키
+        keys_csv = (getattr(settings, "gemini_api_keys_csv", None) or os.getenv("GEMINI_API_KEYS_CSV") or "").strip()
+        key_list = [k.strip() for k in keys_csv.split(",") if k.strip()]
+        key_pool = ApiKeyPool(key_list) if key_list else None
         
         # Temperature를 낮춰 결과의 일관성을 확보하고, JSON 출력을 강제하여 안정성을 높입니다.
         generation_config = genai.types.GenerationConfig(
@@ -143,6 +150,17 @@ def run_analysis(interview_data: Dict[str, Any]):
 
         for attempt in range(max_retries):
             try:
+                # 키 선택 및 설정
+                if key_pool:
+                    api_key = key_pool.get_key()
+                    if not api_key:
+                        time.sleep(2)
+                        raise ResourceExhausted("모든 API 키가 쿨다운 중입니다.")
+                    genai.configure(api_key=api_key)
+                else:
+                    api_key = os.getenv("GOOGLE_API_KEY")
+                    genai.configure(api_key=api_key)
+
                 logger.info(f"Gemini API 호출 시도 ({attempt + 1}/{max_retries}) using model: {current_model_name}")
                 
                 if system_prompt_instruction:
@@ -156,6 +174,8 @@ def run_analysis(interview_data: Dict[str, Any]):
                     request_options={"timeout": 1800}
                 )
                 logger.debug(f"Gemini API 호출 성공 ({attempt + 1}/{max_retries})")
+                if key_pool and api_key:
+                    key_pool.mark_success(api_key)
 
                 raw_result = json.loads(response.text)
 
@@ -186,6 +206,12 @@ def run_analysis(interview_data: Dict[str, Any]):
             except ResourceExhausted as e:
                 last_exception = e
                 logger.warning(f"모델 '{current_model_name}'에 대한 Quota 초과 오류가 발생했습니다.")
+                # 키 회전 시도
+                if key_pool and 'quota' in str(e).lower():
+                    if api_key:
+                        key_pool.mark_quota_error(api_key)
+                    # 다음 루프에서 다른 키로 재시도
+                    pass
                 if current_model_name == primary_model_name:
                     current_model_name = fallback_model_name
                     logger.info(f"Fallback 모델 '{current_model_name}'로 전환하여 재시도합니다.")

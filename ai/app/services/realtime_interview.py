@@ -9,7 +9,8 @@ from typing import Any
 from fastapi import WebSocket, WebSocketDisconnect
 
 from app.config import settings
-from app.services.live_gemini import GeminiLiveWS
+from app.services.live_gemini import GeminiLiveWS, GeminiQuotaError, GeminiConnectionError, GeminiSetupTimeoutError, GeminiNotConnectedError
+from app.services.api_key_pool import AsyncApiKeyPool
 from app.services.state import SessionState
 from app.prompts.realtime_interview import build_system_instruction
 
@@ -68,29 +69,33 @@ class RealtimeInterviewService:
 
         api_key = settings.gemini_api_key
         model_id = settings.gemini_live_model
-        voice = "Puck"
+        voice = "Orus" # Puck, Charon, Kore, Fenrir, Aoede, Leda, Orus, Zephyr
         lang = "ko-KR"
 
         # 동적 시스템 프롬프트(전체 seed 리스트 포함)
         seed_texts = [str(q.get("text") or "").strip() for q in (session.seed_questions or [])]
         system_text = build_system_instruction(seed_texts)
 
+        # 키 풀 생성: 우선순위대로 쉼표로 나열된 키 사용, 비어있으면 단일 키로 동작
+        keys_csv = (settings.gemini_api_keys_csv or "").strip()
+        key_list = [k.strip() for k in keys_csv.split(",") if k.strip()]
+        key_pool = AsyncApiKeyPool(key_list) if key_list else None
+
         glive = GeminiLiveWS(
-            api_key=api_key,
+            api_key=api_key or (key_list[0] if key_list else ""),
             on_event=on_gem_event,
             model=model_id,
             voice_name=voice,
             language_code=lang,
             system_instruction=system_text,
             response_modality="AUDIO",
+            key_pool=key_pool,
         )
 
         try:
             await glive.connect()
-        except Exception as e:  # noqa: BLE001
-            await websocket.send_json(
-                {"type": "end", "reason": "gemini_error", "detail": str(e)}
-            )
+        except (GeminiQuotaError, GeminiConnectionError, GeminiSetupTimeoutError) as e:
+            await websocket.send_json({"type": "end", "reason": "gemini_error", "detail": str(e)})
             return
 
         await asyncio.wait_for(ready_evt.wait(), timeout=8.0)
