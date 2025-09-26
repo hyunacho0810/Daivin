@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import type { Report } from '@/components/features/report/type';
 import { QuestionNavigation } from '@/components/organisms/Report/QuestionNavigation';
 import QuestionHeader from '@/components/organisms/Report/QuestionHeader';
+import VideoAnalysis from '@/components/organisms/Report/VideoAnalysis';
 
 type Props = {
   report: Report;
@@ -25,8 +26,6 @@ function ReportDetailPage({ report }: Props) {
   // 현재 질문에 해당하는 녹화본만 필터링
   const videoUrl = currentQuestion.videoUrl;
 
-  console.log(currentQuestion);
-
   return (
     <div className="flex flex-col bg-report-bg rounded-2xl">
       <QuestionNavigation
@@ -41,6 +40,7 @@ function ReportDetailPage({ report }: Props) {
           questionText={currentQuestion.question}
           questionIntent={currentQuestion.intent}
         />
+        <VideoAnalysis currentQuestion={currentQuestion} />
       </div>
     </div>
   );
