@@ -57,7 +57,7 @@ function InterviewPage() {
         {/* 질문 패널 영역 */}
         <div className="h-32 relative">
           <QuestionPanel question={currentQuestion}>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-4 min-h-[5rem]">
               {/* 카운트다운 표시 */}
               {countdown !== null && !isRecording && (
                 <span className="text-6xl font-bold text-brand-primary">

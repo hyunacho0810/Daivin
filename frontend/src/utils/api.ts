@@ -31,6 +31,10 @@ export const notificationApi = {
     await http.delete(`/v1/notifications/${notificationId}`);
   },
 
+  deleteAllNotifications: async (): Promise<void> => {
+    await http.delete('/v1/notifications');
+  },
+
   getSSEUrl: (): string => {
     return `${API_BASE_URL}/sse/stream`;
   },
