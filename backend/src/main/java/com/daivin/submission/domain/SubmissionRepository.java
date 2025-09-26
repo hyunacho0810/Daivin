@@ -19,6 +19,8 @@ public interface SubmissionRepository {
 
     Page<Submission> findPageByUser(Long userId, Pageable pageable);
 
+    long countByUserId(Long userId);
+
     // ✅ 원복: companyId 없이 커서 페이징
     List<Submission> findByUserAfter(Long userId,
                                      LocalDateTime cursorUpdatedAt,

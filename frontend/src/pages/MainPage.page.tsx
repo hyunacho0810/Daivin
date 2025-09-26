@@ -40,117 +40,10 @@ export default function MainPage() {
     page * pageSize,
   );
 
-  // 더미 데이터 (개발용) - 알림의 interviewId와 매치되도록 수정
-  const dummyData: InterviewRecord[] = [
-    {
-      id: '1',
-      title: 'samsungdx 면접 연습1',
-      date: '2025.09.25',
-      thumbnailUrl: undefined,
-      companyName: 'Samsung Electronics',
-      jobName: 'DX 부문 소프트웨어 엔지니어',
-      interviewType: 0,
-      formSubmissionId: 456,
-      status: 'COMPLETED',
-    },
-    {
-      id: '2',
-      title: 'samsungdx 면접 연습2',
-      date: '2025.09.25',
-      thumbnailUrl: undefined,
-      companyName: 'Samsung Electronics',
-      jobName: 'DX 부문 백엔드 개발자',
-      interviewType: 1,
-      formSubmissionId: 455,
-      status: 'COMPLETED',
-    },
-    {
-      id: '3',
-      title: 'LG전자 면접 연습',
-      date: '2025.09.24',
-      thumbnailUrl: undefined,
-      companyName: 'LG CNS',
-      jobName: '소프트웨어 엔지니어',
-      interviewType: 0,
-      formSubmissionId: 454,
-      status: 'COMPLETED',
-    },
-    {
-      id: '4',
-      title: 'SSAFY 면접 준비',
-      date: '2025.09.23',
-      thumbnailUrl: undefined,
-      companyName: 'Samsung Electronics',
-      jobName: 'SSAFY 교육생',
-      interviewType: 0,
-      formSubmissionId: 453,
-      status: 'COMPLETED',
-    },
-    {
-      id: '5',
-      title: '네이버 코딩테스트',
-      date: '2025.09.22',
-      thumbnailUrl: undefined,
-      companyName: 'Naver',
-      jobName: '프론트엔드 개발자',
-      interviewType: 1,
-      formSubmissionId: 452,
-      status: 'COMPLETED',
-    },
-    {
-      id: '6',
-      title: '카카오 면접 연습',
-      date: '2025.09.21',
-      thumbnailUrl: undefined,
-      companyName: 'Kakao',
-      jobName: '백엔드 개발자',
-      interviewType: 0,
-      formSubmissionId: 451,
-      status: 'UPLOADED',
-    },
-    {
-      id: '7',
-      title: '토스 면접 준비',
-      date: '2025.09.20',
-      thumbnailUrl: undefined,
-      companyName: 'Toss',
-      jobName: '풀스택 개발자',
-      interviewType: 0,
-      formSubmissionId: 450,
-      status: 'COMPLETED',
-    },
-    {
-      id: '8',
-      title: '쿠팡 면접 연습',
-      date: '2025.09.19',
-      thumbnailUrl: undefined,
-      companyName: 'Coupang',
-      jobName: '백엔드 개발자',
-      interviewType: 1,
-      formSubmissionId: 449,
-      status: 'UPLOADED',
-    },
-    {
-      id: '9',
-      title: '배민 면접 준비',
-      date: '2025.09.18',
-      thumbnailUrl: undefined,
-      companyName: 'Woowa Brothers',
-      jobName: '서버 개발자',
-      interviewType: 0,
-      formSubmissionId: 448,
-      status: 'COMPLETED',
-    },
-  ];
-
   // 컴포넌트 마운트 시 면접 데이터 로드
   useEffect(() => {
-    // 개발용: 더미 데이터 사용
-    setInterviews(dummyData);
-    setLoading(false);
-
     // 실제 API 호출 (주석 처리)
-    // loadInterviews();
+    loadInterviews();
   }, []);
 
   // 필터링 및 정렬 로직
@@ -320,7 +213,7 @@ export default function MainPage() {
             {showCompanyDropdown && (
               <div className="absolute top-full mt-1 left-0 bg-white border border-gray-200 rounded-md shadow-lg z-10 min-w-[120px]">
                 <div className="py-1">
-                  {['전체', '삼성 전자', 'LG CNS', '네이버', '카카오', '토스', '쿠팡', '배민'].map((company) => (
+                  {['전체', '삼성 전자', 'LG CNS'].map((company) => (
                     <button
                       key={company}
                       className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 ${

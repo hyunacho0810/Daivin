@@ -3,8 +3,10 @@ package com.daivin.user.presentation;
 import com.daivin.user.application.UserService;
 import com.daivin.user.domain.User;
 import com.daivin.security.UserPrincipal;
+import com.daivin.user.application.UserStatisticsService;
 import com.daivin.user.presentation.dto.UpdateNameRequest;
 import com.daivin.user.presentation.dto.UserMeResponse;
+import com.daivin.user.presentation.dto.UserStatisticsResponse;
 import java.util.Optional;
 
 import jakarta.validation.Valid;
@@ -16,9 +18,11 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 public class UserController {
 
     private final UserService userService;
+    private final UserStatisticsService userStatisticsService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, UserStatisticsService userStatisticsService) {
         this.userService = userService;
+        this.userStatisticsService = userStatisticsService;
     }
 
     @GetMapping("/me")
@@ -60,6 +64,14 @@ public class UserController {
                 updated.getName(),
                 updated.getPictureUrl() != null ? updated.getPictureUrl() : ""
         );
+    }
+
+    @GetMapping("/me/statistics")
+    public UserStatisticsResponse statistics(@AuthenticationPrincipal UserPrincipal principal) {
+        if (principal == null) {
+            throw new org.springframework.security.access.AccessDeniedException("Unauthorized");
+        }
+        return userStatisticsService.getStatistics(principal.getUserId());
     }
 }
 
