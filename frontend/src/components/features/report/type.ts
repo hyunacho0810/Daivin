@@ -83,6 +83,7 @@ export type Report = {
 export type QuestionAnalysis = {
   questionId: number;
   question: string;
+  videoUrl: string;
   intent: string;
   videoAnalysis: {
     voice: VideoAnalysis;
@@ -101,14 +102,4 @@ export type QuestionAnalysis = {
 export type Experience = {
   experience: string;
   reason: string;
-};
-
-export type Recording = {
-  questionId: number;
-  url: string;
-  expiresAt: string;
-};
-
-export type RecordingList = {
-  items: Recording[];
 };
