@@ -52,22 +52,6 @@ const IntervieweeVideo = ({
         </div>
       )}
 
-      {/* 하단 상태 표시 */}
-      <div className="absolute bottom-4 left-4 flex items-center gap-2">
-        {/* 마이크 상태 */}
-        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-          isMuted ? 'bg-red-500/80' : 'bg-green-500/80'
-        }`}>
-          <div className="w-4 h-4 bg-white rounded-full"></div>
-        </div>
-        
-        {/* 카메라 상태 */}
-        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-          mediaStream ? 'bg-green-500/80' : 'bg-red-500/80'
-        }`}>
-          <div className="w-4 h-4 bg-white rounded-full"></div>
-        </div>
-      </div>
 
       {/* 사용자 라벨 */}
       <div className="absolute bottom-4 right-4 bg-black/50 text-white px-3 py-1 rounded-lg">

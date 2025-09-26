@@ -1,4 +1,5 @@
 import defaultInterviewerImage from "@/assets/interviewer-default.png";
+import backgroundImage from "@/assets/background_img.jpg";
 
 type InterviewerVideoProps = {
   interviewerImage?: string; // 면접관 이미지 경로
@@ -12,7 +13,15 @@ const InterviewerVideo = ({
   className = "" 
 }: InterviewerVideoProps) => {
   return (
-    <div className={`relative w-full h-full bg-neutral-200 rounded-xl overflow-hidden ${className}`}>
+    <div
+      className={`relative w-full h-full rounded-xl overflow-hidden ${className}`}
+      style={{
+        backgroundImage: `url(${backgroundImage})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat'
+      }}
+    >
       {/* 면접관 이미지 */}
       <img
         src={interviewerImage}
