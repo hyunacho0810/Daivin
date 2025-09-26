@@ -1,7 +1,29 @@
 # app/services/gemini_live.py
-import os, json, base64, asyncio, websockets
+import os, json, base64, asyncio, websockets, time, random
 from typing import Callable, Optional, Dict, Any
 from app.config import settings
+from app.services.api_key_pool import AsyncApiKeyPool
+
+
+class GeminiError(Exception):
+    """Gemini Live 도메인 기본 예외."""
+
+
+class GeminiQuotaError(GeminiError):
+    """쿼터/결제 초과로 더 이상 처리 불가."""
+
+
+class GeminiConnectionError(GeminiError):
+    """WS 핸드셰이크/네트워크 등 연결 단계 실패."""
+
+
+class GeminiSetupTimeoutError(GeminiError):
+    """setupComplete 신호를 기한 내 수신하지 못함."""
+
+
+class GeminiNotConnectedError(GeminiError):
+    """연결이 성립되지 않은 상태에서 전송을 시도."""
+
 
 class GeminiLiveWS:
     """
@@ -21,7 +43,8 @@ class GeminiLiveWS:
         voice_name: Optional[str] = None,   # 예: "Kore", "Fenrir" 등
         language_code: Optional[str] = None,
         system_instruction: Optional[str] = None,
-        response_modality: str = "AUDIO"    # TEXT 또는 AUDIO (세션당 1개만)
+        response_modality: str = "AUDIO",    # TEXT 또는 AUDIO (세션당 1개만)
+        key_pool: Optional[AsyncApiKeyPool] = None
     ):
         self.api_key = api_key
         self.on_event = on_event
@@ -30,20 +53,72 @@ class GeminiLiveWS:
         self.language_code = language_code
         self.system_instruction = system_instruction or ""
         self.response_modality = response_modality
+        self.key_pool = key_pool
         self.ws: Optional[websockets.WebSocketClientProtocol] = None
         self._recv_task: Optional[asyncio.Task] = None
         self._setup_event = asyncio.Event()
+        self._current_key: Optional[str] = None
+
+    @staticmethod
+    def _is_quota_error_from_text(text: str) -> bool:
+        t = (text or "").lower()
+        return ("exceeded your current quota" in t) or ("billing" in t) or ("resource_exhausted" in t)
 
     async def connect(self):
-        api_key = self.api_key.strip()
-        if not api_key:
-            raise RuntimeError("GEMINI_API_KEY is empty")
+        # 키 풀 있으면 회전하며 연결 시도
+        if self.key_pool is not None:
+            attempts = 0
+            max_attempts = 5
+            last_err: Optional[Exception] = None
+            while attempts < max_attempts:
+                key = await self.key_pool.get_key()
+                if not key:
+                    # 전부 쿨다운 중이면 잠시 대기
+                    await asyncio.sleep(3.0)
+                    attempts += 1
+                    continue
 
-        # ✅ 인증은 쿼리 파라미터로 (환경에 따라 헤더가 막히는 경우가 있음)
-        url = getattr(settings, "gemini_live_ws_url") + f"?key={api_key}"
-        self.ws = await websockets.connect(
-            url, ping_interval=20, ping_timeout=20, max_size=10 * 1024 * 1024
-        )
+                try:
+                    api_key = key.strip()
+                    if not api_key:
+                        await self.key_pool.mark_transient_error(key)
+                        attempts += 1
+                        continue
+                    url = getattr(settings, "gemini_live_ws_url") + f"?key={api_key}"
+                    self.ws = await websockets.connect(
+                        url, ping_interval=20, ping_timeout=20, max_size=10 * 1024 * 1024
+                    )
+                    self._current_key = api_key
+                    await self.key_pool.mark_success(api_key)
+                    break
+                except Exception as e:  # 연결/핸드셰이크 오류
+                    last_err = e
+                    # websockets의 ConnectionClosedError 등에서 code/reason을 끌어와 판별
+                    close_code = getattr(e, "code", None) or getattr(e, "close_code", None)
+                    reason = getattr(e, "reason", None) or str(e)
+                    if (close_code == 1011) or self._is_quota_error_from_text(reason):
+                        await self.key_pool.mark_quota_error(key)
+                    else:
+                        await self.key_pool.mark_transient_error(key)
+                    backoff = min(8, 2 ** attempts) + random.random()
+                    await asyncio.sleep(backoff)
+                    attempts += 1
+
+            if self.ws is None:
+                reason = str(last_err) if last_err else "unknown"
+                if self._is_quota_error_from_text(reason):
+                    raise GeminiQuotaError(reason)
+                raise GeminiConnectionError(reason)
+        else:
+            # 단일 키 동작(기존 방식)
+            api_key = self.api_key.strip()
+            if not api_key:
+                raise GeminiConnectionError("GEMINI_API_KEY is empty")
+            url = getattr(settings, "gemini_live_ws_url") + f"?key={api_key}"
+            self.ws = await websockets.connect(
+                url, ping_interval=20, ping_timeout=20, max_size=10 * 1024 * 1024
+            )
+            self._current_key = api_key
 
         # ✅ 우선 '검증된 최소 setup'으로 시작 (보이스/언어/복잡 옵션 제거)
         # 모델 ID가 'models/' 접두사로 시작하지 않으면 보정
@@ -78,7 +153,7 @@ class GeminiLiveWS:
         try:
             await asyncio.wait_for(self._setup_event.wait(), timeout=20.0)
         except asyncio.TimeoutError:
-            raise RuntimeError("Gemini setupComplete timeout")
+            raise GeminiSetupTimeoutError("Gemini setupComplete timeout")
 
     async def _recv_loop(self):
         try:
@@ -134,10 +209,20 @@ class GeminiLiveWS:
                 if sc.get("turnComplete"):
                     await self.on_event({"type":"model_turn_complete"})
         except Exception as e:
-            await self.on_event({"type": "error", "detail": str(e)})
+            # 런타임 중단 시 quota 추정되면 키를 쿨다운 처리
+            try:
+                if self.key_pool and self._current_key:
+                    close_code = getattr(e, "code", None) or getattr(e, "close_code", None)
+                    reason = getattr(e, "reason", None) or str(e)
+                    if (close_code == 1011) or self._is_quota_error_from_text(reason):
+                        await self.key_pool.mark_quota_error(self._current_key)
+            finally:
+                await self.on_event({"type": "error", "detail": str(e)})
 
     async def send_client_question(self, text: str):
         """모델이 '면접관 톤'으로 질문을 말하도록 clientContent + turnComplete"""
+        if not self.ws:
+            raise GeminiNotConnectedError("WebSocket is not connected")
         payload = {
             "clientContent": {
                 "turns": [{"role": "user", "parts": [{"text": text}]}],
@@ -149,6 +234,8 @@ class GeminiLiveWS:
 
     async def send_audio_chunk(self, pcm16_bytes_16k: bytes):
         """브라우저(16k PCM16) → base64로 감싸서 realtimeInput.audio 전송"""
+        if not self.ws:
+            raise GeminiNotConnectedError("WebSocket is not connected")
         b64 = base64.b64encode(pcm16_bytes_16k).decode("ascii")
         payload = {
             "realtimeInput": {
@@ -165,6 +252,8 @@ class GeminiLiveWS:
 
     async def send_audio_end(self):
         """PTT OFF 등으로 스트림 끝 알림"""
+        if not self.ws:
+            raise GeminiNotConnectedError("WebSocket is not connected")
         payload = {
             "clientContent": {
                 "turns": [{"role": "user", "parts": [{"text": ""}]}],
@@ -189,8 +278,11 @@ class GeminiLiveWS:
 
         # 웹소켓 종료
         try:
-            if self.ws and not self.ws.closed:
-                await self.ws.close()
+            if self.ws:
+                try:
+                    await self.ws.close()
+                except Exception:
+                    pass
         except Exception:
             pass
         finally:

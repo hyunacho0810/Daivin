@@ -16,7 +16,9 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-2.5-pro"
     gemini_embedding_model: str = "text-embedding-004"
     gemini_api_key: str | None = None
-    gemini_live_model: str = "gemini-live-2.5-flash-preview" # gemini-live-2.5-flash-preview, gemini-2.5-flash-preview-native-audio-dialog
+    # 여러 개 키를 쉼표로 구분하여 주입: GEMINI_API_KEYS="k1,k2,k3"
+    gemini_api_keys_csv: str | None = None
+    gemini_live_model: str = "gemini-live-2.5-flash-preview" # gemini-2.5-flash-preview-native-audio-dialog, gemini-live-2.5-flash-preview
     gemini_live_ws_url: str = (
         "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
     )
