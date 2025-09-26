@@ -8,30 +8,41 @@ import alarmIcon from '../../components/atoms/Icon/alarm.png';
 import UnreadDot from '../atoms/Icon/UnreadDot';
 import NotificationDropdown from './NotificationDropdown';
 import { startNotificationStream } from '../features/notifications/sse';
+import { notificationApi } from '../../utils/api';
 
 export default function Header() {
   const { user } = useAuth();
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [hasUnreadNotifications, setHasUnreadNotifications] = useState(false);
 
+  const checkNotifications = async () => {
+    try {
+      const response = await notificationApi.getNotifications();
+      setHasUnreadNotifications((response.items || []).length > 0);
+    } catch (error) {
+      setHasUnreadNotifications(false);
+    }
+  };
+
   useEffect(() => {
     if (!user?.name) return;
 
-    // Comment out SSE for now since API is not ready
-    // const abort = startNotificationStream(() => {
-    //   setHasUnreadNotifications(true);
-    // });
-    // return abort;
+    // 초기 알림 상태 확인
+    checkNotifications();
 
-    // For testing, show unread dot
-    setHasUnreadNotifications(true);
+    // SSE 연결하여 실시간 알림 수신
+    const abort = startNotificationStream(() => {
+      setHasUnreadNotifications(true);
+    });
+    return abort;
   }, [user?.name]);
 
   const handleNotificationClick = () => {
     setIsNotificationOpen(!isNotificationOpen);
-    if (!isNotificationOpen) {
-      setHasUnreadNotifications(false);
-    }
+  };
+
+  const handleNotificationUpdate = () => {
+    checkNotifications();
   };
 
   return (
@@ -82,6 +93,7 @@ export default function Header() {
               <NotificationDropdown
                 isOpen={isNotificationOpen}
                 onClose={() => setIsNotificationOpen(false)}
+                onNotificationUpdate={handleNotificationUpdate}
               />
             </div>
             <Link
