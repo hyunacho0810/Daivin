@@ -14,8 +14,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -36,6 +39,21 @@ public class InterviewListService {
                         Interview.class)
                 .setParameter("uid", userId)
                 .getResultList();
+
+        if (interviews.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<Long> interviewIds = interviews.stream().map(Interview::getId).toList();
+        List<Object[]> results = em.createNativeQuery("select interview_id, overall_score from interview_evaluations where interview_id in (:ids)")
+                .setParameter("ids", interviewIds)
+                .getResultList();
+
+        Map<Long, Integer> scoresMap = results.stream()
+                .collect(Collectors.toMap(
+                        r -> ((Number) r[0]).longValue(),
+                        r -> r[1] == null ? null : ((Number) r[1]).intValue()
+                ));
 
         return interviews.stream().map(i -> {
             String companyName = companyQueryRepository.getCompany(i.getCompanyId()).name();
@@ -60,7 +78,8 @@ public class InterviewListService {
                     i.getStatus(),
                     i.getTitle(),
                     i.getCreatedAt(),
-                    thumbUrl
+                    thumbUrl,
+                    scoresMap.get(i.getId())
             );
         }).toList();
     }

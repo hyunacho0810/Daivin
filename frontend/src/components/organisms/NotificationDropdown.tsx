@@ -42,6 +42,32 @@ export default function NotificationDropdown({ isOpen, onClose, onNotificationUp
     }
   }, [onNotificationUpdate]);
 
+  const handleDeleteAllNotifications = useCallback(async () => {
+    try {
+      // 먼저 일괄 삭제 API 시도
+      await notificationApi.deleteAllNotifications();
+      setNotifications([]);
+      onNotificationUpdate?.();
+    } catch (error) {
+      console.error('Failed to delete all notifications via bulk API:', error);
+
+      // 일괄 삭제가 실패하면 개별 삭제로 fallback
+      try {
+        const deletePromises = notifications.map(notification =>
+          notificationApi.deleteNotification(notification.id)
+        );
+        await Promise.all(deletePromises);
+        setNotifications([]);
+        onNotificationUpdate?.();
+        console.log('Successfully deleted all notifications via individual API calls');
+      } catch (fallbackError) {
+        console.error('Failed to delete notifications even with fallback:', fallbackError);
+        // 사용자에게 에러 알림 (선택사항)
+        alert('알림 삭제에 실패했습니다. 다시 시도해주세요.');
+      }
+    }
+  }, [notifications, onNotificationUpdate]);
+
   useEffect(() => {
     const abort = startNotificationStream((message) => {
       const newNotification: Notification = {
@@ -122,10 +148,7 @@ export default function NotificationDropdown({ isOpen, onClose, onNotificationUp
             <button
               type="button"
               className="text-xs text-neutral-600 px-2 py-1 rounded hover:bg-neutral-200/60 transition"
-              onClick={() => {
-                setNotifications([]);
-                onNotificationUpdate?.();
-              }}
+              onClick={handleDeleteAllNotifications}
             >
               모두 읽음
             </button>

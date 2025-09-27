@@ -197,7 +197,7 @@ const FeatureSection = ({
           <img
             src={images[0]}
             alt="기능 이미지"
-            className="max-w-2xl w-full h-auto rounded-xl shadow-md"
+            className="max-w-4xl w-full h-auto rounded-xl shadow-md"
           />
         </div>
       );
@@ -209,7 +209,7 @@ const FeatureSection = ({
               key={index}
               src={image}
               alt={`기능 이미지 ${index + 1}`}
-              className="max-w-md w-full h-auto rounded-xl shadow-md"
+              className={`${index === 0 ? 'max-w-lg' : 'max-w-md'} w-full h-auto rounded-xl`}
             />
           ))}
         </div>
