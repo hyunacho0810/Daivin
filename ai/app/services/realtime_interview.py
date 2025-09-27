@@ -103,13 +103,19 @@ class RealtimeInterviewService:
         # 세션 시작 시각 기록
         session.runtime.started_at = time.time()
 
-        # 28분 타이머: 만료 시 마무리 멘트 유도
+        # 29분 타이머: 만료 시 마무리 멘트 유도
         async def _timer_close():
             try:
-                await asyncio.sleep(28 * 60) # 면접 시간 설정 부분
+                print("타이머 시작")
+                await asyncio.sleep(29 * 60) # 면접 시간 설정 부분
+                print("타이머 종료")
+                # 사용자가 발화 중이면(Push-To-Talk 진행 중) 종료까지 대기 후 TIMEUP 전송
+                # session.runtime.recording 은 ptt_start/ptt_stop 이벤트로 갱신됨
+                while session.runtime.recording:
+                    await asyncio.sleep(0.2)
 
-                # TIMEUP 신호를 전사로 주입하여 프롬프트가 마지막 질문/마무리를 진행하도록 함
-                await websocket.send_json({"type": "transcript", "who": "input", "text": "[TIMEUP]"})
+                # TIMEUP 신호를 모델로 직접 주입하여 마무리 진행 유도
+                await glive.send_client_question("[TIMEUP]")
             except asyncio.CancelledError:
                 pass
 
