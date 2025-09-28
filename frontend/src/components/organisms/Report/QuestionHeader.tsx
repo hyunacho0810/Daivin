@@ -18,10 +18,12 @@ function QuestionHeader({
       <div className="flex flex-col justify-center items-center w-[547.5px] h-[300px] bg-white rounded-2xl overflow-hidden">
         {videoUrl ? (
           <video
-            src={videoUrl}
+            src={`${videoUrl}#t=0.1`}
+            muted
+            playsInline
+            preload="metadata"
             controls
             className="w-full h-full object-cover"
-            poster="/placeholder-video.png"
           />
         ) : (
           <div className="w-full h-full bg-gray-200 flex items-center justify-center">

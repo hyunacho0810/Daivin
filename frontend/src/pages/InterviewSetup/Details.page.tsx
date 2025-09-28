@@ -198,7 +198,7 @@ function DetailsPage() {
         </h2>
 
         {/* 메인 영역 */}
-        <div className="flex flex-col md:flex-row justify-center items-start gap-10 h-full">
+        <div className="flex flex-1 flex-col md:flex-row justify-center items-start gap-10 h-full">
           {/* 좌측: 직무/이력서 */}
           <div className="flex flex-col gap-6 w-full md:w-1/2">
             {/* 제목 입력 */}
@@ -339,11 +339,19 @@ function DetailsPage() {
         </div>
 
         {/* 액션 */}
-        <div className="flex justify-end">
+        <div className="flex justify-between">
+          <Button
+            variant="outline"
+            onClick={() => navigate(-1)}
+            className="px-8 py-6 text-lg border-brand-primary text-brand-primary"
+          >
+            이전
+          </Button>
           <Button
             variant="default"
             disabled={isNextDisabled}
             onClick={handleNext}
+            className="px-8 py-6 text-lg"
           >
             다음
           </Button>

@@ -82,7 +82,7 @@ function TypeSelectPage() {
         </h2>
 
         {/* 카드 그리드 */}
-        <div className="flex flex-col md:flex-row justify-center items-stretch gap-10">
+        <div className="flex flex-1 flex-col md:flex-row justify-center items-center gap-10">
           {availableTypes.map((option) => (
             <SelectionCard
               key={option.type}
@@ -104,11 +104,19 @@ function TypeSelectPage() {
         </div>
 
         {/* 액션 버튼 */}
-        <div className="flex justify-end">
+        <div className="flex justify-between">
+          <Button
+            variant="outline"
+            onClick={() => navigate(-1)}
+            className="px-8 py-6 text-lg border-brand-primary text-brand-primary"
+          >
+            이전
+          </Button>
           <Button
             variant="default"
             disabled={selectedType == null}
             onClick={handleNext}
+            className="px-8 py-6 text-lg"
           >
             다음
           </Button>

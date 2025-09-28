@@ -22,7 +22,7 @@ function InterviewSetupLayout() {
   const currentStep = STEP_ORDER.indexOf(step); // 0~N
 
   return (
-    <div className="flex min-h-[calc(100svh-56px)] flex-col bg-neutral-50 overflow-x-clip">
+    <div className="flex min-h-[calc(100svh-56px)] flex-col bg-neutral-50 overflow-x-hidden">
       {/* 페이지 폭/패딩은 여기서만 관리 */}
       <main className="box-border mx-auto flex w-full max-w-screen-lg flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8">
         {/* 스텝 인디케이터 */}
