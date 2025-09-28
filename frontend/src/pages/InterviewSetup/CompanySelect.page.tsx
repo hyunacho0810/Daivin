@@ -53,7 +53,7 @@ function CompanySelectPage() {
           어느 기업의 면접을 준비하시나요?
         </h2>
 
-        <div className="flex flex-col md:flex-row justify-center items-start gap-10">
+        <div className="flex flex-1 flex-col md:flex-row justify-center items-center gap-10">
           {MOCK_COMPANIES.map((company) => (
             <SelectionCard
               key={company.companyId} // element 식별용
@@ -79,6 +79,7 @@ function CompanySelectPage() {
             variant="default"
             disabled={selectedCompanyId == null}
             onClick={handleNext}
+            className="px-8 py-6 text-lg"
           >
             다음
           </Button>

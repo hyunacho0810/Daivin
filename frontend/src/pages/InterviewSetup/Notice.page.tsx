@@ -61,30 +61,39 @@ function NoticePage() {
         </h2>
 
         {/* 카드 그리드 - flex로 중앙 정렬 및 균등 배치 */}
-        <div className="flex-1 flex items-center justify-center">
+        <div className="flex-1 flex flex-col items-center justify-center">
           <div className="flex justify-center items-stretch gap-[30px] h-full">
             {NOTICE_ITEMS.map((item) => (
-              <SelectionCard
-                key={item.id}
-                id={item.id}
-                title={item.title}
-                description={item.description}
-                icon={
-                  <img
-                    src={item.iconSrc}
-                    alt={`${item.title}`}
-                    className="max-w-full max-h-full object-contain"
-                  />
-                }
-                selected={false}
-                onSelect={() => {}}
-              />
+              <div key={item.id} className="relative h-full flex-1">
+                <SelectionCard
+                  id={item.id}
+                  title={item.title}
+                  description={item.description}
+                  icon={
+                    <img
+                      src={item.iconSrc}
+                      alt={`${item.title}`}
+                      className="max-w-full max-h-full object-contain"
+                    />
+                  }
+                  selected={false}
+                  onSelect={() => {}}
+                />
+                <div className="absolute inset-0 cursor-default"></div>
+              </div>
             ))}
           </div>
         </div>
 
         {/* 액션 버튼 - 하단 고정 */}
-        <div className="flex justify-end mt-12">
+        <div className="flex justify-between mt-12">
+          <Button
+            variant="outline"
+            onClick={() => navigate(-1)}
+            className="px-8 py-6 text-lg border-brand-primary text-brand-primary"
+          >
+            이전
+          </Button>
           <Button
             variant="default"
             onClick={handleStartInterview}

@@ -375,8 +375,8 @@ function EnvironmentCheckPage() {
 
   return (
     <>
-      <section className="min-h-full rounded-2xl bg-white shadow-md">
-        <div className="flex min-h-full flex-col gap-8 px-6 sm:px-8 py-12 md:py-16 lg:py-20">
+      <section className="h-full rounded-2xl bg-white shadow-md">
+        <div className="flex h-full flex-col justify-between gap-8 px-6 sm:px-8 py-12 md:py-16 lg:py-20">
           {/* 타이틀 */}
           <h2 className="typo-h2 text-neutral-900 text-center">
             기기 연결 상태를 확인해주세요
@@ -509,11 +509,19 @@ function EnvironmentCheckPage() {
           </div>
 
           {/* 다음 */}
-          <div className="flex justify-end mt-auto pt-4">
+          <div className="flex justify-between pt-4">
+            <Button
+              variant="outline"
+              onClick={() => navigate(-1)}
+              className="px-8 py-6 text-lg border-brand-primary text-brand-primary"
+            >
+              이전
+            </Button>
             <Button
               variant="default"
               onClick={handleNext}
               disabled={!Object.values(status).every((v) => v === 'ok')}
+              className="px-8 py-6 text-lg"
             >
               다음
             </Button>
