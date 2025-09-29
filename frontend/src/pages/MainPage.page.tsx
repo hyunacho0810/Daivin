@@ -70,11 +70,11 @@ export default function MainPage() {
         // 이름 기준 오름차순
         return a.title.localeCompare(b.title, 'ko');
       } else {
-        // 점수순 (아직 미구현이므로 날짜순으로 대체)
-        return (
-          new Date(b.date.replace(/\./g, '-')).getTime() -
-          new Date(a.date.replace(/\./g, '-')).getTime()
-        );
+        // 점수순 내림차순 (높은 점수부터)
+        if (a.overallScore === null && b.overallScore === null) return 0;
+        if (a.overallScore === null) return 1; // null은 맨 뒤로
+        if (b.overallScore === null) return -1; // null은 맨 뒤로
+        return b.overallScore - a.overallScore;
       }
     });
 
