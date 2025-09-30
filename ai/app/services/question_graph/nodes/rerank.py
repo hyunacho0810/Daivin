@@ -81,6 +81,8 @@ def _rerank_with_exam_bank_mmr(
     k_per_draft: int = 25,
     k_fuse: int = 5,
     distance_type: str = "cosine",
+    # 첨부할 기출 수
+    attach_top_k_exams: int = 2,
     # 선택/다양성(MMR)
     final_k: int = 6,
     lambda_relevance: float = 0.7,
@@ -98,7 +100,7 @@ def _rerank_with_exam_bank_mmr(
     vs_registry[vs_id] = vs
 
     rel_scores: List[float] = []
-    best_refs: List[Optional[Dict]] = []
+    exam_refs_per_draft: List[List[Dict]] = []
 
     for q in drafts:
         filters = {
@@ -131,18 +133,20 @@ def _rerank_with_exam_bank_mmr(
                 picked = (sim, dist, hit_id, hit_text)
 
         rel_scores.append(rel)
-        if picked:
-            sim, dist, hit_id, hit_text = picked
-            best_refs.append(
+        # 상위 attach_top_k_exams 개의 기출을 첨부용으로 저장
+        top_k = min(max(attach_top_k_exams, 0), len(cands))
+        refs: List[Dict] = []
+        for rnk, (sim_r, dist_r, hit_id_r, hit_text_r) in enumerate(cands[:top_k], start=1):
+            refs.append(
                 {
-                    "id": hit_id,
-                    "sim_top1": float(sim),
-                    "dist_top1": float(dist),
-                    "preview": _preview(hit_text or ""),
+                    "id": hit_id_r,
+                    "sim_top1" if rnk == 1 else f"sim_top{rnk}": float(sim_r),
+                    "dist_top1" if rnk == 1 else f"dist_top{rnk}": float(dist_r),
+                    "preview": _preview(hit_text_r or ""),
+                    "rank": rnk,
                 }
             )
-        else:
-            best_refs.append(None)
+        exam_refs_per_draft.append(refs)
 
     r = np.asarray(rel_scores, dtype=float)
     if len(r) and r.max() > r.min():
@@ -200,22 +204,17 @@ def _rerank_with_exam_bank_mmr(
     for i in selected:
         q = drafts[i]
         is_generic = any(key in q.text for key in ("자기소개", "성격", "마지막", "하고 싶은 말"))
-        ref = best_refs[i]
+        refs_for_q = exam_refs_per_draft[i] if i < len(exam_refs_per_draft) else []
 
         if exclude_generic and is_generic:
             q.source_refs = []
-        elif ref and rel_scores[i] > 0.30:
-            refs = list(q.source_refs or [])
-            refs.append(
-                {
-                    "id": ref["id"],
-                    "sim_fused": float(rel_scores[i]),
-                    "sim_top1": float(ref["sim_top1"]),
-                    "dist_top1": float(ref["dist_top1"]),
-                    "preview": ref["preview"],
-                }
-            )
-            q.source_refs = refs
+        elif refs_for_q and rel_scores[i] > 0.30:
+            refs_out = list(q.source_refs or [])
+            for r in refs_for_q:
+                enriched = dict(r)
+                enriched["sim_fused"] = float(rel_scores[i])
+                refs_out.append(enriched)
+            q.source_refs = refs_out
         else:
             q.source_refs = []
 
@@ -239,6 +238,113 @@ def _rerank_with_exam_bank_mmr(
     return result
 
 
+def _select_exam_topk_mmr_from_drafts(
+    drafts: List[Question],
+    company_id: str,
+    interview_type: int,
+    *,
+    vs: ChromaVS,
+    # 검색/관련성 집계
+    k_per_draft: int = 25,
+    k_fuse: int = 5,
+    distance_type: str = "cosine",
+    # 선택/다양성(MMR)
+    final_k: int = 2,
+    lambda_relevance: float = 0.7,
+    alpha_overlap: float = 0.3,
+) -> List[Question]:
+    if not drafts:
+        return []
+
+    filters = {
+        "company_id": company_id,
+        "interview_type": int(interview_type),
+    }
+
+    # 1) 각 draft로 기출 후보 수집 및 유사도 융합 점수
+    cand_map: Dict[str, Dict] = {}
+    for q in drafts:
+        hits = vs.search_exam_bank(query=q.text, filters=filters, k=k_per_draft)
+        if not hits:
+            continue
+        # 유사도 계산 및 상위 k_fuse 가중합
+        cands = []
+        for h in hits:
+            dist = float(h.get("distance", 1.0))
+            sim = _distance_to_similarity(dist, distance_type=distance_type)
+            cands.append((sim, h))
+        cands.sort(key=lambda x: x[0], reverse=True)
+
+        fuse_k = min(k_fuse, len(cands))
+        for rank, (sim, h) in enumerate(cands[:fuse_k], start=1):
+            cid = str(h.get("id"))
+            entry = cand_map.get(cid)
+            if not entry:
+                entry = {
+                    "id": cid,
+                    "text": (h.get("text") or "").strip(),
+                    "meta": h.get("meta") or {},
+                    "score": 0.0,
+                }
+                cand_map[cid] = entry
+            entry["score"] += float(sim) / (rank + 60)
+
+    if not cand_map:
+        return []
+
+    # 2) 후보 텍스트 임베딩 → 다양성 계산 준비
+    cand_items = list(cand_map.values())
+    texts = [it["text"] for it in cand_items]
+    try:
+        vecs = vs.embed_texts(texts)
+    except Exception:
+        vecs = [[0.0] for _ in texts]
+
+    def _diversity_sim(i: int, j: int) -> float:
+        try:
+            cos = _cosine_sim(vecs[i], vecs[j])
+        except Exception:
+            cos = 0.0
+        jac = _jaccard(texts[i], texts[j])
+        return (1 - alpha_overlap) * cos + alpha_overlap * jac
+
+    # 3) MMR로 최종 기출 Top-K 선택
+    selected: List[int] = []
+    remaining = set(range(len(cand_items)))
+    while remaining and len(selected) < final_k:
+        best_idx = None
+        best_mmr = -1e9
+        for i in remaining:
+            rel = float(cand_items[i]["score"])  # 융합 관련성
+            max_sim = 0.0
+            for j in selected:
+                max_sim = max(max_sim, _diversity_sim(i, j))
+            mmr = lambda_relevance * rel - (1 - lambda_relevance) * max_sim
+            if mmr > best_mmr:
+                best_mmr = mmr
+                best_idx = i
+        if best_idx is None:
+            break
+        selected.append(best_idx)
+        remaining.remove(best_idx)
+
+    # 4) Question 변환 (competency 메타 사용, 기본은 "기출 문제")
+    out: List[Question] = []
+    for i in selected:
+        it = cand_items[i]
+        comp = str((it.get("meta") or {}).get("competency") or "기출 문제").strip()
+        out.append(
+            Question(
+                text=it["text"],
+                competency=comp,
+                source_refs=[f"exam:{it['id']}"]
+            )
+        )
+
+    log.info("[exam-topk-mmr] selected=%d out of %d candidates", len(out), len(cand_items))
+    return out
+
+
 def node_rerank(state: QGenState) -> QGenState:
     req = state["req"]
     vs = get_vs()
@@ -253,20 +359,25 @@ def node_rerank(state: QGenState) -> QGenState:
         state.update({"reranked": state.get("stage1", []), "counts": counts})
         return state
 
+    # 원래 로직으로 복원: 생성 질문을 관련성+MMR로 선별하되, 각 질문에는 기출 Top-2를 첨부
     reranked: List[Question] = _rerank_with_exam_bank_mmr(
-        drafts=state["stage1"],
+        drafts=state.get("stage1", []),
         company_id=req.company_id,
         interview_type=req.interview_type,
+        vs=vs,
+        k_per_draft=10,
+        k_fuse=5,
+        attach_top_k_exams=2,
         final_k=state["target_total"],
-        k_per_draft=5,
         base_min_relevance=0.4,
         dynamic_percentile=60,
-        vs=vs,
     )
     if len(reranked) < state["target_total"]:
+        # 부족하면 stage1에서 보충하되, 첨부 로직은 생략(다음 단계에서 matched_exam 없이 진행)
         reranked_ids = {id(q) for q in reranked}
-        for q in state["stage1"]:
+        for q in state.get("stage1", []):
             if id(q) not in reranked_ids and len(reranked) < state["target_total"]:
+                q.source_refs = []
                 reranked.append(q)
         if len(reranked) < state["target_total"]:
             raise HTTPException(status_code=502, detail=f"Not enough relevant items after rerank: {len(reranked)}/{state['target_total']}")

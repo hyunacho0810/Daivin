@@ -66,6 +66,8 @@ def node_polish(state: QGenState) -> QGenState:
     counts["polish_in"] = len(polish_in)
 
     target_mid = state["target_total"] + min(len(state.get("early_free_qs", [])), state["target_free"])
+    # rerank 단계에서 기출 Top-2만 전달하는 경우 등, 입력(polish_in) 수를 초과하면 목표를 입력 수로 제한
+    target_mid = min(target_mid, len(polish_in))
 
     # 최종 목표 개수가 0이면 LLM 호출 없이 건너뜁니다.
     if target_mid <= 0:
