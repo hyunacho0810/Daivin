@@ -113,7 +113,7 @@ def _rerank_with_exam_bank_mmr(
 
         if not hits:
             rel_scores.append(0.0)
-            best_refs.append(None)
+            exam_refs_per_draft.append([])
             continue
 
         cands = []
