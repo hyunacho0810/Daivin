@@ -8,9 +8,9 @@ function ExperienceEvaluation({ report }: ExperienceEvaluationProps) {
   return (
     <section
       className="flex flex-col gap-8 w-full max-w-[1140px] mx-auto"
-      aria-label="응답 신뢰도 분석"
+      aria-label="경험 분석"
     >
-      <h2 className="typo-h2 text-neutral-900">응답 신뢰도 분석</h2>
+      <h2 className="typo-h2 text-neutral-900">경험 분석</h2>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <ExperienceCard
@@ -23,7 +23,8 @@ function ExperienceEvaluation({ report }: ExperienceEvaluationProps) {
             report.progressAnalysis.experienceAnalysis.softSkills.myKeywords
           }
           requiredKeywords={
-            report.progressAnalysis.experienceAnalysis.softSkills.requiredKeywords
+            report.progressAnalysis.experienceAnalysis.softSkills
+              .requiredKeywords
           }
         />
         <ExperienceCard
@@ -36,7 +37,8 @@ function ExperienceEvaluation({ report }: ExperienceEvaluationProps) {
             report.progressAnalysis.experienceAnalysis.hardSkills.myKeywords
           }
           requiredKeywords={
-            report.progressAnalysis.experienceAnalysis.hardSkills.requiredKeywords
+            report.progressAnalysis.experienceAnalysis.hardSkills
+              .requiredKeywords
           }
         />
       </div>
