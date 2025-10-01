@@ -141,5 +141,20 @@ public class InterviewController {
         var body = evaluationQueryService.getEvaluation(interviewId, userId);
         return ResponseEntity.ok(body);
     }
+
+    /**
+     * 인터뷰 삭제
+     * DELETE /v1/interviews/{id}
+     * 본인 소유 검증 후 삭제, 성공 시 204 No Content
+     */
+    @DeleteMapping("/interviews/{id}")
+    public ResponseEntity<Void> deleteInterview(
+            @PathVariable("id") Long interviewId,
+            @AuthenticationPrincipal UserPrincipal principal
+    ) {
+        Long userId = principal.getUserId();
+        commandService.delete(interviewId, userId);
+        return ResponseEntity.noContent().build();
+    }
 }
 

@@ -4,7 +4,8 @@ public enum InterviewStatus {
     UPLOADED,
     ANALYZING,
     COMPLETED,
-    FAILED
+    FAILED,
+    EXHAUSTED
 }
 
 

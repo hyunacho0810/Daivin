@@ -13,6 +13,7 @@ public interface InterviewRepository {
     Optional<Interview> findById(Long id);
     long countByUserId(Long userId);
     List<Interview> findByUserId(Long userId);
+    void deleteById(Long id);
 }
 
 

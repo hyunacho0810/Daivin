@@ -56,9 +56,10 @@ public class InterviewAnalysisService {
                 .findAllByInterviewIdOrderByPositionAsc(interview.getId());
 
         String base = Optional.ofNullable(System.getenv("MEDIA_SHARED_DIR")).filter(s -> !s.isBlank()).orElse(DEFAULT_MEDIA_BASE);
-        long deadline = System.currentTimeMillis() + Duration.ofSeconds(6).toMillis();
+        long deadline = System.currentTimeMillis() + Duration.ofMinutes(5).toMillis();
 
         List<Map<String, Object>> questionPayloads = new ArrayList<>();
+        boolean allReady = true;
         for (InterviewQuestion q : questions) {
             QuestionRecordingEntity rec = waitForRecording(q.getId(), deadline);
 
@@ -70,12 +71,36 @@ public class InterviewAnalysisService {
                 fileKey = String.format("%s/%d/%d.mp4", RECORDINGS_PREFIX, interview.getId(), q.getId());
             }
 
-            String videoPath = Path.of(base).resolve(fileKey).toString();
+            java.nio.file.Path videoFile = Path.of(base).resolve(fileKey);
+            if (!java.nio.file.Files.exists(videoFile)) {
+                allReady = false;
+                break;
+            }
+
+            String videoPath = videoFile.toString();
             Map<String, Object> qObj = new HashMap<>();
             qObj.put("questionId", q.getId());
             qObj.put("questionText", q.getQuestionText());
             qObj.put("videoUrl", videoPath);
             questionPayloads.add(qObj);
+        }
+
+        if (!allReady) {
+            int cnt = Math.max(0, interview.getAnalysisRetryCount()) + 1;
+            interview.setAnalysisRetryCount(cnt);
+            interview.setAnalysisLastError("recordings not ready");
+            long backoffMin = Math.min(60, (long) Math.pow(2, cnt));
+            interview.setAnalysisNextRetryAt(java.time.LocalDateTime.now().plusMinutes(backoffMin));
+            if (cnt >= Integer.parseInt(System.getenv().getOrDefault("ANALYZE_MAX_RETRY", "3"))) {
+                interview.setStatus(InterviewStatus.EXHAUSTED);
+            } else {
+                interview.setStatus(InterviewStatus.FAILED);
+            }
+            interviewRepository.save(interview);
+            return java.util.Map.of(
+                    "status", interview.getStatus().name(),
+                    "reason", "recordings not ready"
+            );
         }
 
         // Build final payload for FastAPI
@@ -98,7 +123,7 @@ public class InterviewAnalysisService {
         payload.put("interviewType", interview.getInterviewType());
         payload.put("userId", interview.getUserId());
 
-        // Update status -> ANALYZING
+        // Update status -> ANALYZING (모든 영상 준비 완료 시에만)
         interview.setStatus(InterviewStatus.ANALYZING);
         interviewRepository.save(interview);
 
@@ -116,8 +141,32 @@ public class InterviewAnalysisService {
     @Transactional
     public void retryFailedAnalyses() {
         int maxRetry = Integer.parseInt(System.getenv().getOrDefault("ANALYZE_MAX_RETRY", "3"));
-        var failed = ((com.daivin.interview.infrastructure.persistence.jpa.JpaInterviewRepositoryImpl) interviewRepository)
-                .findFailedEligibleForRetry(10, maxRetry);
+        var repoImpl = (com.daivin.interview.infrastructure.persistence.jpa.JpaInterviewRepositoryImpl) interviewRepository;
+
+        // 1) ANALYZING 상태에서 오래 멈춘(interrupted) 케이스 스윕 → FAILED 전환 및 백오프
+        int analyzingTimeoutMin = Integer.parseInt(System.getenv().getOrDefault("ANALYZE_ANALYZING_TIMEOUT_MINUTES", "30"));
+        java.time.LocalDateTime olderThan = java.time.LocalDateTime.now().minusMinutes(analyzingTimeoutMin);
+        var staleAnalyzing = repoImpl.findAnalyzingStale(20, olderThan);
+        for (Interview iv : staleAnalyzing) {
+            try {
+                int cnt = Math.max(0, iv.getAnalysisRetryCount()) + 1;
+                iv.setAnalysisRetryCount(cnt);
+                iv.setAnalysisLastError("stuck in ANALYZING");
+                long backoffMin = Math.min(60, (long) Math.pow(2, cnt));
+                iv.setAnalysisNextRetryAt(java.time.LocalDateTime.now().plusMinutes(backoffMin));
+                if (cnt >= Integer.parseInt(System.getenv().getOrDefault("ANALYZE_MAX_RETRY", "3"))) {
+                    iv.setStatus(InterviewStatus.EXHAUSTED);
+                } else {
+                    iv.setStatus(InterviewStatus.FAILED);
+                }
+                interviewRepository.save(iv);
+            } catch (Exception ignore) {
+                // no-op
+            }
+        }
+
+        // 2) FAILED 중 재시도 시각 도래 + 재시도 한도 미만 → 재요청 진행
+        var failed = repoImpl.findFailedEligibleForRetry(10, maxRetry);
         for (Interview iv : failed) {
             try {
                 // 권한 컨텍스트 없이 내부 호출: userId 검사 생략 버전이 없으므로 직접 구성하여 호출
@@ -134,15 +183,46 @@ public class InterviewAnalysisService {
                         .findAllByInterviewIdOrderByPositionAsc(iv.getId());
 
                 String base = Optional.ofNullable(System.getenv("MEDIA_SHARED_DIR")).filter(s -> !s.isBlank()).orElse(DEFAULT_MEDIA_BASE);
+                long deadline = System.currentTimeMillis() + Duration.ofMinutes(5).toMillis();
                 List<Map<String, Object>> questionPayloads = new ArrayList<>();
+                boolean allReady = true;
                 for (InterviewQuestion q : questions) {
-                    String fileKey = String.format("%s/%d/%d.mp4", RECORDINGS_PREFIX, iv.getId(), q.getId());
-                    String videoPath = Path.of(base).resolve(fileKey).toString();
+                    QuestionRecordingEntity rec = waitForRecording(q.getId(), deadline);
+
+                    String fileKey;
+                    if (rec != null && rec.getFileKey() != null && !rec.getFileKey().isBlank()) {
+                        fileKey = rec.getFileKey();
+                    } else {
+                        fileKey = String.format("%s/%d/%d.mp4", RECORDINGS_PREFIX, iv.getId(), q.getId());
+                    }
+
+                    java.nio.file.Path videoFile = Path.of(base).resolve(fileKey);
+                    if (!java.nio.file.Files.exists(videoFile)) {
+                        allReady = false;
+                        break;
+                    }
+
+                    String videoPath = videoFile.toString();
                     Map<String, Object> qObj = new HashMap<>();
                     qObj.put("questionId", q.getId());
                     qObj.put("questionText", q.getQuestionText());
                     qObj.put("videoUrl", videoPath);
                     questionPayloads.add(qObj);
+                }
+
+                if (!allReady) {
+                    int newCnt = Math.max(0, iv.getAnalysisRetryCount()) + 1;
+                    iv.setAnalysisRetryCount(newCnt);
+                    iv.setAnalysisLastError("recordings not ready");
+                    long backoffMin = Math.min(60, (long) Math.pow(2, newCnt));
+                    iv.setAnalysisNextRetryAt(java.time.LocalDateTime.now().plusMinutes(backoffMin));
+                    if (newCnt >= Integer.parseInt(System.getenv().getOrDefault("ANALYZE_MAX_RETRY", "3"))) {
+                        iv.setStatus(InterviewStatus.EXHAUSTED);
+                    } else {
+                        iv.setStatus(InterviewStatus.FAILED);
+                    }
+                    interviewRepository.save(iv);
+                    continue;
                 }
 
                 java.util.Map<String, Object> payload = new LinkedHashMap<>();
@@ -176,7 +256,11 @@ public class InterviewAnalysisService {
                 iv.setAnalysisLastError(e.getMessage());
                 long backoffMin = Math.min(60, (long) Math.pow(2, newCnt)); // 2,4,8,... 최대 60분
                 iv.setAnalysisNextRetryAt(java.time.LocalDateTime.now().plusMinutes(backoffMin));
-                iv.setStatus(InterviewStatus.FAILED);
+                if (newCnt >= Integer.parseInt(System.getenv().getOrDefault("ANALYZE_MAX_RETRY", "3"))) {
+                    iv.setStatus(InterviewStatus.EXHAUSTED);
+                } else {
+                    iv.setStatus(InterviewStatus.FAILED);
+                }
                 interviewRepository.save(iv);
                 org.slf4j.LoggerFactory.getLogger(InterviewAnalysisService.class)
                         .warn("Retry analyze failed for interview {}: {} (retryCount={})", iv.getId(), e.getMessage(), newCnt);
