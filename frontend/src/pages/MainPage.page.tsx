@@ -130,6 +130,10 @@ export default function MainPage() {
   };
 
   const handleDeleteInterview = async (id: string) => {
+    if (!confirm('정말 이 면접을 삭제하시겠습니까?')) {
+      return;
+    }
+
     try {
       console.log(`면접 삭제 시도 - ID: ${id}`);
       await deleteInterview(id);
@@ -137,9 +141,11 @@ export default function MainPage() {
       // 삭제 후 목록 새로고침
       await loadInterviews();
       setOpenMenuId(null); // 메뉴 닫기
-    } catch (error) {
+    } catch (error: any) {
       console.error('면접 삭제 중 오류 발생:', error);
-      alert('면접 삭제에 실패했습니다.');
+      console.error('에러 응답:', error.response);
+      const errorMsg = error.response?.data?.message || error.message || '알 수 없는 오류';
+      alert(`면접 삭제에 실패했습니다.\n오류: ${errorMsg}\n상태: ${error.response?.status || 'N/A'}`);
     }
   };
 
