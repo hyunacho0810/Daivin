@@ -5,6 +5,7 @@ import { Button } from '@/components/atoms/ui/Button';
 import {
   getInterviews,
   getInterviewTypeInfo,
+  deleteInterview,
 } from '../components/features/main/api';
 import type { InterviewRecord } from '../components/features/main/api';
 import { useInterviewSetupStore } from '@/stores/interviewSetup.store';
@@ -28,6 +29,9 @@ export default function MainPage() {
   const [selectedCompany, setSelectedCompany] = useState<string>('전체');
   const [showCompanyDropdown, setShowCompanyDropdown] = useState(false);
 
+  // 메뉴 드롭다운 상태
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+
   const navigate = useNavigate();
 
   // 페이지 크기
@@ -45,6 +49,19 @@ export default function MainPage() {
     // 실제 API 호출 (주석 처리)
     loadInterviews();
   }, []);
+
+  // 메뉴 외부 클릭 시 닫기
+  useEffect(() => {
+    const handleClickOutside = () => {
+      setOpenMenuId(null);
+      setShowCompanyDropdown(false);
+    };
+
+    if (openMenuId || showCompanyDropdown) {
+      document.addEventListener('click', handleClickOutside);
+      return () => document.removeEventListener('click', handleClickOutside);
+    }
+  }, [openMenuId, showCompanyDropdown]);
 
   // 필터링 및 정렬 로직
   useEffect(() => {
@@ -110,6 +127,20 @@ export default function MainPage() {
     setShowCompanyDropdown(false);
     // API 새로고침
     loadInterviews();
+  };
+
+  const handleDeleteInterview = async (id: string) => {
+    try {
+      console.log(`면접 삭제 시도 - ID: ${id}`);
+      await deleteInterview(id);
+      console.log('면접 삭제 성공');
+      // 삭제 후 목록 새로고침
+      await loadInterviews();
+      setOpenMenuId(null); // 메뉴 닫기
+    } catch (error) {
+      console.error('면접 삭제 중 오류 발생:', error);
+      alert('면접 삭제에 실패했습니다.');
+    }
   };
 
   // 로딩 상태
@@ -303,7 +334,43 @@ export default function MainPage() {
                   </div>
 
                   {/* 카드 내용 */}
-                  <div className="p-4">
+                  <div className="p-4 relative">
+                    {/* 메뉴 버튼 - 카드 하단 영역 우측 상단 */}
+                    <div className="absolute top-3 right-3 z-10">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation(); // 카드 클릭 이벤트 막기
+                          setOpenMenuId(openMenuId === record.id ? null : record.id);
+                        }}
+                        className="p-1 hover:bg-gray-100 transition-colors"
+                      >
+                        <svg
+                          className="w-4 h-4 text-gray-600"
+                          fill="currentColor"
+                          viewBox="0 0 20 20"
+                        >
+                          <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                        </svg>
+                      </button>
+
+                      {/* 드롭다운 메뉴 */}
+                      {openMenuId === record.id && (
+                        <div className="absolute top-full right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-20 min-w-[100px]">
+                          <div className="py-1">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteInterview(record.id);
+                              }}
+                              className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                            >
+                              삭제
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
                     {/* 면접 타입 태그 */}
                     <div className="mb-3">
                       <Button
