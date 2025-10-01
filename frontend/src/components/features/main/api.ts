@@ -69,6 +69,22 @@ export const getInterviews = async (): Promise<InterviewRecord[]> => {
   }
 };
 
+// 면접 삭제 API
+export const deleteInterview = async (id: string): Promise<void> => {
+  try {
+    console.log(`삭제 API 호출 시작 - ID: ${id}`);
+    const numericId = parseInt(id, 10);
+    console.log(`변환된 숫자 ID: ${numericId}`);
+    const response = await http.delete(`/v1/interviews/${numericId}`);
+    console.log('삭제 API 응답:', response);
+    console.log('삭제 성공 - 상태 코드:', response.status);
+  } catch (error: any) {
+    console.error('면접 삭제 실패:', error);
+    console.error('에러 상세:', error.response?.data);
+    throw error;
+  }
+};
+
 // 회사명에 따른 태그 정보
 export const getInterviewTypeInfo = (companyName: string) => {
   if (companyName.includes('삼성') || companyName.toLowerCase().includes('samsung')) {
