@@ -87,7 +87,11 @@ public class InterviewEvaluationIngestService {
             Interview iv = interviewRepository.findById(interviewId).orElse(null);
             if (iv == null) return;
             int cnt = Math.max(0, iv.getAnalysisRetryCount()) + 1; // 즉시 증가하지 않고 스케줄러에서 증가해도 되지만, 장애 표면화를 위해 1회 증가
-            iv.setStatus(InterviewStatus.FAILED);
+            if (cnt >= Integer.parseInt(System.getenv().getOrDefault("ANALYZE_MAX_RETRY", "3"))) {
+                iv.setStatus(InterviewStatus.EXHAUSTED);
+            } else {
+                iv.setStatus(InterviewStatus.FAILED);
+            }
             iv.setAnalysisRetryCount(cnt);
             iv.setAnalysisLastError(errorMessage);
             long backoffMin = Math.min(60, (long) Math.pow(2, cnt));
