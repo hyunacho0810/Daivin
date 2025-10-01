@@ -28,7 +28,7 @@ load_dotenv()
 logger = logging.getLogger(__name__) 
 
 def upload_video_to_gemini(video_path: str):
-    """로컬 비디오 파일을 Gemini API에 업로드하고 처리 상태를 확인합니다."""
+    """로컬 비디오 파일을 Gemini API에 업로드하고 처리 상태를 확인합니다. 실패 시 최대 3회까지 재시도합니다."""
     # API 키 확인
     api_key = os.getenv("GOOGLE_API_KEY")
     if not api_key:
@@ -36,27 +36,41 @@ def upload_video_to_gemini(video_path: str):
         return None
     genai.configure(api_key=api_key)
 
-    try:
-        # 파일 업로드 시작
-        logger.debug(f"Gemini에 파일 업로드 시작: {video_path}")
-        video_file = genai.upload_file(path=video_path)
-        
-        # 파일 처리 상태 확인 (폴링 방식)
-        while video_file.state.name == "PROCESSING":
-            logger.debug(f"Gemini 파일 처리 중: {video_file.name}")
-            time.sleep(5) # 5초 대기 후 다시 확인
-            video_file = genai.get_file(video_file.name)
-            
-        # 처리 실패 시 예외 발생
-        if video_file.state.name == "FAILED":
-            raise ValueError(f"{video_file.name} 파일 처리 실패.")
-            
-        logger.debug(f"Gemini 파일 업로드 및 처리 완료: {video_file.name}")
-        return video_file
-        
-    except Exception as e:
-        logger.error(f"파일 업로드 중 오류 발생: {str(e)}", exc_info=True)
-        return None
+    max_retries = 3
+    last_exception = None
+
+    for attempt in range(1, max_retries + 1):
+        try:
+            logger.debug(f"Gemini에 파일 업로드 시작 (시도 {attempt}/{max_retries}): {video_path}")
+            video_file = genai.upload_file(path=video_path)
+
+            # 파일 처리 상태 확인 (폴링 방식)
+            while video_file.state.name == "PROCESSING":
+                logger.debug(f"Gemini 파일 처리 중: {video_file.name}")
+                time.sleep(5)  # 5초 대기 후 다시 확인
+                video_file = genai.get_file(video_file.name)
+
+            # 처리 실패 시 예외 발생
+            if video_file.state.name == "FAILED":
+                raise ValueError(f"{video_file.name} 파일 처리 실패.")
+
+            logger.debug(f"Gemini 파일 업로드 및 처리 완료: {video_file.name}")
+            return video_file
+
+        except Exception as e:
+            last_exception = e
+            logger.warning(f"파일 업로드 시도 실패 ({attempt}/{max_retries}): {str(e)}", exc_info=True)
+            if attempt < max_retries:
+                # 간단한 지수 백오프
+                backoff_seconds = min(10, 2 ** attempt)
+                logger.debug(f"{backoff_seconds}초 후 업로드를 재시도합니다.")
+                time.sleep(backoff_seconds)
+            else:
+                logger.error(f"파일 업로드가 최대 재시도 횟수({max_retries})를 초과하여 실패했습니다.")
+
+    if last_exception:
+        logger.error(f"파일 업로드 중 최종 오류: {str(last_exception)}")
+    return None
 
 
 def run_analysis(interview_data: Dict[str, Any]):
