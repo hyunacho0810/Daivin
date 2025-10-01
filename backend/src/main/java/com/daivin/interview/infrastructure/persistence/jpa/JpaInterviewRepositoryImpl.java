@@ -68,6 +68,28 @@ public class JpaInterviewRepositoryImpl implements InterviewRepository {
                 .setMaxResults(maxRows)
                 .getResultList();
     }
+
+    public List<Interview> findAnalyzingStale(int maxRows, java.time.LocalDateTime olderThan) {
+        return em.createQuery(
+                        "select i from Interview i " +
+                                "where i.status = :st " +
+                                "and i.updatedAt <= :older " +
+                                "order by i.updatedAt asc",
+                        Interview.class)
+                .setParameter("st", com.daivin.interview.domain.InterviewStatus.ANALYZING)
+                .setParameter("older", olderThan)
+                .setMaxResults(maxRows)
+                .getResultList();
+    }
+
+    @Override
+    @Transactional
+    public void deleteById(Long id) {
+        Interview ref = em.find(Interview.class, id);
+        if (ref != null) {
+            em.remove(ref);
+        }
+    }
 }
 
 
